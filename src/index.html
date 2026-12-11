@@ -10,8 +10,8 @@ button,input,select,textarea{font:inherit;color:inherit}input,select,textarea,.b
 .brand{padding:16px 16px 14px;border-bottom:1px solid #ffffff1a;display:grid;grid-template-columns:34px 1fr;column-gap:10px;align-items:center}
 .brand .logo{grid-row:1/span 3;align-self:start;width:34px;height:34px;border-radius:8px;background:var(--pencil);display:grid;place-items:center;color:var(--slate);box-shadow:0 1px 0 #0003}.brand .logo .ic{width:22px;height:22px}
 .brand .app-n{font-size:12px;color:#ffffffb0;font-weight:700}.brand b{display:block;font-size:14.5px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand span{font-size:12px;color:#E2CCC6}
-.suitesw{display:flex;gap:3px;margin:10px 12px 4px;padding:3px;border-radius:9px;background:#0000002e}.suitesw:empty{display:none}
-.suitesw button{flex:1;border:0;border-radius:7px;background:none;color:#EBD9D4;font-size:12px;font-weight:600;padding:5px 4px;cursor:pointer;white-space:nowrap}
+.suitesw{display:flex;gap:2px;margin:10px 8px 4px;padding:3px;border-radius:9px;background:#0000002e}.suitesw:empty{display:none}
+.suitesw button{flex:1 1 0;min-width:0;border:0;border-radius:7px;background:none;color:#EBD9D4;font-size:10.5px;letter-spacing:-.01em;font-weight:600;padding:4px 1px 3px;cursor:pointer;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}.suitesw button i{font-style:normal;font-size:15px;line-height:18px}.suitesw button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .suitesw button.cur{background:#ffffff24;color:#fff;box-shadow:inset 0 -2px 0 var(--pencil);cursor:default}.suitesw button:not(.cur):hover{background:#ffffff14;color:#fff}
 .steps{list-style:none;margin:8px 0;padding:0 8px;flex:1;overflow:auto}.steps li.grp{font-size:12px;color:#ffffffa8;padding:10px 10px 2px;font-weight:600}
 .steps2{flex:0 0 auto;margin:0;padding-top:6px;padding-bottom:6px;border-top:1px solid #ffffff1a}
@@ -143,7 +143,7 @@ function renderSide(){
   +'<li class="grp">Έρχονται</li>'+SOON.map(([t,i,v])=>`<li><button disabled title="Στην έκδοση ${v}"><span class="n">${ic(i)}</span><span>${t}</span><span class="soon">${v}</span></button></li>`).join('');
  $('#steps2').innerHTML=item('settings');
  $$('.steps button[data-page]').forEach(x=>x.onclick=()=>go(x.dataset.page));
- const sib=S.suite.siblings;$('#suitesw').innerHTML=(sib.orologio||sib.efimeries)?`<button class="cur">📋 Γραμματεία</button>${sib.orologio?'<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου">📅 Ωρολόγιο</button>':''}${sib.efimeries?'<button data-app="efimeries" title="Άνοιγμα των Εφημεριών">🛡️ Εφημερίες</button>':''}`:'';
+ const sib=S.suite.siblings;$('#suitesw').innerHTML=(sib.orologio||sib.efimeries)?`<button class="cur" title="Είστε στη Γραμματεία Σχολείου"><i>📋</i><span>Γραμματεία</span></button>${sib.orologio?'<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου"><i>📅</i><span>Ωρολόγιο</span></button>':''}${sib.efimeries?'<button data-app="efimeries" title="Άνοιγμα των Εφημεριών Εκπαιδευτικών"><i>🛡️</i><span>Εφημερίες</span></button>':''}`:'';
  $$('#suitesw [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
  $('#newver').hidden=!S.update;$('#newver').onclick=()=>go('settings');
 }
