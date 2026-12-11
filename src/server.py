@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, docgen, leaves, protocol, sheet, store, suite, updater
+import core, eforms, docgen, leaves, protocol, sheet, store, suite, updater
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -55,6 +55,7 @@ def leaves_listing(req):
         es = [e for e in es if e['teacher_id'] == req['teacher_id']]
     for e in es:
         e['has_file'] = bool(e.get('file')) and (core.data_dir() / e['file']).exists()
+        e['has_req'] = bool(e.get('req_file')) and (core.data_dir() / e['req_file']).exists()
     return {'year': sy, 'entries': es, 'totals': leaves.totals(data['entries']), 'mtime': store.mtime(leaves.book_path(sy))}
 
 
@@ -281,10 +282,38 @@ class Handler(BaseHTTPRequestHandler):
             sy, e = leaves.save(entry, req.get('id'), by=pc)
             rel, warnings = make_decision(sy, e, s)
             e['file'] = rel
+            src = eforms.pdf_path(req.get('req_pdf'))
+            if src:                                              # η αίτηση (PDF του e-Forms) δίπλα στην απόφαση
+                dst = leaves.out_dir(sy) / docgen.file_name(e).replace('Απόφαση ', 'Αίτηση ', 1).rsplit('.', 1)[0]
+                dst = dst.with_name(dst.name + '.pdf'); base, k = dst, 2
+                while dst.exists() and (core.data_dir() / (e.get('req_file') or '-')) != dst:
+                    dst = base.with_name('%s (%d).pdf' % (base.stem, k)); k += 1
+                old = core.data_dir() / e['req_file'] if e.get('req_file') else None
+                shutil.copyfile(src, dst)
+                if old and old != dst and old.exists():
+                    try:
+                        old.unlink()
+                    except OSError:
+                        pass
+                e['req_file'] = dst.relative_to(core.data_dir()).as_posix()
+                leaves.set_file(sy, e['id'], e['req_file'], 'req_file')
+                try:
+                    src.unlink()
+                except OSError:
+                    pass
             log('leave saved', sy, e['type'], e['from'], 'edit' if req.get('id') else 'new')
             return {'year': sy, 'entry': e, 'file': rel, 'warnings': warnings}
+        if a == '/api/leaves/eforms':
+            raw = base64.b64decode(str(req.get('data') or ''))
+            if len(raw) > 25_000_000:
+                raise ValueError('Το αρχείο είναι πολύ μεγάλο.')
+            return eforms.prepare(raw, req.get('name', ''))
         if a == '/api/leaves/open':
             e = next((x for x in leaves.load(req['year'])['entries'] if x['id'] == req['id']), None)
+            if e and req.get('what') == 'req':
+                if not e.get('req_file') or not (core.data_dir() / e['req_file']).exists():
+                    raise ValueError('Δεν υπάρχει αποθηκευμένη αίτηση για αυτή την άδεια.')
+                protocol.open_file(core.data_dir() / e['req_file']); return {'ok': True}
             if not e or not e.get('file') or not (core.data_dir() / e['file']).exists():
                 raise ValueError('Το αρχείο της απόφασης δεν βρέθηκε. Πατήστε «Διόρθωση» → «Αποθήκευση» για να ξαναφτιαχτεί.')
             protocol.open_file(core.data_dir() / e['file']); return {'ok': True}
@@ -294,11 +323,12 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/leaves/delete':
             e = next((x for x in leaves.load(req['year'])['entries'] if x['id'] == req['id']), None)
             leaves.delete(req['year'], req['id'])
-            if e and e.get('file'):
-                try:
-                    (core.data_dir() / e['file']).unlink()
-                except OSError:
-                    pass
+            for k in ('file', 'req_file'):
+                if e and e.get(k):
+                    try:
+                        (core.data_dir() / e[k]).unlink()
+                    except OSError:
+                        pass
             log('leave deleted', req['year']); return {'ok': True}
         if a == '/api/leaves/template':
             files = req.get('files') or []

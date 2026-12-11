@@ -3,7 +3,7 @@ import sys, traceback
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 try:
-    import core, store, protocol, sheet, leaves, docgen, suite, updater, server
+    import core, store, protocol, sheet, leaves, docgen, eforms, suite, updater, server
     assert core.number_words(33, 'f') == 'τριάντα τρεις'
     (root / 'data').mkdir(exist_ok=True)
     (root / 'data' / 'diagnostics.txt').write_text('OK\nPython: ' + sys.version + '\nΓραμματεία ' + core.VERSION + '\n', encoding='utf-8')

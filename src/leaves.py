@@ -238,10 +238,10 @@ def save(entry, eid=None, by=''):
     return sy, store.update(book_path(sy), fn, lambda: load(sy))[1]
 
 
-def set_file(sy, eid, rel):
+def set_file(sy, eid, rel, key='file'):
     def fn(data):
         e = next(x for x in data['entries'] if x['id'] == eid)
-        e['file'] = rel
+        e[key] = rel
     store.update(book_path(sy), fn, lambda: load(sy))
 
 
