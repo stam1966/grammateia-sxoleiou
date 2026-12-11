@@ -188,5 +188,24 @@ class Teachers(Base):
         self.assertEqual(len(core.backups()), 1)
 
 
+class TestMode(Base):
+    def test_isolated_and_clearable(self):
+        core.save_school({'name': 'Πραγματικό'})
+        core.save_teacher({'name': 'Κρέτσης Αθανάσιος'})
+        protocol.add('out', {'to': 'Χ', 'summary': 'πραγματικό'})
+        real = protocol.load('2026')
+        core.set_test_mode(True)
+        self.assertTrue(core.test_mode()); self.assertEqual(core.school()['name'], 'Πραγματικό')
+        self.assertEqual(len(core.teachers()), 1)
+        for _ in range(3):
+            _, e = protocol.add('out', {'to': 'Χ', 'summary': 'δοκιμή'})
+        self.assertEqual(e['aa'], 3)                          # το δοκιμαστικό ξεκινά από το 1
+        self.assertIsNone(core.daily_backup())
+        core.clear_test()
+        self.assertEqual(protocol.load('2026')['entries'], []); self.assertEqual(len(core.teachers()), 1)
+        core.set_test_mode(False)
+        self.assertEqual(protocol.load('2026'), real)         # το πραγματικό δεν άγγιξε
+
+
 if __name__ == '__main__':
     unittest.main()

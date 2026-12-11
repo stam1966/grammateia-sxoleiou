@@ -36,6 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}input,select,textarea,.b
 .top{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);min-height:50px}
 .top h1{font-size:18px;font-weight:600;margin:0;white-space:nowrap;margin-right:auto}
 .robanner{flex:none;padding:7px 16px;background:var(--pencil-soft);border-bottom:1px solid var(--line2);font-size:13px}
+.testbar{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 16px;color:#fff;font-weight:600;background:repeating-linear-gradient(135deg,#B83A2B 0 14px,#A3301F 14px 28px)}.testbar b{letter-spacing:.12em;background:#fff;color:#B83A2B;border-radius:4px;padding:0 8px}.testbar .btn{color:var(--ink);font-weight:400}.testbar .grow{flex:1}
 .content{flex:1;overflow:auto;padding:16px 18px 24px;min-height:0}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .btn:hover:not(:disabled){background:#F6F1F0}.btn:disabled{opacity:.45;cursor:default}.btn .ic{width:15px;height:15px}
@@ -124,7 +125,7 @@ async function api(path,body={}){const r=await fetch(path,{method:'POST',headers
 function toast(msg,bad,big){const t=document.createElement('div');t.className='toast'+(bad?' bad':'')+(big?' big':'');t.innerHTML=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),bad?7000:(big?6000:3500));}
 async function run(fn){try{return await fn()}catch(e){toast(esc(e.message),true)}}
 const fmt=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${+d}/${+m}/${y}`;};
-const isDir=()=>!S.suite.shared||S.suite.role==='director';
+const isDir=()=>!S.suite.shared||S.suite.role==='director'||S.test;
 function applyLook(){document.documentElement.classList.toggle('dark',S.suite.theme==='dark'||(S.suite.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.classList.toggle('large',S.suite.scale==='large');}
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
@@ -134,7 +135,7 @@ const SOON=[['Άδειες εκπαιδευτικών','leave','0.2'],['Έγγρ
 function go(p){page=p;ui.list=null;render();}
 function renderSide(){
  $('.logo').innerHTML=ic('book');$('#schoolname').textContent=S.school.name||'Σχολείο';
- $('#brandsub').textContent='Πρωτόκολλο '+(ui.year||S.year)+(S.suite.shared?' · '+S.suite.role_label:'');
+ $('#brandsub').textContent=(S.test?'ΔΟΚΙΜΗ · ':'')+'Πρωτόκολλο '+(ui.year||S.year)+(S.suite.shared?' · '+S.suite.role_label:'');
  const sm=S.summary,b=(p,n,bad)=>n?`<span class="badge ${bad?'bad':''}">${n}</span>`:'<span></span>';
  const item=(p,num,extra='')=>`<li><button data-page="${p}" class="${page===p?'on':''}"><span class="n">${num??ic(PAGES[p][1])}</span><span>${PAGES[p][0]}</span>${extra}</button></li>`;
  $('#steps').innerHTML=item('home')+'<li class="grp">Πρωτόκολλο</li>'+item('protocol',1,b('protocol',sm.noreply))+item('copy',2,b('copy',sm.pending,sm.old_pending>0))
@@ -146,7 +147,7 @@ function renderSide(){
  $$('#suitesw [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
  $('#newver').hidden=!S.update;$('#newver').onclick=()=>go('settings');
 }
-const MENUS=()=>[['Αρχείο',[['Αντίγραφο ασφαλείας τώρα',backupNow],['Άνοιγμα φακέλου αντιγράφων',()=>run(()=>api('/api/backup/folder'))],null,['Έξοδος',quit]]],
+const MENUS=()=>[['Αρχείο',[['Δοκιμαστική λειτουργία',()=>testMode(!S.test),S.test],...(S.test?[['Καθαρισμός δοκιμών',testClear]]:[]),null,['Αντίγραφο ασφαλείας τώρα',backupNow],['Άνοιγμα φακέλου αντιγράφων',()=>run(()=>api('/api/backup/folder'))],null,['Έξοδος',quit]]],
  ['Πρωτόκολλο',[['Νέο εισερχόμενο','Ctrl+I',()=>newEntry('in')],['Νέο εξερχόμενο','Ctrl+E',()=>newEntry('out')],null,['Βιβλίο πρωτοκόλλου',()=>go('protocol')],['Φύλλο αντιγραφής',()=>go('copy')],['Κατάλογος έτους (εκτύπωση)',printRegister]]],
  ['Προβολή',[['Φωτεινή εμφάνιση',()=>setLook('theme','light'),S.suite.theme==='light'],['Σκοτεινή εμφάνιση',()=>setLook('theme','dark'),S.suite.theme==='dark'],['Όπως τα Windows',()=>setLook('theme','auto'),S.suite.theme==='auto'],null,['Μεγαλύτερα γράμματα',()=>setLook('scale',S.suite.scale==='large'?'normal':'large'),S.suite.scale==='large']]],
  ['Βοήθεια',[['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
@@ -164,7 +165,8 @@ function renderRibbon(){const rb=(i,t,f,dis)=>`<button class="rb" ${dis?'disable
 function render(){renderSide();renderMenubar();renderRibbon();$('#title').textContent=PAGES[page][0];
  const sm=S.summary;$('#chips').innerHTML=(sm.pending?`<span class="chip ${sm.old_pending?'bad':'warn'}" data-go="copy">${sm.pending} α/α προς αντιγραφή στο βιβλίο</span>`:'')+(sm.changed?`<span class="chip bad" data-go="copy">${sm.changed} διορθώσεις στο βιβλίο</span>`:'');
  $$('#chips [data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));
- $('#robanner').innerHTML=S.suite.shared&&S.suite.role!=='director'?'<div class="robanner">Υπολογιστής Υποδιευθυντή: καταχωρίζει στο πρωτόκολλο· τα στοιχεία σχολείου και τους εκπαιδευτικούς τα αλλάζει η Διεύθυνση.</div>':'';
+ $('#robanner').innerHTML=(S.test?`<div class="testbar"><b>ΔΟΚΙΜΗ</b><span>Δοκιμαστική λειτουργία: ό,τι καταχωρίζετε δεν μπαίνει στο πραγματικό πρωτόκολλο.</span><span class="grow"></span><button class="btn small" data-t="clear">Καθαρισμός δοκιμών</button><button class="btn small" data-t="off">Τέλος δοκιμών</button></div>`:'')+(S.suite.shared&&S.suite.role!=='director'&&!S.test?'<div class="robanner">Υπολογιστής Υποδιευθυντή: καταχωρίζει στο πρωτόκολλο· τα στοιχεία σχολείου και τους εκπαιδευτικούς τα αλλάζει η Διεύθυνση.</div>':'');
+ $$('#robanner [data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='clear'?testClear():testMode(false));
  ({home:pHome,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,settings:pSettings})[page]();}
 
 // ---------------------------------------------------------------- Αρχική
@@ -319,11 +321,14 @@ function pSettings(){const su=S.suite;
  <p class="muted small">Φάκελος δεδομένων της Γραμματείας: ${esc(su.folder)}<br>Ο κοινός φάκελος και ο ρόλος ορίζονται από το Ωρολόγιο (Ρυθμίσεις εφαρμογής → Κοινή χρήση) ή από την εγκατάσταση της σουίτας.${su.cloud?'<br><b class="err">Ο φάκελος συγχρονίζεται από '+esc(su.cloud)+': προτιμήστε κοινόχρηστο φάκελο δικτύου.</b>':''}</p>
  <h3>Αντίγραφα ασφαλείας</h3><p class="muted small" style="margin-top:0">Ένα αντίγραφο κάθε ημέρα (κρατιούνται τα τελευταία 30), στον υποφάκελο «antigrafa».</p>
  <div class="row"><button class="btn" id="bk">Αντίγραφο τώρα</button><button class="btn" id="bkf">Άνοιγμα φακέλου</button><span class="muted small">${S.backups.length?'Τελευταίο: '+esc(S.backups[0].date):'Κανένα ακόμη.'}</span></div></div>
+ <div class="section" ${S.test?'style="border-color:var(--danger)"':''}><h2>Δοκιμαστική λειτουργία</h2><p class="muted small" style="margin-top:0">Για να δοκιμάσετε την εφαρμογή χωρίς να αγγίξετε το πραγματικό πρωτόκολλο. Όσο είναι ενεργή, όλα γράφονται σε χωριστό φάκελο δοκιμών σε αυτόν τον υπολογιστή, που ξεκινά με αντίγραφο των στοιχείων σχολείου και των εκπαιδευτικών. Οι εκτυπώσεις γράφουν «ΔΟΚΙΜΗ».</p>
+ <div class="row">${S.test?'<b class="err">Ενεργή</b><button class="btn" id="tclear">Καθαρισμός δοκιμών</button><button class="btn primary" id="toff">Τέλος δοκιμών — επιστροφή στο πραγματικό</button>':'<span class="muted">Ανενεργή</span><button class="btn go" id="ton">Έναρξη δοκιμών</button>'}</div></div>
  <div class="section"><h2>Ενημέρωση εφαρμογής</h2><p>Έκδοση <b>${esc(S.version)}</b>${S.update?` · <b class="okc">υπάρχει νέα έκδοση ${esc(S.update.version)}</b>`:''}</p>
  <div class="row"><button class="btn" id="chk">Έλεγχος τώρα</button>${S.update?'<button class="btn go" id="upd">Ενημέρωση τώρα</button>':''}<label><input type="checkbox" id="auto" ${S.settings.check_updates?'checked':''}> Έλεγχος μία φορά την ημέρα</label></div>
  <div class="drop" id="drop">Υπολογιστής χωρίς Internet: σύρετε εδώ το αρχείο <b>Grammateia_Enimerosi.zip</b> — ή <button class="btn link" id="pick">επιλογή αρχείου</button><input type="file" id="file" hidden accept=".zip"></div><div id="updinfo"></div></div>
  <div class="section"><h2>Σχετικά</h2><p><b>Γραμματεία Σχολείου</b> ${esc(S.version)} · μέρος της σουίτας «Σχολικές Εφαρμογές».<br>${esc(S.credit)}.<br><span class="muted small">Άδεια χρήσης GPL-3.0. Τα δεδομένα μένουν στον υπολογιστή σας (ή στον κοινό φάκελο του σχολείου).</span></p></div>`;
  $$('[data-theme]').forEach(b=>b.onclick=()=>setLook('theme',b.dataset.theme));$('#large').onchange=e=>setLook('scale',e.target.checked?'large':'normal');
+ if($('#ton'))$('#ton').onclick=()=>testMode(true);if($('#toff'))$('#toff').onclick=()=>testMode(false);if($('#tclear'))$('#tclear').onclick=testClear;
  $('#bk').onclick=backupNow;$('#bkf').onclick=()=>run(()=>api('/api/backup/folder'));
  $('#auto').onchange=e=>run(()=>api('/api/settings/save',{check_updates:e.target.checked}));
  $('#chk').onclick=()=>run(async()=>{$('#chk').disabled=true;try{const r=await api('/api/update/online');toast(r.newer?'Νέα έκδοση: '+esc(r.latest.version):'Έχετε την τελευταία έκδοση.');await load();}finally{const b=$('#chk');if(b)b.disabled=false;}});
@@ -332,6 +337,8 @@ function pSettings(){const su=S.suite;
 async function applyUpdate(body){if(!confirm('Η εφαρμογή θα ενημερωθεί και θα ανοίξει ξανά. Τα δεδομένα δεν αγγίζονται. Συνέχεια;'))return;
  await run(async()=>{document.body.style.cursor='wait';await api('/api/update/apply',body);toast('Ενημέρωση… η εφαρμογή ανοίγει ξανά σε λίγα δευτερόλεπτα.',false,true);setTimeout(()=>location.reload(),6000);});document.body.style.cursor='';}
 async function setLook(k,v){await run(async()=>{const r=await api('/api/suite/'+k,{[k]:v});S.suite[k]=r[k];applyLook();render();});}
+async function testMode(on){await run(async()=>{await api('/api/test/mode',{on});ui.year=null;ui.list=null;sheetSel=null;await load();toast(on?'Δοκιμαστική λειτουργία: δοκιμάστε ελεύθερα. Το πραγματικό πρωτόκολλο δεν αγγίζεται.':'Επιστροφή στο πραγματικό πρωτόκολλο.',false,true);});}
+function testClear(){if(!confirm('Να σβηστούν όλες οι δοκιμαστικές καταχωρίσεις;\nΤο πραγματικό πρωτόκολλο δεν επηρεάζεται.'))return;run(async()=>{await api('/api/test/clear');ui.year=null;ui.list=null;sheetSel=null;await load();toast('Οι δοκιμές σβήστηκαν· το δοκιμαστικό πρωτόκολλο ξεκινά από το 1.');});}
 function backupNow(){run(async()=>{const r=await api('/api/backup/now');S.backups=r.backups;toast('Αντίγραφο: '+esc(r.written));if(page==='settings')render();});}
 function about(){alert('Γραμματεία Σχολείου '+S.version+'\n\n'+S.credit+'\n\nΆδεια χρήσης GPL-3.0');}
 function quit(){if(!confirm('Κλείσιμο της Γραμματείας;'))return;api('/api/shutdown').catch(()=>{});setTimeout(()=>window.close(),300);}

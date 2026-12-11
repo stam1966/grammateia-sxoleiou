@@ -1,9 +1,9 @@
 """Γραμματεία Σχολείου: έκδοση, φάκελοι, στοιχεία σχολείου, εκπαιδευτικοί, βοηθήματα ελληνικής γλώσσας."""
-import re, time, unicodedata, zipfile, secrets
+import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,10 +12,50 @@ SCHOOL_FILE = 'sxoleio.json'
 TEACHERS_FILE = 'ekpaideftikoi.json'
 
 
-def data_dir():
-    """Φάκελος δεδομένων: της σουίτας (κοινός) ή ο τοπικός data\\ της εφαρμογής."""
+def real_data_dir():
+    """Ο πραγματικός φάκελος δεδομένων: της σουίτας (κοινός) ή ο τοπικός data\\ της εφαρμογής."""
     d = suite.data_dir(ROOT); d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def test_dir():
+    return ROOT / 'data' / 'dokimes'
+
+
+def test_mode():
+    """Δοκιμαστική λειτουργία: όλα γράφονται σε χωριστό τοπικό φάκελο· το πραγματικό πρωτόκολλο δεν αγγίζεται."""
+    return bool((store.read(settings_path(), {}) or {}).get('test_mode'))
+
+
+def data_dir():
+    if test_mode():
+        d = test_dir()
+        if not d.exists():
+            _seed_test()
+        return d
+    return real_data_dir()
+
+
+def _seed_test():
+    """Ο φάκελος δοκιμών ξεκινά με τα στοιχεία σχολείου και τους εκπαιδευτικούς (αντίγραφο), χωρίς πρωτόκολλο."""
+    d = test_dir(); d.mkdir(parents=True, exist_ok=True)
+    real = real_data_dir()
+    for n in (SCHOOL_FILE, TEACHERS_FILE):
+        if (real / n).exists() and not (d / n).exists():
+            shutil.copy2(real / n, d / n)
+
+
+def set_test_mode(on):
+    save_settings(test_mode=bool(on))
+    if on:
+        _seed_test()
+    return test_mode()
+
+
+def clear_test():
+    """Σβήνει όλες τις δοκιμές και ξεκινά καθαρά (με τα τρέχοντα στοιχεία σχολείου και εκπαιδευτικών)."""
+    shutil.rmtree(test_dir(), ignore_errors=True)
+    _seed_test()
 
 
 def uid():
@@ -293,7 +333,7 @@ def settings_path():
 def settings():
     d = store.read(settings_path(), {}) or {}
     return {'check_updates': d.get('check_updates', True) is not False, 'last_update_check': d.get('last_update_check', ''),
-            'last_backup': d.get('last_backup', '')}
+            'last_backup': d.get('last_backup', ''), 'test_mode': bool(d.get('test_mode'))}
 
 
 def save_settings(**kw):
@@ -311,6 +351,8 @@ def backup_dir():
 
 def daily_backup(force=False):
     """Ένα αντίγραφο ανά ημέρα όλων των αρχείων JSON της Γραμματείας (όχι των επισυναπτόμενων εγγράφων)."""
+    if test_mode():
+        return None                       # οι δοκιμές δεν χρειάζονται αντίγραφα
     folder = backup_dir(); folder.mkdir(parents=True, exist_ok=True)
     path = folder / ('grammateia_' + time.strftime('%Y%m%d') + '.zip')
     if path.exists() and not force:

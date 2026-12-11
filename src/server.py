@@ -32,7 +32,7 @@ def role():
 
 
 def director_only(what):
-    if suite.shared() and role() != 'director':
+    if suite.shared() and role() != 'director' and not core.test_mode():
         raise ValueError(what + ': γίνεται από τον υπολογιστή της Διεύθυνσης.')
 
 
@@ -56,7 +56,7 @@ def state():
     return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'year': y, 'years': years,
             'summary': protocol.summary(data, s['copy_alert_days']), 'start': data.get('start', 1), 'teachers': core.teachers(),
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
-            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot())}
+            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode()}
 
 
 def poll(year):
@@ -124,10 +124,10 @@ class Handler(BaseHTTPRequestHandler):
                 if u.path in ('/api/protocol/sheet', '/api/protocol/register'):
                     y = q.get('year', [current_year()])[0]; data = protocol.load(y); s = core.school()
                     if u.path == '/api/protocol/register':
-                        return self.send(200, sheet.register(y, data['entries'], s), 'text/html; charset=utf-8')
+                        return self.send(200, sheet.register(y, data['entries'], s, test=core.test_mode()), 'text/html; charset=utf-8')
                     ids = set(filter(None, q.get('ids', [''])[0].split(',')))
                     es = [e for e in data['entries'] if (e['id'] in ids if ids else protocol.pending_sides(e))]
-                    return self.send(200, sheet.copy_sheet(y, es, s, s['copy_rows']), 'text/html; charset=utf-8')
+                    return self.send(200, sheet.copy_sheet(y, es, s, s['copy_rows'], test=core.test_mode()), 'text/html; charset=utf-8')
         except Exception as ex:
             log('get error', self.path, repr(ex))
             return self.send(400, '<meta charset="utf-8"><p>' + str(ex), 'text/html; charset=utf-8')
@@ -212,6 +212,15 @@ class Handler(BaseHTTPRequestHandler):
         # ---- ρυθμίσεις, εμφάνιση, σουίτα
         if a == '/api/settings/save':
             return {'settings': core.save_settings(**{k: bool(req[k]) for k in ('check_updates',) if k in req})}
+        if a == '/api/test/mode':
+            on = core.set_test_mode(bool(req.get('on')))
+            log('test mode', on)
+            return {'test': on}
+        if a == '/api/test/clear':
+            if not core.test_mode():
+                raise ValueError('Η δοκιμαστική λειτουργία δεν είναι ενεργή.')
+            core.clear_test(); log('test cleared')
+            return {'ok': True}
         if a == '/api/backup/now':
             p = core.daily_backup(force=True)
             if not p:

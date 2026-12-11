@@ -18,8 +18,8 @@ thead tr+tr th{font-size:7pt;padding:.8mm .3mm}td{font-size:11pt;height:15mm}td.
 td.done{color:#999;font-style:italic;font-size:9.5pt}td.cancel{font-weight:700;letter-spacing:.05em}
 .chg{display:block;font-size:8.5pt;font-weight:700;color:#000;border:1px solid #000;padding:0 1mm;margin-bottom:1mm;width:max-content}
 .foot{margin-top:2mm;font-size:8.5pt;color:#333}
-.screen{background:#FDF3CF;border:1px solid #EAD48A;border-radius:6px;padding:8px 12px;margin:0 0 10px;font-size:10pt}
-@media print{.screen{display:none}}
+h1 .test{border:2px solid #000;padding:0 2mm;margin-right:2mm;letter-spacing:.1em}.screen{background:#FDF3CF;border:1px solid #EAD48A;border-radius:6px;padding:8px 12px;margin:0 0 10px;font-size:10pt}
+@media print{h1 .test{border:2px solid #000;padding:0 2mm;margin-right:2mm;letter-spacing:.1em}.screen{display:none}}
 '''
 
 LEFT = [('Α/Α', 7), ('Χρονολογία παραλαβής', 0, ('Μέρα', 'Μήνας', 'Έτος')), ('Αριθμός εισερχομένου εγγράφου', 17),
@@ -83,10 +83,11 @@ def _right_row(e, pending):
                esc(x['done_number']), esc(x['related']), esc(x['folder']), notes))
 
 
-def copy_sheet(key, entries, school, rows=9):
+def copy_sheet(key, entries, school, rows=9, test=False):
     """entries: οι εγγραφές προς αντιγραφή (σε αύξουσα σειρά α/α)."""
     entries = sorted(entries, key=lambda e: e['aa'])
     name = school.get('name') or 'Σχολείο'
+    tag = '<span class="test">ΔΟΚΙΜΗ</span>' if test else ''
     pages = []
     if not entries:
         pages.append('<div class="page"><h1>Φύλλο αντιγραφής πρωτοκόλλου %s</h1><p>Δεν υπάρχουν εγγραφές προς αντιγραφή.</p></div>' % esc(key))
@@ -95,16 +96,16 @@ def copy_sheet(key, entries, school, rows=9):
         rng = 'α/α %d–%d' % (ch[0]['aa'], ch[-1]['aa']) if len(ch) > 1 else 'α/α %d' % ch[0]['aa']
         for side, cols, title in (('in', LEFT, 'ΑΡΙΣΤΕΡΗ σελίδα — Εισερχόμενα'), ('out', RIGHT, 'ΔΕΞΙΑ σελίδα — Εξερχόμενα / διεκπεραίωση')):
             body = ''.join((_left_row if side == 'in' else _right_row)(e, protocol.pending_sides(e)) for e in ch)
-            pages.append('<div class="page"><h1><span>Πρωτόκολλο %s · %s</span><small>%s · %s · ομάδα %d/%d</small></h1>'
+            pages.append('<div class="page"><h1><span>%sΠρωτόκολλο %s · %s</span><small>%s · %s · ομάδα %d/%d</small></h1>'
                          '<table>%s<tbody>%s</tbody></table><div class="foot">%s — Φύλλο αντιγραφής από το ηλεκτρονικό βοηθητικό πρωτόκολλο. '
                          'Το επίσημο είναι το χειρόγραφο βιβλίο. Εκτύπωση %s.</div></div>'
-                         % (esc(key), title, esc(name), rng, n, len(chunks), _head(cols), body, esc(name), core.date_gr(core.today())))
+                         % (tag, esc(key), title, esc(name), rng, n, len(chunks), _head(cols), body, esc(name), core.date_gr(core.today())))
     return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>Φύλλο αντιγραφής %s</title><style>%s</style>'
             '<body><div class="screen">Εκτύπωση οριζόντια (A4). Κάθε ομάδα τυπώνεται σε δύο σελίδες: αριστερή και δεξιά του βιβλίου. '
             'Μετά την αντιγραφή πατήστε «Σημείωση ως αντιγραμμένα» στην εφαρμογή.</div>%s</body></html>') % (esc(key), CSS, ''.join(pages))
 
 
-def register(key, entries, school):
+def register(key, entries, school, test=False):
     """Πλήρης κατάλογος του έτους (για αρχείο), σε μία γραμμή ανά α/α."""
     rows = []
     for e in sorted(entries, key=lambda e: e['aa']):
@@ -116,5 +117,5 @@ def register(key, entries, school):
             '<col style="width:13%"><col style="width:19%"></colgroup><thead><tr><th>Α/Α</th><th>Παραλαβή</th><th>Αρχή έκδοσης</th>'
             '<th>Περίληψη εισερχομένου</th><th>Εξερχόμενο</th><th>Προς</th><th>Περίληψη εξερχομένου</th></tr></thead>')
     return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>Πρωτόκολλο %s</title><style>%s td{height:auto;font-size:9.5pt}</style>'
-            '<body><h1><span>Πρωτόκολλο %s</span><small>%s · εκτύπωση %s</small></h1><table>%s<tbody>%s</tbody></table></body></html>'
-            % (esc(key), CSS, esc(key), esc(school.get('name')), core.date_gr(core.today()), head, ''.join(rows)))
+            '<body><h1><span>%sΠρωτόκολλο %s</span><small>%s · εκτύπωση %s</small></h1><table>%s<tbody>%s</tbody></table></body></html>'
+            % (esc(key), CSS, '<span class="test">ΔΟΚΙΜΗ</span>' if test else '', esc(key), esc(school.get('name')), core.date_gr(core.today()), head, ''.join(rows)))
