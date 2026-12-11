@@ -1,0 +1,9 @@
+# Δεδομένα σχολείου (προσωπικά δεδομένα): ΠΟΤΕ στο αποθετήριο
+data/
+# Παραγόμενα
+__pycache__/
+*.pyc
+runtime/
+dist/
+build/
+installer/Greek.isl

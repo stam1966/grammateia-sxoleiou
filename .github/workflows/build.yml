@@ -1,0 +1,147 @@
+# Έλεγχος σε πραγματικά Windows σε κάθε αλλαγή.
+# Νέα έκδοση (VERSION στο src/core.py) στον κλάδο main: Setup.exe (64/32-bit) και αρχείο ενημέρωσης στα Releases.
+name: Έλεγχος και πακέτα
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Κατασκευή runtime και πακέτων
+        run: python -X utf8 tools/build_package.py
+
+      - name: Έλεγχος εκκίνησης (preflight) με το runtime του πακέτου
+        working-directory: dist/Grammateia_Sxoleiou
+        run: .\runtime\python.exe -X utf8 src\preflight.py
+
+      - name: Αυτόματοι έλεγχοι με το runtime του πακέτου
+        working-directory: dist/Grammateia_Sxoleiou
+        run: |
+          $out = .\runtime\python.exe -X utf8 -m unittest discover -s tests -v 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host ("::error title=Τεστ::" + ((($out -split "`n") | Select-Object -Last 40) -join '%0A')); exit 1 }
+
+      - name: Έλεγχος λειτουργίας (υπηρεσία, πρωτόκολλο, φύλλο αντιγραφής, αρχείο ενημέρωσης)
+        working-directory: dist/Grammateia_Sxoleiou
+        run: |
+          New-Item -ItemType Directory -Force tools, dist | Out-Null
+          Copy-Item ..\..\tools\smoke.py tools\
+          Copy-Item ..\Grammateia_Enimerosi_*.zip dist\
+          $out = .\runtime\python.exe -X utf8 tools\smoke.py 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host ("::error title=Έλεγχος λειτουργίας::" + ((($out -split "`n") | Select-Object -Last 30) -join '%0A')); exit 1 }
+          Remove-Item -Recurse -Force tools, dist, data\protokollo, data\app.log, data\app.url, data\app.lock -ErrorAction SilentlyContinue
+
+      - name: Setup.exe (Inno Setup)
+        run: |
+          $v = (Get-Content dist/VERSION.txt).Split('-')[0]
+          try { Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Greek.isl' -OutFile installer\Greek.isl } catch { Write-Host "::warning::Greek.isl δεν κατέβηκε: $_" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $out = & $iscc "/DAppVersion=$v" "/DSourceDir=..\dist\Grammateia_Sxoleiou" installer\grammateia.iss 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host ("::error title=Inno Setup::" + ((($out -split "`n") | Select-Object -Last 25) -join '%0A')); exit 1 }
+
+      - name: Δοκιμαστική σιωπηλή εγκατάσταση
+        run: |
+          $setup = Get-ChildItem dist\Grammateia_Sxoleiou_Setup_*.exe -Exclude '*_x86_*' | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\GrammateiaSxoleiou"
+          if (-not (Test-Path "$app\runtime\pythonw.exe")) { throw "Η εγκατάσταση δεν δημιούργησε την εφαρμογή" }
+          & "$app\runtime\python.exe" -X utf8 "$app\src\preflight.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Γραμματεία για Windows 32-bit
+        run: |
+          $v = (Get-Content dist/VERSION.txt).Split('-')[0]
+          python -X utf8 tools/build_package.py --arch x86
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $py = "dist\Grammateia_Sxoleiou_x86\runtime\python.exe"
+          $chk = & $py -X utf8 -c "import struct,core,store,protocol,sheet,server,updater; assert struct.calcsize('P')==4, 'not 32-bit'; print('x86 OK', core.VERSION)" 2>&1 | Out-String
+          Write-Host $chk
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=32-bit::$chk"; exit 1 }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $out = & $iscc "/DAppVersion=$v" "/DArch=x86" "/DSourceDir=..\dist\Grammateia_Sxoleiou_x86" installer\grammateia.iss 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { Write-Host ("::error title=Inno Setup x86::" + ((($out -split "`n") | Select-Object -Last 25) -join '%0A')); exit 1 }
+          $s86 = Get-ChildItem dist\Grammateia_Sxoleiou_Setup_x86_*.exe | Select-Object -First 1
+          Copy-Item $s86.FullName dist\Grammateia_Sxoleiou_Setup_x86.exe
+
+      - name: Αντίγραφα με σταθερό όνομα (μόνιμοι σύνδεσμοι λήψης)
+        run: |
+          $setup = Get-ChildItem dist\Grammateia_Sxoleiou_Setup_*.exe -Exclude '*_x86*' | Select-Object -First 1
+          Copy-Item $setup.FullName dist\Grammateia_Sxoleiou_Setup.exe
+          Copy-Item (Get-ChildItem dist\Grammateia_Enimerosi_*.zip | Select-Object -First 1).FullName dist\Grammateia_Enimerosi.zip
+
+      - name: Είναι νέα έκδοση;
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content dist/VERSION.txt).Split('-')[0]
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+          gh release view "v$v" -R ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -eq 0) { "new=false" >> $env:GITHUB_OUTPUT; Write-Host "Η v$v υπάρχει ήδη." } else { "new=true" >> $env:GITHUB_OUTPUT; Write-Host "Νέα έκδοση v$v" }
+          exit 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grammateia-${{ github.sha }}
+          path: |
+            dist/Grammateia_Sxoleiou_Setup*.exe
+            dist/Grammateia_Enimerosi_*.zip
+          retention-days: 14
+
+      - name: Δημοσίευση έκδοσης
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ver.outputs.new == 'true') || startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Γραμματεία Σχολείου ${{ steps.ver.outputs.tag }}
+          make_latest: true
+          body_path: dist/RELEASE_NOTES.md
+          files: |
+            dist/Grammateia_Sxoleiou_Setup_*.exe
+            dist/Grammateia_Sxoleiou_Setup.exe
+            dist/Grammateia_Sxoleiou_Setup_x86.exe
+            dist/Grammateia_Enimerosi.zip
+            dist/Grammateia_Enimerosi_*.zip
+
+      - name: Εφεδρική πηγή ενημερώσεων (κλάδος updates, μέσω raw.githubusercontent.com)
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ver.outputs.new == 'true') || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content dist/VERSION.txt).Trim()
+          $zip = (Get-ChildItem dist\Grammateia_Enimerosi_*.zip | Select-Object -First 1).FullName
+          $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $tmp = Join-Path $env:RUNNER_TEMP 'updates'
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          Copy-Item $zip (Join-Path $tmp 'Grammateia_Enimerosi.zip')
+          $notes = Get-Content dist/RELEASE_NOTES.md -Raw -Encoding utf8
+          [ordered]@{app='grammateia-sxoleiou'; version=$v; file='Grammateia_Enimerosi.zip'; sha256=$sha; notes=$notes} | ConvertTo-Json | Set-Content -Encoding utf8NoBOM (Join-Path $tmp 'latest.json')
+          Set-Location $tmp
+          git init -q
+          git checkout -q -b updates
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Εφεδρική ενημέρωση $v"
+          git push -q -f "https://x-access-token:$env:GH_TOKEN@github.com/${{ github.repository }}.git" updates

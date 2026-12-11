@@ -1,0 +1,401 @@
+"""Τοπική υπηρεσία της «Γραμματεία Σχολείου»: API και παράθυρο εφαρμογής (Edge σε λειτουργία εφαρμογής)."""
+import base64, json, os, secrets, shutil, socket, subprocess, sys, threading, time, webbrowser
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+import core, protocol, sheet, store, suite, updater
+
+ROOT = core.ROOT
+LOG = ROOT / 'data' / 'app.log'
+TOKEN = secrets.token_urlsafe(32)
+LOCK = threading.RLock()
+STATE = {'update': None}
+LAST_SEEN = [time.time()]
+BYE = [0.0]
+
+
+def log(*a):
+    try:
+        LOG.parent.mkdir(exist_ok=True)
+        with open(LOG, 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + ' '.join(str(x) for x in a) + '\n')
+    except OSError:
+        pass
+    try:
+        print(*a)
+    except Exception:
+        pass
+
+
+def role():
+    return suite.effective_role()
+
+
+def director_only(what):
+    if suite.shared() and role() != 'director':
+        raise ValueError(what + ': γίνεται από τον υπολογιστή της Διεύθυνσης.')
+
+
+def current_year(s=None):
+    return protocol.year_key(core.today(), (s or core.school())['protocol_year'])
+
+
+def suite_info():
+    m = suite.machine()
+    return {'shared': bool(m['root']), 'root': m['root'], 'role': role(), 'role_label': suite.ROLES[role()], 'theme': suite.theme(),
+            'scale': suite.scale(), 'siblings': suite.siblings(), 'pc': socket.gethostname(), 'folder': str(core.data_dir()),
+            'cloud': suite.cloud_folder(m['root']) if m['root'] else ''}
+
+
+def state():
+    s = core.school(); y = current_year(s)
+    years = protocol.years()
+    if y not in years:
+        years = [y] + years
+    data = protocol.load(y)
+    return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'year': y, 'years': years,
+            'summary': protocol.summary(data, s['copy_alert_days']), 'start': data.get('start', 1), 'teachers': core.teachers(),
+            'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
+            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot())}
+
+
+def poll(year):
+    """Χρόνοι τροποποίησης των κοινών αρχείων: η σελίδα ανανεώνεται όταν άλλαξε κάτι από άλλον υπολογιστή."""
+    d = core.data_dir()
+    return {'protocol': store.mtime(protocol.path(year)) if year else 0, 'teachers': store.mtime(d / core.TEACHERS_FILE),
+            'school': store.mtime(d / core.SCHOOL_FILE)}
+
+
+def listing(req):
+    y = str(req.get('year') or current_year())
+    data = protocol.load(y); s = core.school()
+    return {'year': y, 'start': data.get('start', 1), 'entries': protocol.search(data, req.get('q', ''), req.get('only', '')),
+            'summary': protocol.summary(data, s['copy_alert_days']), 'gaps': protocol.gaps(data), 'mtime': store.mtime(protocol.path(y))}
+
+
+def launch(app):
+    if app == 'orologio':
+        cmd = suite.orologio_cmd()
+        if not cmd:
+            raise ValueError('Το «Ωρολόγιο Σχολείου» δεν είναι εγκατεστημένο σε αυτόν τον υπολογιστή.')
+        subprocess.Popen(cmd[0], cwd=str(cmd[1]), close_fds=True)
+    elif app == 'efimeries':
+        exe = suite.efimeries_exe()
+        if not exe:
+            raise ValueError('Οι «Εφημερίες Εκπαιδευτικών» δεν είναι εγκατεστημένες σε αυτόν τον υπολογιστή.')
+        subprocess.Popen([str(exe)], cwd=str(exe.parent), close_fds=True)
+    else:
+        raise ValueError('Άγνωστη εφαρμογή.')
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, status, data, ctype='application/json; charset=utf-8', download=None):
+        if not isinstance(data, (str, bytes)):
+            data = json.dumps(data, ensure_ascii=False)
+        b = data.encode('utf-8') if isinstance(data, str) else data
+        self.send_response(status); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store'); self.send_header('X-Content-Type-Options', 'nosniff'); self.send_header('X-Frame-Options', 'SAMEORIGIN')
+        if download:
+            self.send_header('Content-Disposition', 'attachment; filename="' + download + '"')
+        self.end_headers(); self.wfile.write(b)
+
+    def valid_host(self):
+        return self.headers.get('Host') == '127.0.0.1:' + str(self.server.server_port)
+
+    def seen(self):
+        LAST_SEEN[0] = time.time(); BYE[0] = 0.0
+
+    def do_GET(self):
+        if not self.valid_host():
+            return self.send(403, '{}')
+        u = urlparse(self.path); q = parse_qs(u.query)
+        if u.path == '/':
+            self.seen()
+            page = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN).replace('__VERSION__', core.VERSION)
+            return self.send(200, page, 'text/html; charset=utf-8')
+        if q.get('t', [''])[0] != TOKEN:          # εκτυπώσεις σε νέο παράθυρο: το κλειδί στη διεύθυνση
+            return self.send(403, '{}')
+        self.seen()
+        try:
+            with LOCK:
+                if u.path in ('/api/protocol/sheet', '/api/protocol/register'):
+                    y = q.get('year', [current_year()])[0]; data = protocol.load(y); s = core.school()
+                    if u.path == '/api/protocol/register':
+                        return self.send(200, sheet.register(y, data['entries'], s), 'text/html; charset=utf-8')
+                    ids = set(filter(None, q.get('ids', [''])[0].split(',')))
+                    es = [e for e in data['entries'] if (e['id'] in ids if ids else protocol.pending_sides(e))]
+                    return self.send(200, sheet.copy_sheet(y, es, s, s['copy_rows']), 'text/html; charset=utf-8')
+        except Exception as ex:
+            log('get error', self.path, repr(ex))
+            return self.send(400, '<meta charset="utf-8"><p>' + str(ex), 'text/html; charset=utf-8')
+        self.send(404, '{}')
+
+    def do_POST(self):
+        if not self.valid_host():
+            return self.send(403, '{}')
+        u = urlparse(self.path)
+        if u.path == '/api/bye':                   # κλείσιμο παραθύρου (sendBeacon χωρίς κεφαλίδες)
+            if parse_qs(u.query).get('t', [''])[0] == TOKEN:
+                BYE[0] = time.time()
+            return self.send(200, '{}')
+        if self.headers.get('X-App-Token') != TOKEN:
+            return self.send(403, '{}')
+        self.seen()
+        try:
+            n = int(self.headers.get('Content-Length', 0))
+            if not 0 < n <= 25_000_000:
+                raise ValueError('Μη αποδεκτό μέγεθος αιτήματος.')
+            req = json.loads(self.rfile.read(n)); a = u.path
+            with LOCK:
+                out = self.action(a, req)
+            if out is None:
+                return
+            self.send(200, out)
+        except store.Busy as ex:
+            self.send(409, {'error': str(ex)})
+        except Exception as ex:
+            log('request error', self.path, repr(ex))
+            self.send(400, {'error': str(ex)})
+
+    def action(self, a, req):
+        pc = socket.gethostname()
+        if a == '/api/state':
+            return state()
+        if a == '/api/poll':
+            return poll(req.get('year'))
+        # ---- πρωτόκολλο
+        if a == '/api/protocol/list':
+            return listing(req)
+        if a == '/api/protocol/add':
+            y, e = protocol.add(req.get('kind'), req.get('fields') or {}, core.school()['protocol_year'], by=pc)
+            log('protocol add', y, e['aa'], e['kind'])
+            return {'year': y, 'entry': e}
+        if a == '/api/protocol/side':
+            e = protocol.set_side(req['year'], req['id'], req.get('side'), req.get('fields') or {})
+            log('protocol side', req['year'], e['aa'], req.get('side'))
+            return {'entry': e}
+        if a == '/api/protocol/clear_out':
+            return {'entry': protocol.clear_side(req['year'], req['id'], 'out')}
+        if a == '/api/protocol/cancel':
+            e = protocol.cancel(req['year'], req['id'], req.get('reason', ''), bool(req.get('undo')))
+            log('protocol cancel', req['year'], e['aa'], 'undo' if req.get('undo') else '')
+            return {'entry': e}
+        if a == '/api/protocol/copied':
+            return {'changed': protocol.mark_copied(req['year'], req.get('ids') or [], req.get('side', 'both'), req.get('value', True) is not False)}
+        if a == '/api/protocol/start':
+            director_only('Ο αρχικός αριθμός')
+            return {'start': protocol.set_start(req['year'], req['n'])}
+        if a == '/api/protocol/attach':
+            return {'file': protocol.attach(req['year'], req['id'], req.get('side', 'in'), req.get('name', ''), req['data'])}
+        if a == '/api/protocol/open':
+            protocol.open_file(protocol.file_path(req['stored']))
+            return {'ok': True}
+        # ---- σχολείο και εκπαιδευτικοί
+        if a == '/api/school/save':
+            director_only('Τα στοιχεία του σχολείου')
+            return {'school': core.save_school(req)}
+        if a == '/api/teachers/save':
+            director_only('Οι εκπαιδευτικοί')
+            return {'teacher': core.save_teacher(req), 'teachers': core.teachers()}
+        if a == '/api/teachers/delete':
+            director_only('Οι εκπαιδευτικοί')
+            core.delete_teacher(req['id']); return {'teachers': core.teachers()}
+        if a == '/api/teachers/import':
+            director_only('Οι εκπαιδευτικοί')
+            r = core.import_orologio(); return {**r, 'teachers': core.teachers()}
+        if a == '/api/teachers/cases':
+            g, c = core.name_cases(req.get('name', ''), req.get('gender', 'f'))
+            return {'gen': g, 'acc': c}
+        # ---- ρυθμίσεις, εμφάνιση, σουίτα
+        if a == '/api/settings/save':
+            return {'settings': core.save_settings(**{k: bool(req[k]) for k in ('check_updates',) if k in req})}
+        if a == '/api/backup/now':
+            p = core.daily_backup(force=True)
+            if not p:
+                raise ValueError('Δεν υπάρχουν ακόμη δεδομένα για αντίγραφο.')
+            return {'written': str(p), 'backups': core.backups()[:5]}
+        if a == '/api/backup/folder':
+            core.backup_dir().mkdir(parents=True, exist_ok=True)
+            protocol.open_file(core.backup_dir()); return {'ok': True}
+        if a == '/api/suite/theme':
+            return {'theme': suite.set_theme(req.get('theme'))}
+        if a == '/api/suite/scale':
+            return {'scale': suite.set_scale(req.get('scale'))}
+        if a == '/api/suite/launch':
+            launch(req.get('app')); return {'ok': True}
+        # ---- ενημερώσεις
+        if a == '/api/update/online':
+            info = updater.check_online()
+            newer = bool(info) and updater.vtuple(info['version']) > updater.vtuple(core.VERSION)
+            STATE['update'] = info if newer else None
+            core.save_settings(last_update_check=core.today())
+            return {'current': core.VERSION, 'latest': info, 'newer': newer}
+        if a == '/api/update/check':
+            man, files = updater.read(base64.b64decode(req['data']))
+            return {'current': core.VERSION, 'version': man['version'], 'notes': man.get('notes', ''),
+                    'newer': updater.vtuple(man['version']) > updater.vtuple(core.VERSION)}
+        if a == '/api/update/backups':
+            return {'current': core.VERSION, 'backups': updater.list_backups(ROOT)}
+        if a in ('/api/update/apply', '/api/update/rollback'):
+            if a == '/api/update/apply' and req.get('online'):
+                if not STATE['update']:
+                    raise ValueError('Δεν βρέθηκε νέα έκδοση· πατήστε πρώτα «Έλεγχος τώρα».')
+                raw = updater.download_info(STATE['update'])
+            elif a == '/api/update/apply':
+                raw = base64.b64decode(req['data'])
+            else:
+                if not any(b['name'] == req.get('name') for b in updater.list_backups(ROOT)):
+                    raise ValueError('Άγνωστο αντίγραφο έκδοσης.')
+                raw = (ROOT / 'data' / 'backups' / req['name']).read_bytes()
+            man, files = updater.read(raw)
+            updater.verify(files)
+            saved = updater.backup(ROOT, core.VERSION)
+            updater.install(ROOT, files)
+            log('updated', core.VERSION, '->', man['version'], 'backup', saved.name)
+            self.send(200, {'ok': True, 'version': man['version']})
+
+            def later(srv=self.server):
+                time.sleep(0.6); updater.restart(ROOT, srv.server_port); srv.shutdown()
+            threading.Thread(target=later, daemon=True).start()
+            return None
+        if a == '/api/shutdown':
+            self.send(200, '{}'); threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return None
+        raise ValueError('Άγνωστη ενέργεια.')
+
+
+# ---------------------------------------------------------------- παράθυρο εφαρμογής
+def find_browser():
+    if sys.platform != 'win32':
+        return None
+    for base in (os.environ.get('ProgramFiles(x86)'), os.environ.get('ProgramFiles'), os.environ.get('LOCALAPPDATA')):
+        if base:
+            for c in (Path(base) / 'Microsoft/Edge/Application/msedge.exe', Path(base) / 'Google/Chrome/Application/chrome.exe'):
+                if c.exists():
+                    return str(c)
+    return shutil.which('msedge') or shutil.which('chrome')
+
+
+def open_window(url):
+    if '--no-browser' in sys.argv:
+        return
+    exe = find_browser()
+    if exe:
+        profile = Path(os.environ.get('LOCALAPPDATA', str(ROOT / 'data'))) / 'GrammateiaSxoleiou' / 'window'
+        try:
+            profile.mkdir(parents=True, exist_ok=True)
+            subprocess.Popen([exe, '--app=' + url, '--user-data-dir=' + str(profile), '--no-first-run', '--no-default-browser-check',
+                              '--window-size=1400,880', '--disable-features=Translate'], close_fds=True)
+            return
+        except OSError as ex:
+            log('app window failed', repr(ex))
+    webbrowser.open(url)
+
+
+def watchdog(server):
+    while True:
+        time.sleep(2)
+        if BYE[0] and time.time() - BYE[0] > 25 and LAST_SEEN[0] < BYE[0]:
+            log('window closed: exiting'); server.shutdown(); return
+        if time.time() - LAST_SEEN[0] > 900:
+            log('no window for 15 minutes: exiting'); server.shutdown(); return
+
+
+def message_box(text):
+    log(text)
+    if sys.platform == 'win32':
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(0, text, core.APP_NAME, 0x10)
+            return
+        except Exception:
+            pass
+
+
+def arg(name, default=None):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else default
+
+
+def main():
+    urlfile = ROOT / 'data' / 'app.url'
+    restarted = '--restarted' in sys.argv
+    (ROOT / 'data').mkdir(exist_ok=True)
+    handle = open(ROOT / 'data' / 'app.lock', 'a+b'); handle.seek(0); handle.write(b'0'); handle.flush(); handle.seek(0)
+    deadline = time.time() + (30 if restarted else 0)
+    while True:
+        try:
+            if sys.platform == 'win32':
+                import msvcrt; msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl; fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            if time.time() < deadline:
+                time.sleep(0.3); continue
+            try:                                   # ήδη ανοικτή: ξαναδείχνουμε το παράθυρό της
+                open_window(urlfile.read_text(encoding='utf-8').strip())
+            except OSError:
+                message_box('Η εφαρμογή είναι ήδη ανοικτή.')
+            return
+    try:
+        core.data_dir()
+    except Exception as ex:
+        handle.close(); message_box('Ο φάκελος δεδομένων δεν είναι προσβάσιμος:\n' + str(ex)); return
+    port = int(arg('--port', 0) or 0)
+    for attempt in range(60):
+        try:
+            server = ThreadingHTTPServer(('127.0.0.1', port), Handler); break
+        except OSError:
+            if not port or attempt == 59:
+                port = 0
+                if attempt == 59:
+                    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler); break
+            time.sleep(0.5)
+    url = 'http://127.0.0.1:' + str(server.server_port) + '/'
+    try:
+        urlfile.write_text(url, encoding='utf-8')
+    except OSError:
+        pass
+    log(core.APP_NAME + ' ' + core.VERSION + ' ' + url + (' (μετά από ενημέρωση)' if restarted else ''))
+    if not restarted or server.server_port != int(arg('--port', 0) or 0):
+        open_window(url)
+    LAST_SEEN[0] = time.time()
+
+    def housekeeping():
+        while True:
+            try:
+                s = core.settings()
+                if s['check_updates'] and s['last_update_check'] != core.today():
+                    info = updater.check_online()
+                    STATE['update'] = info if info and updater.vtuple(info['version']) > updater.vtuple(core.VERSION) else None
+                    core.save_settings(last_update_check=core.today())
+            except Exception as ex:
+                log('update check failed', repr(ex)[:200])
+            try:
+                p = core.daily_backup()
+                if p:
+                    log('daily backup', p)
+            except Exception as ex:
+                log('daily backup error', repr(ex)[:200])
+            time.sleep(3600)
+    threading.Thread(target=housekeeping, daemon=True).start()
+    if '--stay' not in sys.argv and '--no-browser' not in sys.argv:
+        threading.Thread(target=watchdog, args=(server,), daemon=True).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        try:
+            urlfile.unlink()
+        except OSError:
+            pass
+        handle.close()
+
+
+if __name__ == '__main__':
+    main()
