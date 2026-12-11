@@ -71,5 +71,28 @@ class Api(unittest.TestCase):
             suite.save_machine({'root': '', 'role': 'director', 'confirmed': True})
 
 
+    def test_leaves(self):
+        import base64, test_leaves
+        st, r = self.post('/api/leaves/template', {'files': [{'name': 'Απόφαση Κανονικής άδειας.dotx', 'data': base64.b64encode(test_leaves.template()).decode()}]})
+        self.assertEqual(st, 200); self.assertEqual(r['results'][0]['type'], 'regular')
+        t = core.save_teacher({'name': 'Νικολάου Ελένη', 'klados': 'ΠΕ70'})
+        st, c = self.post('/api/leaves/count', {'type': 'regular', 'from': '2026-12-18', 'to': '2026-12-23'})
+        self.assertEqual(c['days'], 4)
+        body = {'type': 'regular', 'teacher_id': t['id'], 'from': '2026-12-18', 'to': '2026-12-23', 'req_no': '7', 'req_date': '2026-12-11', 'dec_date': '2026-12-12'}
+        st, r = self.post('/api/leaves/save', body); self.assertEqual(st, 200, r)
+        self.assertTrue((core.data_dir() / r['entry']['file']).exists())
+        st, L = self.post('/api/leaves/list', {'year': r['year']}); self.assertEqual(len(L['entries']), 1)
+        html = urllib.request.urlopen(self.base + '/api/leaves/print?t=%s&year=%s' % (server.TOKEN, r['year']), timeout=10).read().decode()
+        self.assertIn('Νικολάου Ελένη', html)
+        old = (server.suite.shared, server.role)                  # Υποδιευθυντής σε κοινό φάκελο: όχι άδειες
+        server.suite.shared = lambda: True; server.role = lambda: 'deputy'
+        try:
+            st2, e2 = self.post('/api/leaves/list', {'year': r['year']}); self.assertEqual(st2, 400); self.assertIn('Διεύθυνσης', e2['error'])
+            self.assertFalse(self.post('/api/state')[1]['leaves_ok'])
+        finally:
+            server.suite.shared, server.role = old
+        st, _ = self.post('/api/leaves/delete', {'year': r['year'], 'id': r['entry']['id']}); self.assertEqual(st, 200)
+        self.assertFalse((core.data_dir() / r['entry']['file']).exists())
+
 if __name__ == '__main__':
     unittest.main()

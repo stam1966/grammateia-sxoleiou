@@ -1,0 +1,238 @@
+"""Συμπλήρωση των υποδειγμάτων Word (αποφάσεις αδειών) χωρίς βιβλιοθήκες τρίτων.
+
+Το υπόδειγμα μένει όπως είναι (κεφαλίδα, έμβλημα, σχετικά, υπογραφή, ΚΟΙΝ). Αλλάζουν μόνο:
+  • η ημερομηνία και ο «Αριθμ. Πρωτ.» της κεφαλίδας,
+  • οι παράγραφοι που έχουν κενά («……», πεδία ημερομηνίας του Word): ξαναγράφονται ολόκληρες
+    με το κείμενο του είδους άδειας, με τη μορφοποίηση της παραγράφου.
+Οι παράγραφοι αναγνωρίζονται από το κείμενό τους (π.χ. «Χορηγούμε», «αίτηση», «ιατρική γνωμάτευση»)."""
+import html, io, re, zipfile
+import core, leaves
+
+DOC = 'word/document.xml'
+PLACEHOLDER_DATE = 'Κάντε κλικ ή πατήστε για να εισαγάγετε ημερομηνία.'
+P_RE = re.compile(r'<w:p(?=[ >])(?:(?!<w:p[ >]).)*?</w:p>', re.S)
+T_RE = re.compile(r'<w:t(?: [^>]*)?>([^<]*)</w:t>')
+GAP = re.compile(r'…|\.{3,}|\[…\]|\[\.\.\]|' + re.escape(PLACEHOLDER_DATE) + r'|πρωτ\.\s{4,}')
+
+ROLES = [  # (ρόλος, λέξεις-κλειδιά): η σειρά μετράει
+    ('grant', ('Χορηγούμε',)), ('medical', ('ιατρική γνωμάτευση',)), ('death_cert', ('ληξιαρχική πράξη θανάτου',)),
+    ('decl', ('υπεύθυνη δήλωση (εφόσον',)), ('blood_cert', ('αιμοδοσίας του',)), ('kepa', ('Κ.ΕΠ.Α', 'ΚΕΠΑ', 'Κ.Ε.Π.Α')),
+    ('approval', ('έγκριση της',)), ('school_cert', ('βεβαίωση του',)), ('request', ('αίτηση',)),
+]
+
+
+def text_of(p):
+    return html.unescape(''.join(T_RE.findall(p)))
+
+
+def role_of(text):
+    s = text.strip()
+    for role, keys in ROLES:
+        if any(k in s for k in keys) and (role != 'grant' or s.startswith('Χορηγούμε') or s[:4].strip('0123456789. ').startswith('Χορ')):
+            return role
+    return None
+
+
+def _first_rpr(p):
+    """Η μορφοποίηση της πρώτης «κανονικής» λέξης της παραγράφου (όχι κενό, όχι πεδίο υποδείγματος)."""
+    body = p[p.find('</w:pPr>') + 8:] if '</w:pPr>' in p else p
+    for m in re.finditer(r'<w:r(?=[ >])(?:(?!</w:r>).)*</w:r>', body, re.S):
+        run = m.group(0)
+        t = html.unescape(''.join(T_RE.findall(run)))
+        if t.strip() and not GAP.search(t) and 'rStyle' not in run:
+            rp = re.search(r'<w:rPr>.*?</w:rPr>', run, re.S)
+            return rp.group(0) if rp else ''
+    rp = re.search(r'<w:r(?=[ >])[^>]*>\s*(<w:rPr>.*?</w:rPr>)', body, re.S)
+    return re.sub(r'<w:rStyle [^>]*/>', '', rp.group(1)) if rp else ''
+
+
+def rewrite(p, text):
+    """Ίδια παράγραφος (ίδια μορφή), νέο κείμενο."""
+    head = re.match(r'<w:p(?: [^>]*)?>', p).group(0)
+    ppr = re.search(r'<w:pPr>.*?</w:pPr>|<w:pPr/>', p, re.S)
+    return (head + (ppr.group(0) if ppr else '') + '<w:r>' + _first_rpr(p) + '<w:t xml:space="preserve">'
+            + html.escape(text, quote=False) + '</w:t></w:r></w:p>')
+
+
+def fmt(d):
+    """Μορφή των πεδίων ημερομηνίας των υποδειγμάτων: d/M/yyyy."""
+    return core.date_gr(d)
+
+
+def fmt_dash(d):
+    return '%d-%d-%d' % core.dmy(d) if d else ''
+
+
+def gen_f(n):
+    """Γενική θηλυκού αριθμητικού: 3 → «τριών», 1 → «μίας», 24 → «είκοσι τεσσάρων»."""
+    w = core.number_words(n, 'f').split()
+    m = {'μία': 'μίας', 'τρεις': 'τριών', 'τέσσερις': 'τεσσάρων', 'δεκατρείς': 'δεκατριών', 'δεκατέσσερις': 'δεκατεσσάρων', 'χίλιες': 'χιλίων'}
+    return ' '.join(m.get(x, x[:-2] + 'ων' if x.endswith('ιες') or x.endswith('ες') else x) for x in w)
+
+
+def days_text(n, kind):
+    unit = ('εργάσιμης ημέρας' if n == 1 else 'εργάσιμων ημερών') if kind == 'work' else ('ημέρας' if n == 1 else 'ημερών')
+    return '%s (%d) %s' % (gen_f(n), n, unit)
+
+
+def range_text(e):
+    return 'στις ' + fmt(e['from']) if e['from'] == e['to'] else 'από ' + fmt(e['from']) + ' έως και ' + fmt(e['to'])
+
+
+def texts(e, school):
+    """Το κείμενο κάθε ρόλου παραγράφου για τη συγκεκριμένη άδεια."""
+    t = leaves.BY_ID[e['type']]; tc = e['teacher']; x = e.get('extra') or {}
+    male = tc.get('gender') == 'm'
+    TOU, STON = ('του', 'στον') if male else ('της', 'στην')
+    grant = t['grant'].format(DAYS=days_text(e['days'], t['count']), RANGE=range_text(e), TOU=TOU)
+    am = (' με Α.Μ. ' + tc['am']) if tc.get('am') else ''
+    klados = (' κλάδου ' + tc['klados']) if tc.get('klados') else ''
+    school_name = school.get('name') or 'σχολείο'
+    if e['req_no'] and e['req_date']:
+        ref = 'αριθμ. πρωτ. %s/%s' % (e['req_no'], fmt_dash(e['req_date'])) if '/' not in e['req_no'] else 'αριθμ. πρωτ. ' + e['req_no']
+    elif e['req_no']:
+        ref = 'αριθμ. πρωτ. ' + e['req_no']
+    else:
+        ref = 'από ' + fmt(e['req_date'])
+    out = {
+        'grant': 'Χορηγούμε %s κ. %s, εκπαιδευτικό%s%s, που υπηρετεί στο %s, %s' % (STON, tc['acc'], klados, am, school_name, grant),
+        'request': 'Την %s αίτηση %s εκπαιδευτικού κ. %s%s.' % (ref, TOU, tc['gen'], t.get('req_suffix', '')),
+    }
+    if 'doc_date' in x:
+        out['medical'] = 'Την από %s %s.' % (fmt(x['doc_date']), x.get('doc_kind') or 'ιατρική γνωμάτευση')
+    if 'deceased' in x:
+        out['death_cert'] = 'Τη ληξιαρχική πράξη θανάτου %s.' % x['deceased']
+        out['decl'] = ('Την από %s υπεύθυνη δήλωση (εφόσον δεν προκύπτει ο βαθμός συγγένειας).' % fmt(x['decl_date'])) if x.get('decl_date') else None
+    if 'hospital' in x:
+        out['blood_cert'] = 'Την από %s βεβαίωση του τμήματος αιμοδοσίας του %s.' % (fmt(x['cert_date']), x['hospital'])
+    if 'kepa_no' in x:
+        out['kepa'] = 'Το υπ΄ αριθμ. %s πιστοποιητικό από Κ.ΕΠ.Α.' % x['kepa_no']
+    if 'child_school' in x:
+        out['school_cert'] = 'Την από %s βεβαίωση του %s.' % (fmt(x['cert_date']), x['child_school'])
+    if 'appr_body' in x:
+        out['approval'] = 'Την από %s%s, έγκριση της %s, με την οποία πιστοποιείται ότι %s %s εκπ/κού κ. %s, χρήζει περιοδικής νοσηλείας.' % (
+            fmt(x['appr_date']), (' με αριθμ. πρωτ.: ' + x['appr_no']) if x.get('appr_no') else '', x['appr_body'], x['patient'], TOU, tc['gen'])
+    return out
+
+
+# ---------------------------------------------------------------- κεφαλίδα: ημερομηνία και αριθμός πρωτοκόλλου
+def fill_dates(xml, d):
+    """Όλα τα πεδία ημερομηνίας του Word που έμειναν (κεφαλίδα) → η ημερομηνία της απόφασης."""
+    def one(m):
+        s = m.group(0)
+        if '<w:date ' not in s and '<w:date>' not in s:
+            return s
+        s = s.replace('<w:showingPlcHdr/>', '')
+        s = re.sub(r'(<w:date )w:fullDate="[^"]*"', r'\1', s)
+        s = s.replace('<w:date ', '<w:date w:fullDate="%sT00:00:00Z" ' % d, 1).replace('<w:date  ', '<w:date ')
+        content = s[s.find('<w:sdtContent>'):]
+        content2 = re.sub(r'<w:rStyle w:val="[^"]*"/>', '', content).replace(PLACEHOLDER_DATE, fmt(d))
+        return s[:s.find('<w:sdtContent>')] + content2
+    return re.sub(r'<w:sdt>(?:(?!<w:sdt>).)*?</w:sdt>', one, xml, flags=re.S)
+
+
+def fill_protocol(xml, number):
+    """Το κελί δίπλα στο «Αριθμ. Πρωτ.:» της κεφαλίδας."""
+    done = [False]
+
+    def row(m):
+        r = m.group(0)
+        cells = list(re.finditer(r'<w:tc>(?:(?!<w:tc>).)*?</w:tc>', r, re.S))
+        for i, c in enumerate(cells):
+            if text_of(c.group(0)).strip().startswith('Αριθμ. Πρωτ') and i + 1 < len(cells) and not done[0]:
+                cell = cells[i + 1].group(0)
+                ps = P_RE.findall(cell)
+                if not ps:
+                    continue
+                label_rpr = _first_rpr(P_RE.findall(c.group(0))[0])
+                p0 = ps[0]
+                newp = rewrite(p0, number) if T_RE.search(p0) else rewrite(p0.replace('</w:p>', '<w:r>' + label_rpr + '<w:t>x</w:t></w:r></w:p>'), number)
+                newcell = cell.replace(p0, newp, 1)
+                for extra in ps[1:]:
+                    newcell = newcell.replace(extra, rewrite(extra, ''), 1) if text_of(extra).strip() else newcell
+                done[0] = True
+                return r[:cells[i + 1].start()] + newcell + r[cells[i + 1].end():]
+        return r
+    xml = re.sub(r'<w:tr(?=[ >])(?:(?!<w:tr[ >]).)*?</w:tr>', row, xml, flags=re.S)
+    return xml, done[0]
+
+
+# ---------------------------------------------------------------- κύριες συναρτήσεις
+def _open(raw):
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    if DOC not in z.namelist():
+        raise ValueError('Το αρχείο δεν είναι έγγραφο Word.')
+    return z
+
+
+def inspect(raw):
+    """Τι αναγνωρίζεται σε ένα υπόδειγμα: ρόλοι παραγράφων με κενά, άγνωστες παράγραφοι, αριθμός πρωτοκόλλου."""
+    xml = _open(raw).read(DOC).decode('utf-8')
+    roles, unknown = [], []
+    for p in P_RE.findall(xml):
+        t = text_of(p)
+        if not t.strip():
+            continue
+        r = role_of(t)
+        if r == 'grant' or (GAP.search(t) and r):
+            roles.append(r)
+        elif GAP.search(t) and not t.strip().startswith(('Λαμία', 'Αριθμ')) and PLACEHOLDER_DATE != t.strip():
+            unknown.append(t.strip()[:160])
+    return {'roles': roles, 'unknown': unknown, 'protocol': bool(re.search(r'Αριθμ\. Πρωτ', html.unescape(xml))), 'grant': 'grant' in roles}
+
+
+def build(template_path, e, school):
+    """Επιστρέφει (bytes .docx, προειδοποιήσεις)."""
+    raw = template_path.read_bytes()
+    zin = _open(raw)
+    xml = zin.read(DOC).decode('utf-8')
+    want = texts(e, school); warnings = []
+    seen = set()
+
+    def para(m):
+        p = m.group(0); t = text_of(p)
+        if not t.strip():
+            return p
+        r = role_of(t)
+        if r == 'grant' or (r and GAP.search(t)):
+            if r in want:
+                seen.add(r)
+                if want[r] is None:
+                    return ''                                  # προαιρετικό σχετικό που δεν ισχύει
+                pre = re.match(r'\s*(\d+\s*\.\s*)', t)
+                return rewrite(p, (pre.group(1) if pre else '') + want[r])
+            warnings.append('Δεν συμπληρώθηκε: «' + t.strip()[:90] + '…»')
+        return p
+    xml = P_RE.sub(para, xml)
+    if 'grant' not in seen:
+        raise ValueError('Στο υπόδειγμα δεν βρέθηκε η παράγραφος «Χορηγούμε…». Ελέγξτε ότι ανεβάσατε το σωστό αρχείο.')
+    if e.get('dec_no'):
+        xml, ok = fill_protocol(xml, e['dec_no'])
+        if not ok:
+            warnings.append('Δεν βρέθηκε θέση για τον αριθμό πρωτοκόλλου στην κεφαλίδα· γράψτε τον στο Word.')
+    xml = fill_dates(xml, e['dec_date'])
+    left = text_of(xml)
+    if PLACEHOLDER_DATE in left:
+        warnings.append('Έμεινε κενό πεδίο ημερομηνίας· συμπληρώστε το στο Word.')
+    if re.search(r'…|\.{4,}', left):
+        warnings.append('Έμειναν «……» στο έγγραφο· ελέγξτε το στο Word.')
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == '[Content_Types].xml':
+                data = data.replace(b'template.main+xml', b'document.main+xml')
+            elif item.filename == DOC:
+                data = xml.encode('utf-8')
+            z.writestr(item, data)
+    return out.getvalue(), warnings
+
+
+def safe_name(s):
+    s = re.sub(r'[^\w .\-]', '', s, flags=re.U)
+    return re.sub(r'\s+', ' ', s).strip()[:120] or 'apofasi'
+
+
+def file_name(e):
+    t = leaves.BY_ID[e['type']]
+    return safe_name('Απόφαση %s - %s - %s' % (t['label'], e['teacher']['name'], fmt_dash(e['from']))) + '.docx'

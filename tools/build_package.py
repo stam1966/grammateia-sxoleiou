@@ -15,7 +15,7 @@ PY_VERSION = '3.12.10'
 X86 = '--arch' in sys.argv and sys.argv[sys.argv.index('--arch') + 1] == 'x86'
 EMBED_URL = 'https://www.python.org/ftp/python/%s/python-%s-embed-%s.zip' % (PY_VERSION, PY_VERSION, 'win32' if X86 else 'amd64')
 APP = 'Grammateia_Sxoleiou'
-SRC_FILES = ['core.py', 'store.py', 'protocol.py', 'sheet.py', 'server.py', 'suite.py', 'updater.py', 'preflight.py', 'index.html', 'app.ico']
+SRC_FILES = ['core.py', 'store.py', 'protocol.py', 'sheet.py', 'leaves.py', 'docgen.py', 'server.py', 'suite.py', 'updater.py', 'preflight.py', 'index.html', 'app.ico']
 TOP_FILES = ['START.cmd', 'START_KONSOLA.cmd', 'CHECK.cmd', 'README_EL.txt', 'CHANGELOG.txt']
 REPO = 'https://github.com/stam1966/grammateia-sxoleiou'
 

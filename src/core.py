@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.1.2'
+VERSION = '0.2.0'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +43,8 @@ def _seed_test():
     for n in (SCHOOL_FILE, TEACHERS_FILE):
         if (real / n).exists() and not (d / n).exists():
             shutil.copy2(real / n, d / n)
+    if (real / 'protypa').is_dir() and not (d / 'protypa').exists():     # τα υποδείγματα αδειών
+        shutil.copytree(real / 'protypa', d / 'protypa')
 
 
 def set_test_mode(on):
@@ -214,7 +216,7 @@ SCHOOL_FIELDS = {
     'deputy': 'Υποδιευθυντής/ντρια',
 }
 SCHOOL_DEFAULTS = {k: '' for k in SCHOOL_FIELDS}
-SCHOOL_DEFAULTS.update(protocol_year='calendar', copy_rows=9, copy_alert_days=7)
+SCHOOL_DEFAULTS.update(protocol_year='calendar', copy_rows=9, copy_alert_days=7, protocol_on=False, local_holidays='')
 
 
 def school():
@@ -233,6 +235,10 @@ def save_school(req):
         out['protocol_year'] = req['protocol_year']
     if 'copy_rows' in req:
         out['copy_rows'] = max(4, min(30, int(req['copy_rows'] or 9)))
+    if 'protocol_on' in req:
+        out['protocol_on'] = bool(req['protocol_on'])
+    if 'local_holidays' in req:
+        out['local_holidays'] = '\n'.join(x.strip() for x in str(req['local_holidays'] or '').splitlines() if x.strip())[:2000]
     if 'copy_alert_days' in req:
         out['copy_alert_days'] = max(1, min(60, int(req['copy_alert_days'] or 7)))
     store.update(data_dir() / SCHOOL_FILE, lambda d: (d.clear(), d.update(out)), {})

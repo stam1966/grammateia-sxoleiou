@@ -1,0 +1,268 @@
+"""Άδειες εκπαιδευτικών: είδη, μέτρηση ημερών, βιβλίο αδειών.
+
+Οι αποφάσεις βγαίνουν από τα υποδείγματα Word του σχολείου (της Δ/νσης Π.Ε.), που ο χρήστης φορτώνει μία φορά
+στον φάκελο <δεδομένα>/protypa/adeies/<είδος>.dotx (ή .docx). Τα υποδείγματα ΔΕΝ μπαίνουν στο αποθετήριο.
+Βιβλίο: <δεδομένα>/adeies/<σχολικό έτος>.json. Αποφάσεις: <δεδομένα>/eggrafa/adeies/<σχολικό έτος>/.
+Χωρίς διάγνωση ή άλλα δεδομένα υγείας: μόνο είδος, διάστημα και ημερομηνίες δικαιολογητικών."""
+import base64, datetime as dt, re
+from pathlib import Path
+import core, store
+
+# Είδη άδειας. count: 'work' = εργάσιμες ημέρες σχολείου, 'cal' = ημερολογιακές. single: πάντα μία ημέρα.
+# keys: λέξεις στο όνομα αρχείου του υποδείγματος για αυτόματη αναγνώριση.
+# extras: (κλειδί, ετικέτα, είδος πεδίου, υποχρεωτικό)
+TYPES = [
+    {'id': 'regular', 'label': 'Κανονική άδεια', 'count': 'work', 'keys': ['κανονικ'],
+     'grant': 'κανονική άδεια {DAYS} με αποδοχές {RANGE}, για τους λόγους που αναφέρει στην αίτησή {TOU}.'},
+    {'id': 'sick', 'label': 'Αναρρωτική άδεια', 'count': 'cal', 'keys': ['αναρρωτικ'], 'not': ['βραχυχρον'],
+     'req_suffix': ', για χορήγηση αναρρωτικής άδειας',
+     'extras': [('doc_date', 'Ημερομηνία ιατρικής γνωμάτευσης ή υπεύθυνης δήλωσης', 'date', True),
+                ('doc_kind', 'Δικαιολογητικό', ['ιατρική γνωμάτευση', 'υπεύθυνη δήλωση'], True)],
+     'grant': 'αναρρωτική άδεια {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'sick_short', 'label': 'Βραχυχρόνια αναρρωτική άδεια', 'count': 'cal', 'keys': ['βραχυχρον'],
+     'req_suffix': ', για χορήγηση αναρρωτικής άδειας',
+     'extras': [('doc_date', 'Ημερομηνία ιατρικής γνωμάτευσης ή υπεύθυνης δήλωσης', 'date', True),
+                ('doc_kind', 'Δικαιολογητικό', ['ιατρική γνωμάτευση', 'υπεύθυνη δήλωση'], True)],
+     'grant': 'αναρρωτική άδεια {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'child_sick', 'label': 'Ειδική άδεια ασθένειας τέκνου', 'count': 'work', 'keys': ['τέκνου', 'τεκνου'], 'pending': True,
+     'grant': 'ειδική άδεια λόγω ασθένειας τέκνου {DAYS} με αποδοχές {RANGE}.'},
+    {'id': 'school_perf', 'label': 'Ειδική άδεια σχολικής επίδοσης', 'count': 'work', 'single': True, 'keys': ['επίδοση', 'επιδοση'],
+     'extras': [('cert_date', 'Ημερομηνία βεβαίωσης του σχολείου του παιδιού', 'date', True),
+                ('child_school', 'Σχολείο του παιδιού (σε γενική, π.χ. «5ου Δημοτικού Σχολείου Λαμίας»)', 'text', True)],
+     'grant': 'ειδική άδεια {DAYS} με αποδοχές {RANGE} για παρακολούθηση σχολικής επίδοσης του παιδιού {TOU} στο σχολείο.'},
+    {'id': 'blood', 'label': 'Ειδική άδεια αιμοδοσίας', 'count': 'work', 'keys': ['αιμοδοσ'],
+     'extras': [('cert_date', 'Ημερομηνία βεβαίωσης αιμοδοσίας', 'date', True),
+                ('hospital', 'Νοσηλευτικό ίδρυμα (σε γενική, π.χ. «Γενικού Νοσοκομείου Λαμίας»)', 'text', True)],
+     'grant': 'ειδική άδεια αιμοδοσίας {DAYS} με αποδοχές {RANGE}.'},
+    {'id': 'marriage', 'label': 'Ειδική άδεια γάμου', 'count': 'work', 'keys': ['γάμου', 'γαμου'],
+     'grant': 'ειδική άδεια γάμου {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'death', 'label': 'Ειδική άδεια λόγω θανάτου', 'count': 'work', 'keys': ['θανάτου', 'θανατου'],
+     'extras': [('deceased', 'Ο/η θανών/ούσα (σε γενική, π.χ. «του κ. Ιωάννη Παπαδόπουλου»)', 'text', True),
+                ('decl_date', 'Ημερομηνία υπεύθυνης δήλωσης (μόνο αν δεν προκύπτει ο βαθμός συγγένειας)', 'date', False)],
+     'grant': 'ειδική άδεια λόγω θανάτου συζύγου ή συγγενούς {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'trial', 'label': 'Ειδική άδεια συμμετοχής σε δίκη', 'count': 'work', 'keys': ['δίκη', 'δικη'],
+     'grant': 'ειδική άδεια συμμετοχής δίκης {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'disability', 'label': 'Ειδική άδεια αναπηρίας', 'count': 'work', 'keys': ['αναπηρ'],
+     'extras': [('kepa_no', 'Αριθμός πιστοποιητικού ΚΕ.Π.Α.', 'text', True)],
+     'grant': 'ειδική άδεια αναπηρίας {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'illness', 'label': 'Ειδική άδεια νοσήματος', 'count': 'work', 'single': True, 'keys': ['νοσήματος', 'νοσηματος'],
+     'extras': [('appr_date', 'Ημερομηνία έγκρισης', 'date', True), ('appr_no', 'Αριθμ. πρωτ. έγκρισης', 'text', False),
+                ('appr_body', 'Φορέας που την εξέδωσε (σε γενική, π.χ. «Υγειονομικής Επιτροπής»)', 'text', True),
+                ('patient', 'Ποιος χρήζει νοσηλείας (π.χ. «η κ. Ελένη Π., θυγατέρα»)', 'text', True)],
+     'grant': 'ειδική άδεια νοσήματος {DAYS} με αποδοχές {RANGE}.'},
+    {'id': 'gyn', 'label': 'Άδεια για ετήσιο γυναικολογικό έλεγχο', 'count': 'work', 'single': True, 'keys': ['γυναικολογ'],
+     'req_suffix': ', για χορήγηση άδειας για τον ετήσιο γυναικολογικό έλεγχο',
+     'grant': 'άδεια για ετήσιο γυναικολογικό έλεγχο {DAYS} {RANGE}.'},
+    {'id': 'union', 'label': 'Ειδική άδεια για άσκηση εκλογικού δικαιώματος', 'count': 'work', 'keys': ['συνδικαλ'],
+     'grant': 'ειδική άδεια {DAYS} με αποδοχές {RANGE} (για άσκηση εκλογικού δικαιώματος).'},
+]
+BY_ID = {t['id']: t for t in TYPES}
+
+
+# ---------------------------------------------------------------- αργίες σχολείου
+def orthodox_easter(y):
+    """Ορθόδοξο Πάσχα (Meeus, ιουλιανό + 13 ημέρες για 1900–2099)."""
+    a, b, c = y % 4, y % 7, y % 19
+    d = (19 * c + 15) % 30
+    e = (2 * a + 4 * b - d + 34) % 7
+    month, day = divmod(d + e + 114, 31)
+    return dt.date(y, month, day + 1) + dt.timedelta(days=13)
+
+
+def holidays(year, local=()):
+    """Μη εργάσιμες ημέρες σχολείου (εκτός Σαββατοκύριακων): ίδια λίστα με το School e-Forms.
+    Χριστούγεννα 24/12–7/1, Καθαρά Δευτέρα, 25/3, Μεγάλη Δευτέρα – Κυριακή του Θωμά, 1/5, Αγίου Πνεύματος, 28/10 + τοπικές."""
+    out = {}
+    D = dt.date
+    for d in range(24, 32):
+        out[D(year, 12, d)] = 'Χριστούγεννα'
+    for d in range(1, 8):
+        out[D(year, 1, d)] = 'Χριστούγεννα'
+    e = orthodox_easter(year)
+    out[e - dt.timedelta(days=48)] = 'Καθαρά Δευτέρα'
+    for k in range(-6, 8):
+        out[e + dt.timedelta(days=k)] = 'Πάσχα'
+    out[e + dt.timedelta(days=50)] = 'Αγίου Πνεύματος'
+    out[D(year, 3, 25)] = '25η Μαρτίου'; out[D(year, 5, 1)] = 'Πρωτομαγιά'; out[D(year, 10, 28)] = '28η Οκτωβρίου'
+    for x in local:
+        m = re.match(r'\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*(.*)', str(x))
+        if m and (not m.group(3) or int(m.group(3)) == year):
+            try:
+                out[D(year, int(m.group(2)), int(m.group(1)))] = m.group(4).strip() or 'Τοπική αργία'
+            except ValueError:
+                pass
+    return out
+
+
+def count_days(start, end, kind='work', local=()):
+    """(ημέρες, εξαιρέσεις): ημερολογιακές ή εργάσιμες ημέρες από–έως (και των δύο συμπεριλαμβανομένων)."""
+    a, b = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+    if b < a:
+        raise ValueError('Η λήξη είναι πριν από την έναρξη.')
+    if (b - a).days > 400:
+        raise ValueError('Πολύ μεγάλο διάστημα.')
+    if kind == 'cal':
+        return (b - a).days + 1, []
+    hol = {}
+    for y in range(a.year, b.year + 1):
+        hol.update(holidays(y, local))
+    n, skipped, d = 0, [], a
+    while d <= b:
+        if d.weekday() >= 5:
+            skipped.append((d.isoformat(), 'Σαββατοκύριακο'))
+        elif d in hol:
+            skipped.append((d.isoformat(), hol[d]))
+        else:
+            n += 1
+        d += dt.timedelta(days=1)
+    return n, skipped
+
+
+# ---------------------------------------------------------------- υποδείγματα
+def tpl_dir():
+    return core.data_dir() / 'protypa' / 'adeies'
+
+
+def template(tid):
+    for ext in ('.dotx', '.docx'):
+        p = tpl_dir() / (tid + ext)
+        if p.exists():
+            return p
+    return None
+
+
+def guess_type(filename):
+    n = core.strip_accents(Path(filename).stem).lower()
+    has = lambda k: re.search(r'(?<![^\W_])' + re.escape(core.strip_accents(k).lower()), n)    # λέξη που ΑΡΧΙΖΕΙ έτσι
+    for t in TYPES:
+        if any(has(k) for k in t['keys']) and not any(has(k) for k in t.get('not', [])):
+            return t['id']
+    return None
+
+
+def save_template(tid, name, b64):
+    if tid not in BY_ID:
+        raise ValueError('Άγνωστο είδος άδειας.')
+    ext = Path(str(name)).suffix.lower()
+    if ext not in ('.dotx', '.docx'):
+        raise ValueError('Το υπόδειγμα πρέπει να είναι αρχείο Word (.dotx ή .docx).')
+    raw = base64.b64decode(b64)
+    if not raw.startswith(b'PK') or len(raw) > 10_000_000:
+        raise ValueError('Μη έγκυρο αρχείο Word.')
+    import docgen
+    report = docgen.inspect(raw)                 # ελέγχει ότι διαβάζεται, πριν το κρατήσουμε
+    d = tpl_dir(); d.mkdir(parents=True, exist_ok=True)
+    for old in (d / (tid + '.dotx'), d / (tid + '.docx')):
+        if old.exists():
+            old.unlink()
+    (d / (tid + ext)).write_bytes(raw)
+    store.write(d / (tid + '.json'), {'original': Path(str(name)).name, 'added': core.now()})
+    return report
+
+
+def templates_info():
+    out = []
+    for t in TYPES:
+        p = template(t['id'])
+        meta = store.read(tpl_dir() / (t['id'] + '.json'), {}) if p else {}
+        out.append({'id': t['id'], 'label': t['label'], 'has': bool(p), 'original': (meta or {}).get('original', ''),
+                    'added': (meta or {}).get('added', ''), 'pending': bool(t.get('pending')), 'count': t['count'],
+                    'single': bool(t.get('single')), 'extras': [{'key': k, 'label': l, 'kind': kd, 'req': rq} for k, l, kd, rq in t.get('extras', [])]})
+    return out
+
+
+# ---------------------------------------------------------------- βιβλίο αδειών
+def book_path(sy):
+    if not re.fullmatch(r'\d{4}-\d{4}', str(sy)):
+        raise ValueError('Μη έγκυρο σχολικό έτος.')
+    return core.data_dir() / 'adeies' / (sy + '.json')
+
+
+def load(sy):
+    return store.read(book_path(sy), None) or {'format': 'grammateia-adeies', 'year': sy, 'entries': []}
+
+
+def years():
+    f = core.data_dir() / 'adeies'
+    return sorted((p.stem for p in f.glob('*.json') if re.fullmatch(r'\d{4}-\d{4}', p.stem)), reverse=True) if f.exists() else []
+
+
+def clean(req, school):
+    t = BY_ID.get(req.get('type'))
+    if not t:
+        raise ValueError('Διαλέξτε είδος άδειας.')
+    teacher = next((x for x in core.teachers() if x['id'] == req.get('teacher_id')), None)
+    if not teacher:
+        raise ValueError('Διαλέξτε εκπαιδευτικό.')
+    start = core.check_date(req.get('from'), 'Ημερομηνία έναρξης')
+    end = start if t.get('single') else core.check_date(req.get('to') or start, 'Ημερομηνία λήξης')
+    local = [x for x in str(school.get('local_holidays') or '').splitlines() if x.strip()]
+    auto, skipped = count_days(start, end, t['count'], local)
+    days = int(req.get('days') or auto)
+    if days < 1:
+        raise ValueError('Το διάστημα δεν έχει ' + ('εργάσιμες ' if t['count'] == 'work' else '') + 'ημέρες.')
+    extra = {}
+    for k, label, kind, required in t.get('extras', []):
+        v = str((req.get('extra') or {}).get(k) or '').strip()
+        if kind == 'date':
+            v = core.check_date(v, label, required)
+        elif isinstance(kind, list):
+            v = v if v in kind else (kind[0] if required else '')
+        elif required and not v:
+            raise ValueError('Συμπληρώστε: ' + label + '.')
+        extra[k] = ' '.join(v.split())[:300]
+    req_no, req_date = ' '.join(str(req.get('req_no') or '').split())[:60], core.check_date(req.get('req_date'), 'Ημερομηνία αίτησης', False)
+    if not req_no and not req_date:
+        raise ValueError('Γράψτε τον αριθμό πρωτοκόλλου ή την ημερομηνία της αίτησης.')
+    return {'type': t['id'], 'teacher_id': teacher['id'],
+            'teacher': {k: teacher.get(k, '') for k in ('name', 'gen', 'acc', 'gender', 'klados', 'am')},
+            'from': start, 'to': end, 'days': days, 'auto_days': auto, 'skipped': skipped[:40],
+            'req_no': req_no, 'req_date': req_date,
+            'dec_no': ' '.join(str(req.get('dec_no') or '').split())[:60], 'dec_date': core.check_date(req.get('dec_date') or core.today(), 'Ημερομηνία απόφασης'),
+            'extra': extra, 'notes': ' '.join(str(req.get('notes') or '').split())[:500]}
+
+
+def save(entry, eid=None, by=''):
+    sy = core.school_year_of(entry['from'])
+
+    def fn(data):
+        if eid:
+            cur = next((e for e in data['entries'] if e['id'] == eid), None)
+            if not cur:
+                raise ValueError('Η άδεια δεν βρέθηκε (ίσως άλλαξε σχολικό έτος· διαγράψτε την και καταχωρίστε ξανά).')
+            cur.update(entry); cur['updated'] = core.now()
+            return cur
+        e = {'id': core.uid(), **entry, 'created': core.now(), 'updated': core.now(), 'by': by, 'file': ''}
+        data['entries'].append(e)
+        return e
+    return sy, store.update(book_path(sy), fn, lambda: load(sy))[1]
+
+
+def set_file(sy, eid, rel):
+    def fn(data):
+        e = next(x for x in data['entries'] if x['id'] == eid)
+        e['file'] = rel
+    store.update(book_path(sy), fn, lambda: load(sy))
+
+
+def delete(sy, eid):
+    def fn(data):
+        n = len(data['entries'])
+        data['entries'] = [e for e in data['entries'] if e['id'] != eid]
+        if len(data['entries']) == n:
+            raise ValueError('Η άδεια δεν βρέθηκε.')
+    store.update(book_path(sy), fn, lambda: load(sy))
+
+
+def totals(entries):
+    """Σύνολα ημερών ανά εκπαιδευτικό και είδος (για το βιβλίο αδειών)."""
+    out = {}
+    for e in entries:
+        t = out.setdefault(e['teacher_id'], {'name': e['teacher']['name'], 'by_type': {}, 'total': 0})
+        t['by_type'][e['type']] = t['by_type'].get(e['type'], 0) + int(e['days'])
+        t['total'] += int(e['days'])
+    return sorted(out.values(), key=lambda x: core.fold(x['name']))
+
+
+def out_dir(sy):
+    return core.data_dir() / 'eggrafa' / 'adeies' / sy

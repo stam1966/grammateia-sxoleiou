@@ -3,7 +3,8 @@ import base64, json, os, secrets, shutil, socket, subprocess, sys, threading, ti
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-import core, protocol, sheet, store, suite, updater
+import html as htmlmod
+import core, docgen, leaves, protocol, sheet, store, suite, updater
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -36,6 +37,66 @@ def director_only(what):
         raise ValueError(what + ': γίνεται από τον υπολογιστή της Διεύθυνσης.')
 
 
+def leaves_allowed():
+    """Οι άδειες (και τα στοιχεία υγείας τους) φαίνονται μόνο στη Διεύθυνση."""
+    return not suite.shared() or role() == 'director' or core.test_mode()
+
+
+def leaves_only():
+    if not leaves_allowed():
+        raise ValueError('Οι άδειες εκπαιδευτικών διαχειρίζονται από τον υπολογιστή της Διεύθυνσης.')
+
+
+def leaves_listing(req):
+    sy = str(req.get('year') or core.school_year_of(core.today()))
+    data = leaves.load(sy)
+    es = sorted(data['entries'], key=lambda e: (e['from'], e['created']), reverse=True)
+    if req.get('teacher_id'):
+        es = [e for e in es if e['teacher_id'] == req['teacher_id']]
+    for e in es:
+        e['has_file'] = bool(e.get('file')) and (core.data_dir() / e['file']).exists()
+    return {'year': sy, 'entries': es, 'totals': leaves.totals(data['entries']), 'mtime': store.mtime(leaves.book_path(sy))}
+
+
+def leaves_print(sy, entries, school):
+    e = htmlmod.escape
+    rows = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td style="text-align:center">%d</td><td>%s</td><td>%s</td></tr>' % (
+        e(x['teacher']['name']), e(leaves.BY_ID[x['type']]['label']), docgen.range_text(x), x['days'],
+        e(' / '.join(filter(None, [x['req_no'], core.date_gr(x['req_date'])]))), e(' / '.join(filter(None, [x['dec_no'], core.date_gr(x['dec_date'])]))))
+        for x in sorted(entries, key=lambda x: (core.fold(x['teacher']['name']), x['from'])))
+    tot = ''.join('<tr><td>%s</td><td>%s</td><td style="text-align:center"><b>%d</b></td></tr>' % (
+        e(t['name']), e(', '.join('%s: %d' % (leaves.BY_ID[k]['label'], v) for k, v in t['by_type'].items())), t['total']) for t in leaves.totals(entries))
+    css = ('@page{size:A4;margin:12mm}body{font:10pt "Segoe UI",Arial,sans-serif}h1{font-size:14pt;margin:0 0 4mm}h2{font-size:12pt;margin:6mm 0 2mm}'
+           'table{width:100%;border-collapse:collapse}th,td{border:1px solid #555;padding:1.5mm 2mm;vertical-align:top}th{background:#eee;font-size:9pt}'
+           '.t{border:2px solid #000;padding:0 2mm;margin-right:2mm}')
+    return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>Βιβλίο αδειών %s</title><style>%s</style><body><h1>%sΒιβλίο αδειών %s — %s</h1>'
+            '<table><thead><tr><th>Εκπαιδευτικός</th><th>Είδος</th><th>Διάστημα</th><th>Ημέρες</th><th>Αίτηση</th><th>Απόφαση (αρ. πρωτ. / ημ/νία)</th></tr></thead><tbody>%s</tbody></table>'
+            '<h2>Σύνολα ημερών ανά εκπαιδευτικό</h2><table><thead><tr><th>Εκπαιδευτικός</th><th>Ανά είδος</th><th>Σύνολο</th></tr></thead><tbody>%s</tbody></table>'
+            '<p style="font-size:8.5pt;color:#444">Εκτύπωση %s</p></body></html>') % (
+        e(sy), css, '<span class="t">ΔΟΚΙΜΗ</span>' if core.test_mode() else '', e(sy), e(school.get('name') or ''), rows, tot, core.date_gr(core.today()))
+
+
+def make_decision(sy, entry, school):
+    tpl = leaves.template(entry['type'])
+    if not tpl:
+        raise ValueError('Λείπει το υπόδειγμα για «' + leaves.BY_ID[entry['type']]['label'] + '». Φορτώστε το στα «Υποδείγματα».')
+    data, warnings = docgen.build(tpl, entry, school)
+    folder = leaves.out_dir(sy); folder.mkdir(parents=True, exist_ok=True)
+    if entry.get('file') and (core.data_dir() / entry['file']).exists():
+        dst = core.data_dir() / entry['file']                 # διόρθωση: ίδιο αρχείο
+    else:
+        dst = folder / docgen.file_name(entry); base, k = dst, 2
+        while dst.exists():
+            dst = base.with_name('%s (%d)%s' % (base.stem, k, base.suffix)); k += 1
+    try:
+        dst.write_bytes(data)
+    except PermissionError:
+        raise ValueError('Το αρχείο της απόφασης είναι ανοιχτό στο Word. Κλείστε το και ξαναπατήστε.')
+    rel = dst.relative_to(core.data_dir()).as_posix()
+    leaves.set_file(sy, entry['id'], rel)
+    return rel, warnings
+
+
 def current_year(s=None):
     return protocol.year_key(core.today(), (s or core.school())['protocol_year'])
 
@@ -56,14 +117,17 @@ def state():
     return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'year': y, 'years': years,
             'summary': protocol.summary(data, s['copy_alert_days']), 'start': data.get('start', 1), 'teachers': core.teachers(),
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
-            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode()}
+            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode(),
+            'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [], 'sy': core.school_year_of(core.today()),
+            'leave_years': leaves.years() if leaves_allowed() else [],
+            'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0}
 
 
 def poll(year):
     """Χρόνοι τροποποίησης των κοινών αρχείων: η σελίδα ανανεώνεται όταν άλλαξε κάτι από άλλον υπολογιστή."""
     d = core.data_dir()
     return {'protocol': store.mtime(protocol.path(year)) if year else 0, 'teachers': store.mtime(d / core.TEACHERS_FILE),
-            'school': store.mtime(d / core.SCHOOL_FILE)}
+            'school': store.mtime(d / core.SCHOOL_FILE), 'leaves': store.mtime(leaves.book_path(core.school_year_of(core.today())))}
 
 
 def listing(req):
@@ -121,6 +185,13 @@ class Handler(BaseHTTPRequestHandler):
         self.seen()
         try:
             with LOCK:
+                if u.path == '/api/leaves/print':
+                    leaves_only()
+                    sy = q.get('year', [core.school_year_of(core.today())])[0]
+                    es = leaves.load(sy)['entries']
+                    if q.get('teacher', [''])[0]:
+                        es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
+                    return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
                 if u.path in ('/api/protocol/sheet', '/api/protocol/register'):
                     y = q.get('year', [current_year()])[0]; data = protocol.load(y); s = core.school()
                     if u.path == '/api/protocol/register':
@@ -193,6 +264,55 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/protocol/open':
             protocol.open_file(protocol.file_path(req['stored']))
             return {'ok': True}
+        # ---- άδειες εκπαιδευτικών
+        if a.startswith('/api/leaves/'):
+            leaves_only()
+        if a == '/api/leaves/list':
+            return leaves_listing(req)
+        if a == '/api/leaves/count':
+            t = leaves.BY_ID.get(req.get('type')) or leaves.BY_ID['regular']
+            start = core.check_date(req.get('from'), 'Έναρξη'); end = start if t.get('single') else core.check_date(req.get('to') or start, 'Λήξη')
+            local = [x for x in str(core.school().get('local_holidays') or '').splitlines() if x.strip()]
+            n, skipped = leaves.count_days(start, end, t['count'], local)
+            return {'days': n, 'kind': t['count'], 'skipped': skipped[:40]}
+        if a == '/api/leaves/save':
+            s = core.school()
+            entry = leaves.clean(req, s)
+            sy, e = leaves.save(entry, req.get('id'), by=pc)
+            rel, warnings = make_decision(sy, e, s)
+            e['file'] = rel
+            log('leave saved', sy, e['type'], e['from'], 'edit' if req.get('id') else 'new')
+            return {'year': sy, 'entry': e, 'file': rel, 'warnings': warnings}
+        if a == '/api/leaves/open':
+            e = next((x for x in leaves.load(req['year'])['entries'] if x['id'] == req['id']), None)
+            if not e or not e.get('file') or not (core.data_dir() / e['file']).exists():
+                raise ValueError('Το αρχείο της απόφασης δεν βρέθηκε. Πατήστε «Διόρθωση» → «Αποθήκευση» για να ξαναφτιαχτεί.')
+            protocol.open_file(core.data_dir() / e['file']); return {'ok': True}
+        if a == '/api/leaves/folder':
+            d = leaves.out_dir(req.get('year') or core.school_year_of(core.today())); d.mkdir(parents=True, exist_ok=True)
+            protocol.open_file(d); return {'ok': True}
+        if a == '/api/leaves/delete':
+            e = next((x for x in leaves.load(req['year'])['entries'] if x['id'] == req['id']), None)
+            leaves.delete(req['year'], req['id'])
+            if e and e.get('file'):
+                try:
+                    (core.data_dir() / e['file']).unlink()
+                except OSError:
+                    pass
+            log('leave deleted', req['year']); return {'ok': True}
+        if a == '/api/leaves/template':
+            files = req.get('files') or []
+            done = []
+            for f in files:
+                tid = f.get('type') or leaves.guess_type(f.get('name', ''))
+                if not tid:
+                    done.append({'name': f.get('name'), 'error': 'Δεν αναγνωρίστηκε το είδος από το όνομα του αρχείου.'}); continue
+                try:
+                    rep = leaves.save_template(tid, f.get('name', ''), f['data'])
+                    done.append({'name': f.get('name'), 'type': tid, 'label': leaves.BY_ID[tid]['label'], 'report': rep})
+                except ValueError as ex:
+                    done.append({'name': f.get('name'), 'type': tid, 'error': str(ex)})
+            return {'results': done, 'types': leaves.templates_info()}
         # ---- σχολείο και εκπαιδευτικοί
         if a == '/api/school/save':
             director_only('Τα στοιχεία του σχολείου')
