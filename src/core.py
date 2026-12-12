@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.1'
+VERSION = '0.2.2'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -339,7 +339,8 @@ def settings_path():
 def settings():
     d = store.read(settings_path(), {}) or {}
     return {'check_updates': d.get('check_updates', True) is not False, 'last_update_check': d.get('last_update_check', ''),
-            'last_backup': d.get('last_backup', ''), 'test_mode': bool(d.get('test_mode'))}
+            'last_backup': d.get('last_backup', ''), 'test_mode': bool(d.get('test_mode')),
+            'law_root': str(d.get('law_root') or '')}
 
 
 def save_settings(**kw):

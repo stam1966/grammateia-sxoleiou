@@ -59,6 +59,13 @@ table{border-collapse:collapse}.tbl{width:100%;background:var(--surface)}.tbl th
 .err{color:var(--danger)}.okc{color:var(--ok)}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin:1px 2px 1px 0}
 .tag.todo{background:var(--pencil-soft);border-color:#EAD48A;color:#6B5000}.tag.done{background:var(--ok-soft);border-color:#BFDCC8;color:var(--ok)}.tag.fix{background:var(--danger-soft);border-color:#E7B9B1;color:var(--danger)}.tag.off{background:#EEE;color:#777}
+.lawdoc{padding:14px 18px}.lawdoc.focus{outline:2px solid var(--focus);outline-offset:2px}
+.lawrel{font-size:13px;margin-top:4px}.lawrel.warn{color:var(--danger)}.lawrel .btn.link{font-size:13px}
+.lawhits{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.lawhit{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:4px 12px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.lawhit:hover{border-color:var(--focus)}.lawwhere{font-size:12.5px;color:var(--muted);white-space:nowrap}.lawsnip{font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.lawsnip mark{background:#FCE7A6;color:#3a2a00;border-radius:2px;padding:0 1px}
+@media (max-width:820px){.lawhit{grid-template-columns:1fr}}
 .chips{display:flex;gap:6px}.chip{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap}.chip.bad{border-color:#E7B9B1;background:var(--danger-soft);color:var(--danger)}.chip.warn{border-color:#EAD48A;background:var(--pencil-soft);color:#6B5000}
 dialog{border:0;border-radius:10px;box-shadow:0 18px 60px #0004;padding:0;max-width:min(1100px,96vw);width:max-content;min-width:440px;max-height:94vh}
 dialog::backdrop{background:#2A222066}.dlg{display:flex;flex-direction:column;max-height:94vh}.dlg header{padding:14px 18px 8px;font-size:16px;font-weight:600;display:flex;gap:10px;align-items:center}
@@ -105,7 +112,7 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 const TOKEN='__TOKEN__';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const I={home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+const I={law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  inbox:'<path d="M4 13l2.5-7h11L20 13"/><path d="M4 13v6h16v-6h-5l-1.5 2h-3L9 13z"/>',
  send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6M9 11h6"/>',
@@ -130,7 +137,7 @@ function applyLook(){document.documentElement.classList.toggle('dark',S.suite.th
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
 // ---------------------------------------------------------------- πλαίσιο
-const PAGES={home:['Αρχική','home'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],settings:['Ρυθμίσεις εφαρμογής','gear']};
+const PAGES={home:['Αρχική','home'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
 const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις, PDF για υπογραφή στο gov.gr, τόμος 31/8.'],['Φάκελος εκδρομής','bus','0.4','Όλα τα έγγραφα μιας δράσης εκτός σχολείου.']];
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
@@ -142,6 +149,7 @@ function renderSide(){
  let k=0;const item=(p,num,extra='')=>`<li><button data-page="${p}" class="${page===p?'on':''}"><span class="n">${num===null?ic(PAGES[p][1]):num}</span><span>${PAGES[p][0]}</span>${extra}</button></li>`;
  let h=item('home',null);
  if(S.leaves_ok)h+='<li class="grp">Άδειες εκπαιδευτικών</li>'+item('leave',++k)+item('leavebook',++k,b(S.leave_count))+item('templates',++k,TPL_OK()<12?b(TPL_OK()+'/12',true):'<span></span>');
+ h+='<li class="grp">Νομοθεσία</li>'+item('law',++k)+item('lawcat',++k);
  if(P_ON())h+='<li class="grp">Πρωτόκολλο (δοκιμαστικό)</li>'+item('protocol',++k,b(sm.noreply))+item('copy',++k,b(sm.pending,sm.old_pending>0));
  h+='<li class="grp">Στήσιμο</li>'+item('school',++k)+item('teachers',++k,b(S.teachers.length));
  h+='<li class="grp">Έρχονται</li>'+SOON.map(([t,i,v])=>`<li><button disabled title="Στην έκδοση ${v}"><span class="n">${ic(i)}</span><span>${t}</span><span class="soon">${v}</span></button></li>`).join('');
@@ -154,6 +162,7 @@ function renderSide(){
 const MENUS=()=>[['Αρχείο',[['Δοκιμαστική λειτουργία',()=>testMode(!S.test),S.test],...(S.test?[['Καθαρισμός δοκιμών',testClear]]:[]),null,['Αντίγραφο ασφαλείας τώρα',backupNow],['Άνοιγμα φακέλου αντιγράφων',()=>run(()=>api('/api/backup/folder'))],null,['Έξοδος',quit]]],
  ...(S.leaves_ok?[['Άδειες',[['Νέα απόφαση άδειας','Ctrl+N',()=>go('leave')],['Βιβλίο αδειών',()=>go('leavebook')],['Εκτύπωση βιβλίου αδειών',()=>printLeaves()],['Φάκελος αποφάσεων',()=>run(()=>api('/api/leaves/folder',{year:S.sy}))],null,['Υποδείγματα αδειών',()=>go('templates')]]]]:[]),
  ...(P_ON()?[['Πρωτόκολλο',[['Νέο εισερχόμενο','Ctrl+I',()=>newEntry('in')],['Νέο εξερχόμενο','Ctrl+E',()=>newEntry('out')],null,['Βιβλίο πρωτοκόλλου',()=>go('protocol')],['Φύλλο αντιγραφής',()=>go('copy')],['Κατάλογος έτους (εκτύπωση)',printRegister]]]]:[]),
+ ['Νομοθεσία',[['Αναζήτηση νομοθεσίας','Ctrl+L',()=>go('law')],['Κατάλογος',()=>go('lawcat')],null,['Ρυθμίσεις νομοθεσίας',()=>go('settings')]]],
  ['Προβολή',[['Φωτεινή εμφάνιση',()=>setLook('theme','light'),S.suite.theme==='light'],['Σκοτεινή εμφάνιση',()=>setLook('theme','dark'),S.suite.theme==='dark'],['Όπως τα Windows',()=>setLook('theme','auto'),S.suite.theme==='auto'],null,['Μεγαλύτερα γράμματα',()=>setLook('scale',S.suite.scale==='large'?'normal':'large'),S.suite.scale==='large']]],
  ['Βοήθεια',[['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
 function renderMenubar(){const m=$('#menubar');m.innerHTML=`<button class="rtab" data-home>Κεντρική</button>`+MENUS().map(([t],i)=>`<button data-mb="${i}">${t}</button>`).join('')+`<span class="who">${S.suite.shared?esc(S.suite.role_label)+' · κοινός φάκελος':'Ένας υπολογιστής'}</span>`;
@@ -167,9 +176,10 @@ function renderRibbon(){const rb=(i,t,f,dis)=>`<button class="rb" ${dis?'disable
  let h='';
  if(S.leaves_ok)h+=rb('leave','Νέα απόφαση άδειας','leave')+rb('list','Βιβλίο αδειών','leavebook')+rb('minutes','Υποδείγ­ματα','templates')+'<span class="rsep"></span>';
  if(P_ON())h+=rb('inbox','Νέο εισερχόμενο','in')+rb('send','Νέο εξερχόμενο','out')+rb('book','Βιβλίο πρωτο­κόλλου','protocol')+rb('print','Φύλλο αντιγραφής','sheet',!S.summary.pending)+'<span class="rsep"></span>';
+ h+=rb('search','Νομοθεσία','law')+'<span class="rsep"></span>';
  h+=rb('users','Εκπαιδευ­τικοί','teachers')+rb('school','Στοιχεία σχολείου','school');
  $('#ribbon').innerHTML=h;
- const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),out:()=>newEntry('out'),protocol:()=>go('protocol'),copy:()=>go('copy'),sheet:()=>openSheet(),teachers:()=>go('teachers'),school:()=>go('school')};
+ const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),out:()=>newEntry('out'),protocol:()=>go('protocol'),copy:()=>go('copy'),sheet:()=>openSheet(),teachers:()=>go('teachers'),school:()=>go('school'),law:()=>go('law')};
  $$('#ribbon .rb').forEach(b=>b.onclick=F[b.dataset.f]);}
 function render(){if((['leave','leavebook','templates'].includes(page)&&!S.leaves_ok)||(['protocol','copy'].includes(page)&&!P_ON()))page='home';
  renderSide();renderMenubar();renderRibbon();$('#title').textContent=page==='leave'&&ui.arg?'Διόρθωση απόφασης άδειας':PAGES[page][0];
@@ -177,7 +187,7 @@ function render(){if((['leave','leavebook','templates'].includes(page)&&!S.leave
  $$('#chips [data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));
  $('#robanner').innerHTML=(S.test?`<div class="testbar"><b>ΔΟΚΙΜΗ</b><span>Δοκιμαστική λειτουργία: ό,τι καταχωρίζετε δεν μπαίνει στα πραγματικά δεδομένα.</span><span class="grow"></span><button class="btn small" data-t="clear">Καθαρισμός δοκιμών</button><button class="btn small" data-t="off">Τέλος δοκιμών</button></div>`:'')+(S.suite.shared&&S.suite.role!=='director'&&!S.test?'<div class="robanner">Υπολογιστής Υποδιευθυντή: οι άδειες, τα στοιχεία σχολείου και οι εκπαιδευτικοί είναι στον υπολογιστή της Διεύθυνσης.</div>':'');
  $$('#robanner [data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='clear'?testClear():testMode(false));
- ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,settings:pSettings})[page]();}
+ ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,law:pLaw,lawcat:pLawCat,settings:pSettings})[page]();}
 
 // ---------------------------------------------------------------- Αρχική
 function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK();
@@ -188,9 +198,10 @@ function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK();
  ${P_ON()&&sm.old_pending?`<div class="note"><b>${sm.old_pending}</b> εγγραφές περιμένουν πάνω από ${s.copy_alert_days} ημέρες να γραφτούν στο χειρόγραφο βιβλίο. <button class="btn link" data-f="copy">Φύλλο αντιγραφής</button></div>`:''}
  ${S.leaves_ok?`<h2>Άδειες εκπαιδευτικών</h2><div class="tiles">${t('leave','Νέα απόφαση άδειας','Εκπαιδευτικός, είδος, ημερομηνίες → απόφαση Word από το υπόδειγμα.','','leave',true,!ok)}${t('list','Βιβλίο αδειών','Όλες οι άδειες της χρονιάς και σύνολα ανά εκπαιδευτικό.',S.leave_count+' φέτος','leavebook')}${t('minutes','Υποδείγματα','Τα Word της Δ/νσης Π.Ε. για κάθε είδος άδειας.',ok+' από 12 φορτωμένα','templates')}</div>`:''}
  ${P_ON()?`<h2>Πρωτόκολλο (δοκιμαστικό)</h2><div class="tiles">${t('inbox','Νέο εισερχόμενο','Παίρνει τον επόμενο α/α.','α/α '+sm.next,'in')}${t('book','Βιβλίο πρωτοκόλλου','Αναζήτηση, απαντήσεις, συνημμένα.',sm.total+' εγγραφές','protocol')}${t('copy','Αντιγραφή στο βιβλίο','Φύλλο με τις στήλες του βιβλίου.',sm.pending?sm.pending+' α/α προς αντιγραφή':'Όλα αντιγραμμένα','copy')}</div>`:''}
+ <h2>Νομοθεσία</h2><div class="tiles">${t('search','Αναζήτηση νομοθεσίας','Λέξεις και φράσεις σε όλα τα ΦΕΚ και τις εγκυκλίους· νεότερη ρύθμιση πρώτη.','','law')}${t('law','Κατάλογος','Όλα τα έγγραφα ανά ενότητα, με τις τροποποιήσεις.','','lawcat')}</div>
  <h2>Στήσιμο</h2><div class="tiles">${t('school','Στοιχεία σχολείου','Επωνυμία, Διευθυντής, τοπικές αργίες.','','school')}${t('users','Εκπαιδευτικοί','Κλάδος, Α.Μ., πτώσεις ονόματος για τις αποφάσεις.',S.teachers.length+' εκπαιδευτικοί','teachers')}</div>
  <h2>Έρχονται</h2><div class="tiles">${SOON.map(([b,i,v,d])=>t(i,b,d,'Έκδοση '+v,'',false,true)).join('')}</div></div>`;
- const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),protocol:()=>go('protocol'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers')};
+ const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),protocol:()=>go('protocol'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),lawcat:()=>go('lawcat')};
  $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});}
 
 // ---------------------------------------------------------------- Βιβλίο πρωτοκόλλου
@@ -399,6 +410,45 @@ function pTemplates(){const L=S.leave_types;
  $('#drop').ondrop=e=>{e.preventDefault();$('#drop').classList.remove('over');run(()=>up([...e.dataTransfer.files].map(f=>[f,''])));};
  $$('[data-tp]').forEach(b=>b.onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.dotx,.docx';i.onchange=()=>run(()=>up([[i.files[0],b.dataset.tp]]));i.click();});}
 
+// ---------------------------------------------------------------- Νομοθεσία (μόνο ανάγνωση)
+const LAW_NOTE='Τα ΦΕΚ είναι τα <b>αρχικά επίσημα κείμενα</b>, όχι κωδικοποιημένα. Ελέγχετε πάντα τις τροποποιήσεις (⚠) και τη νεότερη ρύθμιση.';
+async function lawStatus(force){if(!ui.law||force)ui.law=await api('/api/law/status');return ui.law;}
+function lawSetupBox(st){return `<div class="section" style="max-width:820px"><h2>Η βιβλιοθήκη νομοθεσίας δεν είναι διαθέσιμη</h2><p>${esc(st.error)}</p>
+ <p class="muted small">Ορίστε τον φάκελο της βιβλιοθήκης (εκεί που είναι το <b>legislation.db</b> και οι υποφάκελοι με τα PDF) στις Ρυθμίσεις.</p><button class="btn primary" id="law-set">Ρυθμίσεις νομοθεσίας</button></div>`;}
+function lawDocHead(d,inSearch){const rel=[...d.amended_by.map(r=>`<div class="lawrel warn">⚠ Έχει τροποποιηθεί από: ${r.id?`<button class="btn link" data-ld="${r.id}">${esc(r.label)}</button>`:esc(r.label)}${r.note?' — <span class="small">'+esc(r.note)+'</span>':''}</div>`),
+  ...d.amends.map(r=>`<div class="lawrel">↻ Τροποποιεί: ${r.id?`<button class="btn link" data-ld="${r.id}">${esc(r.label)}</button>`:esc(r.label)}</div>`)].join('');
+ return `<div class="row" style="gap:4px 10px;align-items:baseline"><b>${esc([d.kind,d.act].filter(Boolean).join(' ')||d.title)}</b>${d.fek?`<span class="muted small">${esc(d.fek)}</span>`:''}<span class="muted small">${fmt(d.date)}</span>
+  ${d.scanned?'<span class="tag fix" title="Σαρωμένο χωρίς κείμενο: δεν συμμετέχει στην αναζήτηση">σαρωμένο</span>':''}${inSearch?`<span class="tag">${d.count} ${d.count===1?'εμφάνιση':'εμφανίσεις'}</span>`:''}<span class="grow"></span>
+  <button class="btn small" data-pdf="${d.id}" data-pg="1">${ic('book')} PDF</button></div>
+  ${d.title&&(d.kind||d.act)?`<div class="small" style="margin-top:2px">${esc(d.title)}</div>`:''}${d.category?`<div class="muted small">${esc(d.category)}</div>`:''}${rel}`;}
+function lawWire(){$$('[data-pdf]').forEach(b=>b.onclick=()=>window.open(`/api/law/pdf?t=${TOKEN}&doc=${b.dataset.pdf}#page=${b.dataset.pg||1}`,'_blank','width=1000,height=900'));
+ $$('[data-ld]').forEach(b=>b.onclick=()=>{ui.lawFocus=+b.dataset.ld;go('lawcat');});if($('#law-set'))$('#law-set').onclick=()=>go('settings');}
+async function pLaw(){const st=await lawStatus();if(!st.ok){$('#content').innerHTML=lawSetupBox(st);lawWire();return;}
+ const f=ui.lawQ||{q:'',mode:'all',category:'',order:'date'};
+ $('#content').innerHTML=`<div class="section" style="max-width:1100px"><div class="row"><input id="lw-q" type="search" style="flex:1 1 320px;min-width:220px" placeholder="Λέξεις ή φράση — π.χ. εφημερίες, «εσωτερικός κανονισμός»" value="${esc(f.q)}">
+ <select id="lw-mode" title="Τρόπος αναζήτησης"><option value="all">Όλες οι λέξεις</option><option value="phrase">Ακριβής φράση</option><option value="any">Οποιαδήποτε λέξη</option></select>
+ <select id="lw-cat" title="Θεματική ενότητα"><option value="">Όλες οι ενότητες</option>${st.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+ <select id="lw-ord" title="Ταξινόμηση"><option value="date">Νεότερη ρύθμιση πρώτη</option><option value="count">Περισσότερες εμφανίσεις</option></select>
+ <button class="btn primary" id="lw-go">${ic('search')} Αναζήτηση</button></div>
+ <div class="muted small" style="margin-top:8px">Χωρίς τόνους και κεφαλαία· μέρος λέξης βρίσκει και τις καταλήξεις (π.χ. «εφημερ»). ${st.docs} έγγραφα${st.scanned?', '+st.scanned+' σαρωμένα δεν είναι αναζητήσιμα':''} · Τελευταία ενημέρωση βάσης: <b>${esc(st.built||'—')}</b></div>
+ <div class="note" style="margin:10px 0 0">${LAW_NOTE}</div></div><div id="lw-res"></div>`;
+ $('#lw-mode').value=f.mode;$('#lw-cat').value=f.category;$('#lw-ord').value=f.order;
+ const go_=()=>run(async()=>{const q={q:$('#lw-q').value.trim(),mode:$('#lw-mode').value,category:$('#lw-cat').value,order:$('#lw-ord').value};ui.lawQ=q;
+  if(!q.q){$('#lw-res').innerHTML='';return;}$('#lw-res').innerHTML='<div class="muted" style="padding:10px">Αναζήτηση…</div>';
+  const r=await api('/api/law/search',q);ui.lawR=r;lawResults(r);});
+ $('#lw-go').onclick=go_;$('#lw-q').onkeydown=e=>{if(e.key==='Enter')go_();};['#lw-mode','#lw-cat','#lw-ord'].forEach(s=>$(s).onchange=()=>{if($('#lw-q').value.trim())go_();});
+ if(ui.lawR&&f.q)lawResults(ui.lawR);setTimeout(()=>$('#lw-q')?.focus(),30);}
+function lawResults(r){const sn=p=>p.map(([t,h])=>h?'<mark>'+esc(t)+'</mark>':esc(t)).join('');
+ $('#lw-res').innerHTML=!r.docs.length?'<div class="section"><div class="empty">Δεν βρέθηκε τίποτα. Δοκιμάστε λιγότερες λέξεις, μέρος λέξης ή «Οποιαδήποτε λέξη».</div></div>':
+ `<p class="muted small" style="margin:0 0 8px">${r.total} ${r.total===1?'εμφάνιση':'εμφανίσεις'} σε ${r.docs.length} ${r.docs.length===1?'έγγραφο':'έγγραφα'}${r.truncated?' · εμφανίζονται τα πρώτα αποτελέσματα· κάντε πιο συγκεκριμένη την αναζήτηση':''}</p>`+
+ r.docs.map(d=>`<div class="section lawdoc" style="max-width:1100px">${lawDocHead(d,true)}<div class="lawhits">${d.hits.map(h=>`<button class="lawhit" data-pdf="${d.id}" data-pg="${h.page}" title="Άνοιγμα του PDF στη σελίδα ${h.page}"><span class="lawwhere">σελ. ${h.page}${h.article?' · '+(/^\d/.test(h.article)?'άρθρο ':'')+esc(h.article):''}</span><span class="lawsnip">${sn(h.snip)}</span></button>`).join('')}
+  ${d.more?`<div class="muted small" style="padding:4px 2px">… και άλλες εμφανίσεις στο ίδιο έγγραφο (ένα απόσπασμα ανά άρθρο).</div>`:''}</div></div>`).join('');lawWire();}
+async function pLawCat(){const st=await lawStatus();if(!st.ok){$('#content').innerHTML=lawSetupBox(st);lawWire();return;}
+ const docs=(await api('/api/law/catalog')).docs,cats=[...new Set(docs.map(d=>d.category||'Χωρίς ενότητα'))];
+ $('#content').innerHTML=`<div class="section" style="max-width:1100px"><div class="row"><span>${st.docs} έγγραφα · Τελευταία ενημέρωση βάσης: <b>${esc(st.built||'—')}</b></span><span class="grow"></span><button class="btn" id="lc-s">${ic('search')} Αναζήτηση</button></div><div class="note" style="margin:10px 0 0">${LAW_NOTE}</div></div>`+
+ cats.map(c=>`<h2 style="margin:18px 0 8px">${esc(c)}</h2>`+docs.filter(d=>(d.category||'Χωρίς ενότητα')===c).map(d=>`<div class="section lawdoc ${ui.lawFocus===d.id?'focus':''}" id="ld-${d.id}" style="max-width:1100px;padding:12px 16px">${lawDocHead(d,false)}</div>`).join('')).join('');
+ $('#lc-s').onclick=()=>go('law');lawWire();if(ui.lawFocus){$('#ld-'+ui.lawFocus)?.scrollIntoView({block:'center'});ui.lawFocus=null;}}
+
 // ---------------------------------------------------------------- Στοιχεία σχολείου
 function pSchool(){const s=S.school,dis=!isDir();
  $('#content').innerHTML=`<div class="section"><h2>Στοιχεία σχολείου</h2><p class="muted small" style="margin-top:0">Χρησιμοποιούνται στα έγγραφα που φτιάχνει η εφαρμογή (κεφαλίδα, υπογραφή, κλείσιμο βιβλίου πράξεων).</p>
@@ -446,6 +496,8 @@ function pSettings(){const su=S.suite;
  <p class="muted small">Φάκελος δεδομένων της Γραμματείας: ${esc(su.folder)}<br>Ο κοινός φάκελος και ο ρόλος ορίζονται από το Ωρολόγιο (Ρυθμίσεις εφαρμογής → Κοινή χρήση) ή από την εγκατάσταση της σουίτας.${su.cloud?'<br><b class="err">Ο φάκελος συγχρονίζεται από '+esc(su.cloud)+': προτιμήστε κοινόχρηστο φάκελο δικτύου.</b>':''}</p>
  <h3>Αντίγραφα ασφαλείας</h3><p class="muted small" style="margin-top:0">Ένα αντίγραφο κάθε ημέρα (κρατιούνται τα τελευταία 30), στον υποφάκελο «antigrafa».</p>
  <div class="row"><button class="btn" id="bk">Αντίγραφο τώρα</button><button class="btn" id="bkf">Άνοιγμα φακέλου</button><span class="muted small">${S.backups.length?'Τελευταίο: '+esc(S.backups[0].date):'Κανένα ακόμη.'}</span></div></div>
+ <div class="section" id="lawset"><h2>Νομοθεσία</h2><p class="muted small" style="margin-top:0">Ο φάκελος της βιβλιοθήκης ΦΕΚ και εγκυκλίων: εκεί που είναι το <b>legislation.db</b> και οι υποφάκελοι με τα PDF. Ορίζεται χωριστά σε κάθε υπολογιστή. Η εφαρμογή μόνο διαβάζει· η βάση ξαναχτίζεται με το build_search.py.</p>
+ <div class="row"><input id="lr" style="flex:1 1 380px;min-width:220px" value="${esc(S.settings.law_root||'')}" placeholder="π.χ. D:\Σχολείο\Nomoi kai Fek for Claude"><button class="btn" id="lrp">Αναζήτηση…</button><button class="btn primary" id="lrs">Αποθήκευση</button></div><div id="lrst" class="small" style="margin-top:8px"></div></div>
  <div class="section"><h2>Βοηθητικό πρωτόκολλο (δοκιμαστικό)</h2><p class="muted small" style="margin-top:0">Ηλεκτρονικό αντίγραφο του χειρόγραφου βιβλίου πρωτοκόλλου, με φύλλο αντιγραφής. Είναι κρυφό· όπου χρειάζεται αριθμός πρωτοκόλλου (π.χ. στις άδειες) τον γράφετε από το βιβλίο.</p>
  <label><input type="checkbox" id="pon" ${P_ON()?'checked':''} ${isDir()?'':'disabled'}> Εμφάνιση του βοηθητικού πρωτοκόλλου</label></div>
  <div class="section" ${S.test?'style="border-color:var(--danger)"':''}><h2>Δοκιμαστική λειτουργία</h2><p class="muted small" style="margin-top:0">Για να δοκιμάσετε την εφαρμογή χωρίς να αγγίξετε το πραγματικό πρωτόκολλο. Όσο είναι ενεργή, όλα γράφονται σε χωριστό φάκελο δοκιμών σε αυτόν τον υπολογιστή, που ξεκινά με αντίγραφο των στοιχείων σχολείου και των εκπαιδευτικών. Οι εκτυπώσεις γράφουν «ΔΟΚΙΜΗ».</p>
@@ -455,6 +507,10 @@ function pSettings(){const su=S.suite;
  <div class="drop" id="drop">Υπολογιστής χωρίς Internet: σύρετε εδώ το αρχείο <b>Grammateia_Enimerosi.zip</b> — ή <button class="btn link" id="pick">επιλογή αρχείου</button><input type="file" id="file" hidden accept=".zip"></div><div id="updinfo"></div></div>
  <div class="section"><h2>Σχετικά</h2><p><b>Γραμματεία Σχολείου</b> ${esc(S.version)} · μέρος της σουίτας «Σχολικές Εφαρμογές».<br>${esc(S.credit)}.<br><span class="muted small">Άδεια χρήσης GPL-3.0. Τα δεδομένα μένουν στον υπολογιστή σας (ή στον κοινό φάκελο του σχολείου).</span></p></div>`;
  $$('[data-theme]').forEach(b=>b.onclick=()=>setLook('theme',b.dataset.theme));$('#large').onchange=e=>setLook('scale',e.target.checked?'large':'normal');
+ const lst=st=>{$('#lrst').innerHTML=st.ok?`<span class="okc">✓ ${st.docs} έγγραφα · τελευταία ενημέρωση βάσης ${esc(st.built||'—')}</span>${st.fts?'':' <span class="err">(χωρίς FTS5: πιο αργή αναζήτηση)</span>'}`:(st.root?'<span class="err">'+esc(st.error)+'</span>':'<span class="muted">Δεν έχει οριστεί.</span>');};
+ lawStatus(true).then(lst).catch(()=>{});
+ $('#lrs').onclick=()=>run(async()=>{const st=await api('/api/law/root',{path:$('#lr').value});ui.law=st;ui.lawR=null;S.settings.law_root=st.root;lst(st);if(st.ok)toast('Ο φάκελος νομοθεσίας αποθηκεύτηκε.');});
+ $('#lrp').onclick=()=>run(async()=>{const r=await api('/api/law/pick',{start:$('#lr').value});if(r.path){$('#lr').value=r.path;$('#lrs').click();}});
  $('#pon').onchange=e=>run(async()=>{await api('/api/school/save',{protocol_on:e.target.checked});await load();toast(e.target.checked?'Το βοηθητικό πρωτόκολλο εμφανίζεται.':'Το βοηθητικό πρωτόκολλο κρύφτηκε.');});
  if($('#ton'))$('#ton').onclick=()=>testMode(true);if($('#toff'))$('#toff').onclick=()=>testMode(false);if($('#tclear'))$('#tclear').onclick=testClear;
  $('#bk').onclick=backupNow;$('#bkf').onclick=()=>run(()=>api('/api/backup/folder'));
@@ -471,7 +527,7 @@ function backupNow(){run(async()=>{const r=await api('/api/backup/now');S.backup
 function about(){alert('Γραμματεία Σχολείου '+S.version+'\n\n'+S.credit+'\n\nΆδεια χρήσης GPL-3.0');}
 function quit(){if(!confirm('Κλείσιμο της Γραμματείας;'))return;api('/api/shutdown').catch(()=>{});setTimeout(()=>window.close(),300);}
 $('#exit').onclick=quit;
-document.addEventListener('keydown',e=>{if(!S||$('#dlg').open)return;const k=e.key.toLowerCase();if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='i'||k==='ι')){e.preventDefault();newEntry('in');}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='e'||k==='ε')){e.preventDefault();newEntry('out');}if(e.ctrlKey&&!e.shiftKey&&S.leaves_ok&&(k==='n'||k==='ν')){e.preventDefault();go('leave');}});
+document.addEventListener('keydown',e=>{if(!S||$('#dlg').open)return;const k=e.key.toLowerCase();if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='i'||k==='ι')){e.preventDefault();newEntry('in');}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='e'||k==='ε')){e.preventDefault();newEntry('out');}if(e.ctrlKey&&!e.shiftKey&&S.leaves_ok&&(k==='n'||k==='ν')){e.preventDefault();go('leave');}if(e.ctrlKey&&!e.shiftKey&&(k==='l'||k==='λ')){e.preventDefault();go('law');}});
 window.addEventListener('pagehide',()=>navigator.sendBeacon('/api/bye?t='+TOKEN,'{}'));
 // αλλαγές από τον άλλον υπολογιστή (κοινός φάκελος)
 setInterval(async()=>{if(!S||$('#dlg').open)return;try{const m=await api('/api/poll',{year:ui.year});const key=JSON.stringify(m);if(ui.mt.key&&ui.mt.key!==key){S=await api('/api/state');if(page==='protocol'||page==='copy')await fetchList();if(page!=='leave'&&page!=='templates')render();else renderSide();}ui.mt.key=key;}catch(e){}},8000);

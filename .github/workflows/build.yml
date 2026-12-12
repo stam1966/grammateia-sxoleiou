@@ -76,7 +76,7 @@ jobs:
           python -X utf8 tools/build_package.py --arch x86
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $py = "dist\Grammateia_Sxoleiou_x86\runtime\python.exe"
-          $chk = & $py -X utf8 -c "import struct,core,store,protocol,sheet,leaves,docgen,eforms,server,updater; assert struct.calcsize('P')==4, 'not 32-bit'; print('x86 OK', core.VERSION)" 2>&1 | Out-String
+          $chk = & $py -X utf8 -c "import struct,core,store,protocol,sheet,leaves,docgen,eforms,nomothesia,server,updater; assert struct.calcsize('P')==4, 'not 32-bit'; import sqlite3; sqlite3.connect(':memory:').execute('create virtual table t using fts5(x)'); print('x86 OK', core.VERSION)" 2>&1 | Out-String
           Write-Host $chk
           if ($LASTEXITCODE -ne 0) { Write-Host "::error title=32-bit::$chk"; exit 1 }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

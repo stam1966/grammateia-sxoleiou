@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, eforms, docgen, leaves, protocol, sheet, store, suite, updater
+import core, eforms, docgen, leaves, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -193,6 +193,9 @@ class Handler(BaseHTTPRequestHandler):
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
+                if u.path == '/api/law/pdf':                  # PDF της βιβλιοθήκης (ο προβολέας του Edge ανοίγει στο #page=N)
+                    f = nomothesia.pdf_file(q.get('doc', ['0'])[0])
+                    return self.send(200, f.read_bytes(), 'application/pdf')
                 if u.path in ('/api/protocol/sheet', '/api/protocol/register'):
                     y = q.get('year', [current_year()])[0]; data = protocol.load(y); s = core.school()
                     if u.path == '/api/protocol/register':
@@ -221,8 +224,11 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= 25_000_000:
                 raise ValueError('Μη αποδεκτό μέγεθος αιτήματος.')
             req = json.loads(self.rfile.read(n)); a = u.path
-            with LOCK:
-                out = self.action(a, req)
+            if a == '/api/law/pick':                  # παράθυρο που περιμένει τον χρήστη: εκτός κλειδώματος
+                out = {'path': pick_folder('Φάκελος βιβλιοθήκης νομοθεσίας (εκεί που είναι το legislation.db)', req.get('start', ''))}
+            else:
+                with LOCK:
+                    out = self.action(a, req)
             if out is None:
                 return
             self.send(200, out)
@@ -362,6 +368,17 @@ class Handler(BaseHTTPRequestHandler):
         # ---- ρυθμίσεις, εμφάνιση, σουίτα
         if a == '/api/settings/save':
             return {'settings': core.save_settings(**{k: bool(req[k]) for k in ('check_updates',) if k in req})}
+        # ---- νομοθεσία (μόνο ανάγνωση· χωρίς περιορισμό ρόλου, χωρίς προσωπικά δεδομένα)
+        if a == '/api/law/status':
+            return nomothesia.status()
+        if a == '/api/law/search':
+            return nomothesia.search(str(req.get('q', ''))[:300], req.get('mode', 'all'), req.get('category', ''), req.get('order', 'date'))
+        if a == '/api/law/catalog':
+            return {'docs': nomothesia.catalog()}
+        if a == '/api/law/root':
+            r = nomothesia.set_root(req.get('path', '')); log('law root', r['root']); return r
+        if a == '/api/law/openfile':
+            protocol.open_file(nomothesia.pdf_file(req.get('doc', 0))); return {'ok': True}
         if a == '/api/test/mode':
             on = core.set_test_mode(bool(req.get('on')))
             log('test mode', on)
@@ -427,6 +444,20 @@ class Handler(BaseHTTPRequestHandler):
 
 
 # ---------------------------------------------------------------- παράθυρο εφαρμογής
+def pick_folder(title, start=''):
+    """Παράθυρο επιλογής φακέλου των Windows (PowerShell, χωρίς βιβλιοθήκες)."""
+    if os.name != 'nt':
+        raise ValueError('Η επιλογή φακέλου γίνεται μόνο στα Windows· γράψτε τη διαδρομή.')
+    ps = ("Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+          "$o=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false};"
+          "$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.Description=$env:GR_TITLE;$d.ShowNewFolderButton=$false;"
+          "if($env:GR_START -and (Test-Path $env:GR_START)){$d.SelectedPath=$env:GR_START};"
+          "if($d.ShowDialog($o) -eq 'OK'){$d.SelectedPath}")
+    r = subprocess.run(['powershell', '-NoProfile', '-STA', '-Command', ps], capture_output=True, timeout=600,
+                       env={**os.environ, 'GR_TITLE': title, 'GR_START': str(start or '')}, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    return r.stdout.decode('utf-8', 'replace').strip()
+
+
 def find_browser():
     if sys.platform != 'win32':
         return None

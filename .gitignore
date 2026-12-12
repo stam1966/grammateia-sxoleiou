@@ -7,3 +7,7 @@ runtime/
 dist/
 build/
 installer/Greek.isl
+
+# Βιβλιοθήκη νομοθεσίας: μένει στον φάκελο του σχολείου
+legislation.db
+*.pdf
