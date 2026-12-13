@@ -9,17 +9,26 @@
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font:14px/1.5 var(--font);color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 h1,h2,.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
-.app{display:grid;grid-template-columns:94px 1fr;height:100vh}
-/* πλαϊνή μπάρα */
-.rail{background:var(--deep);display:flex;flex-direction:column;align-items:stretch;padding:14px 8px 10px;gap:2px;min-height:0;overflow-y:auto;overflow-x:hidden}
-.rail .mk{width:44px;height:44px;border-radius:12px;background:var(--pencil);color:var(--deep);display:grid;place-items:center;font:600 22px/1 var(--serif);margin:0 auto 14px;flex:none}
-.rail button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:0;background:none;color:#B7CECF;padding:9px 0 8px;border-radius:12px;cursor:pointer;font-size:11px;letter-spacing:-.005em;font-weight:600;line-height:1.15;text-align:center;flex:none}
-.rail button .ic{width:22px;height:22px;stroke-width:1.6}.rail button span{max-width:100%;hyphens:manual}
-.rail button:hover{background:rgba(255,255,255,.07);color:#fff}.rail button.on{background:rgba(255,255,255,.12);color:#fff}.rail button.on .ic{color:var(--pencil)}
-.rail .bdg{position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;font-size:10.5px;line-height:18px;font-weight:700}.rail .bdg.bad{background:var(--pencil);color:var(--deep)}
-.rail .sp{flex:1;min-height:10px}.rail hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:6px 10px;flex:none}
-.rail .apps button{font-weight:500;font-size:11px;color:#9FBABB}
-.rail .newver{color:var(--deep)!important;background:var(--pencil)!important}
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh}
+/* πλαϊνή στήλη (ίδια με Ωρολόγιο και Εφημερίες) */
+.side{background:var(--deep);color:#E3EEEE;display:flex;flex-direction:column;min-height:0;padding:14px 10px 10px}
+.brand{display:grid;grid-template-columns:36px 1fr;column-gap:10px;align-items:center;padding:4px 6px 8px}
+.brand .logo{grid-row:1/span 3;align-self:start;width:36px;height:36px;border-radius:10px;background:var(--pencil);color:var(--deep);display:grid;place-items:center;font:600 19px/1 var(--serif)}
+.brand small{font-size:12px;color:#A9C4C5;font-weight:600}.brand b{font:500 16px/1.25 var(--serif);color:#fff}.brand span{font-size:12px;color:#A9C4C5}
+.brand>:not(.logo){grid-column:2;min-width:0;overflow-wrap:break-word}
+.suitesw{display:flex;gap:3px;margin:6px 4px 8px;padding:3px;border-radius:10px;background:rgba(0,0,0,.22)}.suitesw:empty{display:none}
+.suitesw button{flex:1;border:0;border-radius:8px;background:none;color:#C9DADA;font-size:12px;font-weight:600;padding:6px 4px;cursor:pointer;white-space:nowrap}
+.suitesw button.cur{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 -2px 0 var(--pencil);cursor:default}.suitesw button:not(.cur):hover{background:rgba(255,255,255,.08);color:#fff}
+.nav{flex:1;overflow-y:auto;min-height:0;margin:0 -4px;padding:0 4px}
+.nav .grp{font-size:12px;font-weight:600;color:#9FBABB;padding:14px 10px 4px}
+.nav button{position:relative;display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;color:#E3EEEE;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:left;font-size:14px;font-weight:500;line-height:1.3}
+.nav button .ic{width:18px;height:18px;color:#A9C4C5}.nav button span.t{flex:1;min-width:0}
+.nav button:hover{background:rgba(255,255,255,.07)}.nav button.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 0 var(--pencil)}.nav button.on .ic{color:var(--pencil)}
+.nav .bdg{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:11.5px;line-height:20px;font-weight:700;text-align:center}.nav .bdg.bad{background:var(--pencil);color:var(--deep)}
+.sidefoot{border-top:1px solid rgba(255,255,255,.12);padding:8px 2px 0;display:flex;flex-direction:column;gap:6px}
+.sidefoot .row{gap:8px}.sidefoot .ver{font-size:12px;color:#A9C4C5;flex:1}.sidefoot .credit2{font-size:11.5px;color:#8FAEAF;padding:0 8px}
+.sidefoot .btn{background:transparent;color:#E3EEEE;border-color:rgba(255,255,255,.25)}.sidefoot .btn:hover:not(:disabled){border-color:var(--pencil)}
+.sidefoot .newver{background:var(--pencil);border-color:var(--pencil);color:var(--deep)}
 /* κεφαλίδα σελίδας */
 .main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .top{display:flex;align-items:flex-end;gap:14px 18px;padding:20px 32px 0;flex-wrap:wrap;flex:none}
@@ -132,6 +141,26 @@ dialog::backdrop{background:rgba(16,38,40,.45);backdrop-filter:blur(2px)}.dlg{di
 .plogos{display:flex;flex-direction:column;gap:10px}.plogo{border:1px solid var(--line);border-radius:10px;overflow:hidden}.plogo .logobox{min-height:48px;padding:8px}.plogo .logobox img{max-height:40px}.plogo div.pl{padding:7px 12px;font-size:13px;display:flex;gap:8px;justify-content:space-between}
 .credit{margin-top:22px;color:var(--faint);font-size:12px}
 .soonl{margin-top:16px;color:var(--muted);font-size:13px}
+html.large .nav button{padding:6px 10px}html.large .nav .grp{padding-top:10px}html.large .brand{padding-bottom:4px}
+/* Αρχική «Σήμερα» */
+.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:36px;max-width:1240px;align-items:start}
+@media (max-width:1000px){.today{grid-template-columns:1fr}}
+.today h2{font-size:20px;margin:0 0 12px}.th{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}.th h2{margin:0 auto 0 0}
+.wholist{border-top:1px solid var(--line);margin-bottom:18px}
+.who{display:flex;align-items:center;gap:14px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left;cursor:pointer;color:var(--ink)}
+.who:hover{background:color-mix(in srgb,var(--chalk) 55%,transparent)}
+.who .av{width:42px;height:42px;border-radius:50%;background:var(--slate);color:#fff;display:grid;place-items:center;font:600 18px/1 var(--serif);flex:none;font-style:normal}.who .av.g{background:var(--pencil);color:#2B2100}
+.who .wt{flex:1;min-width:0}.who .wt b{display:block;font-size:15px}.who .wt small{display:block;color:var(--muted);font-size:13px}.who .wt em{font-style:normal;color:var(--danger)}
+.who .when{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--surface)}
+.callout{border-left:3px solid var(--slate);background:color-mix(in srgb,var(--chalk) 70%,var(--surface));border-radius:0 12px 12px 0;padding:12px 16px;margin:0 0 10px;font-size:14px}
+.callout .btn.link{font-size:14px;padding:0}
+.bigs{display:flex;flex-direction:column;gap:10px}
+.big{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:15px 18px;cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+.big:hover{border-color:var(--slate)}.big b{display:block;font-size:16px;font-weight:700}.big small{display:block;color:var(--muted);font-size:13px}
+.big kbd{font:600 12px var(--font);border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--muted);white-space:nowrap}
+.big.pri{background:var(--deep);border-color:var(--deep);color:#fff}.big.pri small{color:#B9D0D1}.big.pri kbd{color:#D6E7E7;border-color:rgba(255,255,255,.35)}.big.pri:hover{background:#1D4D51}
+html.dark .big.pri{background:#1F4F52;border-color:#2F7A7E}
+.plogo{display:block;width:100%;padding:0;background:var(--surface);cursor:pointer;text-align:left;color:var(--ink)}
 /* νέα απόφαση */
 .lvgrid{display:grid;grid-template-columns:minmax(400px,1fr) minmax(440px,1.08fr);gap:22px;align-items:start;max-width:1500px}
 @media (max-width:1180px){.lvgrid{grid-template-columns:1fr}.pvwrap{position:static!important}}
@@ -179,7 +208,7 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 @media print{body{overflow:visible}}
 </style>
 <body>
-<div class="app"><nav class="rail" id="rail" aria-label="Ενότητες της εφαρμογής"></nav>
+<div class="app"><aside class="side" id="side" aria-label="Ενότητες της εφαρμογής"></aside>
 <div class="main"><header class="top"><div class="tt"><h1 id="title"></h1><div class="sub" id="sub"></div></div>
 <div class="tools"><div class="chips" id="chips"></div><button class="findbtn" id="find" title="Γρήγορη αναζήτηση (Ctrl+K)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Αναζήτηση</span><kbd>Ctrl K</kbd></button><button class="iconbtn" id="more" title="Μενού" aria-label="Μενού" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div>
 <nav class="tabs" id="tabs" aria-label="Σελίδες της ενότητας"></nav></header>
@@ -228,24 +257,28 @@ const SECT=()=>[['home','Αρχική','home',['home']],
  ['teachers','Προσωπικό','users',['teachers'],'Εκπαιδευτικοί'],['school','Σχολείο','school',['school'],'Στοιχεία σχολείου']];
 const TABL={leave:'Νέα απόφαση',leavebook:'Βιβλίο αδειών',templates:'Υποδείγματα',law:'Αναζήτηση',lawcat:'Κατάλογος',protocol:'Βιβλίο πρωτοκόλλου',copy:'Αντιγραφή στο βιβλίο'};
 function sectOf(p){return SECT().find(s=>s[3].includes(p))||['settings','Ρυθμίσεις','gear',['settings']];}
-function renderRail(){const sm=S.summary,cur=sectOf(page)[0],sib=S.suite.siblings;
+function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  const bd=(n,bad,t)=>n?`<span class="bdg ${bad?'bad':''}" ${t?`title="${esc(t)}"`:''}>${n}</span>`:'';
- const B={leaves:TPL_OK()<S.leave_types.length?bd(TPL_OK()+'/'+S.leave_types.length,true,'Υποδείγματα που έχουν φορτωθεί'):'',
-  programs:progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):'',protocol:bd(sm.pending,sm.old_pending,'Προς αντιγραφή στο βιβλίο')};
- const it=([k,l,i,ps,t])=>`<button data-s="${k}" class="${cur===k?'on':''}" ${cur===k?'aria-current="page"':''} title="${esc(t||l)}">${ic(i)}<span>${l}</span>${B[k]||''}</button>`;
- $('#rail').innerHTML=`<div class="mk" title="Γραμματεία Σχολείου ${esc(S.version)}" aria-hidden="true">Γ</div>${SECT().map(it).join('')}
-  ${sib.orologio||sib.efimeries?`<hr><div class="apps">${sib.orologio?`<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου">${ic('clock')}<span>Ωρολόγιο</span></button>`:''}${sib.efimeries?`<button data-app="efimeries" title="Άνοιγμα των Εφημεριών Εκπαιδευτικών">${ic('shield')}<span>Εφημερίες</span></button>`:''}</div>`:''}
-  <span class="sp"></span>${S.update?`<button class="newver" data-s="settings" title="Υπάρχει νέα έκδοση">${ic('check')}<span>Νέα έκδοση</span></button>`:''}
-  ${it(['settings','Ρυθμίσεις','gear'])}<button id="exit" title="Κλείσιμο της Γραμματείας">${ic('power')}<span>Έξοδος</span></button>`;
- $$('#rail [data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s==='settings'?['settings','','',['settings']]:SECT().find(x=>x[0]===b.dataset.s);go(s[3][0]);});
- $$('#rail [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
- $('#exit').onclick=quit;}
+ const it=(p,label,extra='')=>`<button data-page="${p}" class="${page===p?'on':''}" ${page===p?'aria-current="page"':''}>${ic(PAGES[p][1])}<span class="t">${label||PAGES[p][0]}</span>${extra}</button>`;
+ let h=it('home');
+ if(S.leaves_ok)h+='<div class="grp">Άδειες</div>'+it('leave','Νέα απόφαση')+it('leavebook','Βιβλίο αδειών',bd(S.leave_count))+it('templates','Υποδείγματα',TPL_OK()<S.leave_types.length?bd(TPL_OK()+'/'+S.leave_types.length,true,'Υποδείγματα που έχουν φορτωθεί'):'');
+ h+='<div class="grp">Προσωπικό</div>'+it('teachers','Εκπαιδευτικοί',bd(S.teachers.length))+(S.leaves_ok?it('programs','Αναπληρωτές και ΕΣΠΑ',progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):''):'')+it('school','Στοιχεία σχολείου');
+ if(P_ON())h+='<div class="grp">Πρωτόκολλο</div>'+it('protocol','Βιβλίο πρωτοκόλλου',bd(sm.noreply))+it('copy','Αντιγραφή στο βιβλίο',bd(sm.pending,sm.old_pending>0));
+ h+='<div class="grp">Νομοθεσία</div>'+it('law','Αναζήτηση')+it('lawcat','Κατάλογος');
+ $('#side').innerHTML=`<div class="brand"><i class="logo" aria-hidden="true">Γ</i><small>Γραμματεία Σχολείου</small><b>${esc(S.school.name||'Σχολείο')}</b><span>${S.test?'Δοκιμή. ':''}Σχολικό έτος ${esc(S.sy)}${S.suite.shared?'. '+esc(S.suite.role_label):''}</span></div>
+  <div class="suitesw">${sib.orologio||sib.efimeries?`<button class="cur" title="Είστε στη Γραμματεία Σχολείου">Γραμματεία</button>${sib.orologio?'<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου">Ωρολόγιο</button>':''}${sib.efimeries?'<button data-app="efimeries" title="Άνοιγμα των Εφημεριών Εκπαιδευτικών">Εφημερίες</button>':''}`:''}</div>
+  <nav class="nav">${h}</nav>
+  <div class="sidefoot"><nav class="nav" style="flex:none">${it('settings')}</nav>${S.update?'<button class="btn small newver" id="newver">Υπάρχει νέα έκδοση</button>':''}
+   <div class="credit2">Σχεδιασμός: Σ. Κοκολόγος, ΠΕ70</div><div class="row" style="padding:0 2px 0 8px"><span class="ver">έκδοση ${esc(S.version)}</span><button class="btn small" id="exit">${ic('power')} Έξοδος</button></div></div>`;
+ $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
+ $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
+ if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
- $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':PAGES[page][0];
+ $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':page==='home'?(new Date().getHours()<13?'Καλημέρα':'Καλησπέρα'):PAGES[page][0];
  $('#sub').textContent=page==='home'?[S.school.name||'Γραμματεία Σχολείου','σχολικό έτος '+S.sy].join(', ')+(S.suite.shared?'. '+S.suite.role_label+', κοινός φάκελος':''):'';
  $('#sub').hidden=page!=='home';
  const cnt={leavebook:S.leave_count};
- $('#tabs').innerHTML=s[3].length>1?s[3].map(p=>`<button data-p="${p}" class="${p===page?'on':''}" ${p===page?'aria-current="page"':''}>${TABL[p]}${cnt[p]?`<span class="tc">${cnt[p]}</span>`:''}</button>`).join(''):'';
+ $('#tabs').innerHTML='';
  $$('#tabs [data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
  const sm=S.summary;$('#chips').innerHTML=P_ON()?(sm.pending?`<button class="chip ${sm.old_pending?'bad':'warn'}" data-go="copy">${sm.pending} α/α προς αντιγραφή στο βιβλίο</button>`:'')+(sm.changed?`<button class="chip bad" data-go="copy">${sm.changed} διορθώσεις στο βιβλίο</button>`:''):'';
  $$('#chips [data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));}
@@ -305,47 +338,44 @@ const SHORT={regular:'Κανονική',sick:'Αναρρωτική',sick_short:'
 const shortT=id=>SHORT[id]||((lvType(id)?.label||id).replace(/^Ειδική άδεια (για |λόγω |συμμετοχής σε )?/,'').replace(/^Άδεια (για )?/,'').replace(/^./,c=>c.toUpperCase()));
 function weekRange(mon){const fri=addD(mon,4);return mon.getMonth()===fri.getMonth()?`${mon.getDate()}–${fri.getDate()} ${MON[fri.getMonth()]}`:`${mon.getDate()} ${MON[mon.getMonth()]} – ${fri.getDate()} ${MON[fri.getMonth()]}`;}
 async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.today);
- const base=addD(today,today.getDay()===0?1:today.getDay()===6?2:1-today.getDay()),mon=addD(base,7*(ui.wk||0)),fri=addD(mon,4),days=[0,1,2,3,4].map(i=>addD(mon,i));
- let L={entries:[]},off={};
- if(S.leaves_ok){try{L=await api('/api/leaves/list',{year:S.sy,teacher_id:''});}catch(e){}
-  try{const c=await api('/api/leaves/count',{type:'regular',from:iso(mon),to:iso(fri)});c.skipped.forEach(([d,r])=>{if(r!=='Σαββατοκύριακο')off[d]=r;});}catch(e){}}
+ const base=addD(today,today.getDay()===0?1:today.getDay()===6?2:1-today.getDay()),mon=addD(base,7*(ui.wk||0)),fri=addD(mon,4);
+ let L={entries:[]};
+ if(S.leaves_ok){try{L=await api('/api/leaves/list',{year:S.sy,teacher_id:''});}catch(e){}}
  if(page!=='home')return;
- const wk=L.entries.filter(e=>!e.cancelled&&e.from<=iso(fri)&&e.to>=iso(mon));
- const by=new Map();wk.forEach(e=>{if(!by.has(e.teacher_id))by.set(e.teacher_id,[]);by.get(e.teacher_id).push(e);});
+ const live=L.entries.filter(e=>!e.cancelled);
+ const wk=live.filter(e=>e.from<=iso(fri)&&e.to>=iso(mon)).sort((a,b)=>a.from.localeCompare(b.from)||a.teacher.name.localeCompare(b.teacher.name,'el'));
+ const todayN=new Set(live.filter(e=>e.from<=S.today&&e.to>=S.today).map(e=>e.teacher_id)).size;
+ const d=new Date(S.today);$('#sub').hidden=false;
+ $('#sub').textContent=`${['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο'][today.getDay()]} ${today.getDate()} ${MON[today.getMonth()]} ${today.getFullYear()}.`+(S.leaves_ok?(todayN?` Σήμερα ${todayN===1?'λείπει 1 εκπαιδευτικός':'λείπουν '+todayN+' εκπαιδευτικοί'}.`:' Σήμερα δεν λείπει κανείς.'):'')+` ${s.name||''}`;
+ const span=e=>{const a=dt(e.from),b=dt(e.to);return e.from===e.to?`${a.getDate()}/${a.getMonth()+1}`:a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()}/${b.getMonth()+1}`:`${a.getDate()}/${a.getMonth()+1}–${b.getDate()}/${b.getMonth()+1}`;};
  const T=id=>S.teachers.find(t=>t.id===id)||{};
- const lanes=[...by.entries()].sort((a,b)=>a[1][0].teacher.name.localeCompare(b[1][0].teacher.name,'el')).map(([id,es])=>{const t=T(id),tc=es[0].teacher,rel=tc.relation&&tc.relation!=='μόνιμος'?tc.relation:'';
-  const pr=(S.programs||[]).find(p=>p.id===(es[0].program||t.program));
-  return `<div class="nm">${esc(tc.name)}<small>${esc([tc.klados,rel,pr?pr.name:''].filter(Boolean).join(', '))}</small></div><div class="lane">${es.map(e=>{
-   const a=Math.max(0,Math.round((dt(e.from)-mon)/864e5)),b=Math.min(4,Math.round((dt(e.to)-mon)/864e5)),cont=e.from<iso(mon)||e.to>iso(fri);
-   return `<button class="bar ${/sick/.test(e.type)?'g':''} ${cont?'cont':''}" style="grid-column:${a+1}/${b+2}" data-e="${e.id}" title="${esc(lvType(e.type)?.label||e.type)}: ${fmt(e.from)}${e.to!==e.from?' έως '+fmt(e.to):''}, ${e.days} ${e.days===1?'ημέρα':'ημέρες'}${e.dec_no?'':'. Χωρίς αρ. πρωτ. απόφασης'}">${esc(shortT(e.type))}${b>a?', '+e.days+(e.days===1?' ημέρα':' ημέρες'):''}</button>`;}).join('')}</div>`;}).join('');
- const nowk=!ui.wk;const tasks=[];
- if(!s.name)tasks.push(`Συμπληρώστε τα <button class="btn link" data-f="school">στοιχεία του σχολείου</button>${S.snapshot?' και φέρτε τους <button class="btn link" data-f="teachers">εκπαιδευτικούς από το Ωρολόγιο</button>':''}.`);
- if(S.leaves_ok&&ok<S.leave_types.length)tasks.push(`${ok?'Φορτωμένα '+ok+' από '+S.leave_types.length:'Δεν έχουν φορτωθεί'} <button class="btn link" data-f="templates">υποδείγματα αδειών</button>.`);
- const nodec=L.entries.filter(e=>!e.cancelled&&!e.dec_no);
- nodec.slice(0,4).forEach(e=>tasks.push(`Λείπει αρ. πρωτ. απόφασης: <button class="btn link" data-e="${e.id}">${esc(e.teacher.name)}, ${esc(shortT(e.type).toLowerCase())} ${fmt(e.from)}</button>`));
- if(nodec.length>4)tasks.push(`Και άλλες ${nodec.length-4} αποφάσεις χωρίς αριθμό. <button class="btn link" data-f="leavebook">Βιβλίο αδειών</button>`);
- if(S.leaves_ok&&progNoProg())tasks.push(`${progNoProg()} ${progNoProg()===1?'αναπληρωτής χωρίς':'αναπληρωτές χωρίς'} πρόγραμμα. <button class="btn link" data-f="programs">Ορισμός προγράμματος</button>`);
- if(P_ON()&&sm.pending)tasks.push(`${sm.pending} α/α περιμένουν αντιγραφή στο χειρόγραφο βιβλίο${sm.old_pending?', '+sm.old_pending+' πάνω από '+s.copy_alert_days+' ημέρες':''}. <button class="btn link" data-f="copy">Φύλλο αντιγραφής</button>`);
+ const rows=wk.map(e=>{const tc=e.teacher,rel=tc.relation&&tc.relation!=='μόνιμος'?tc.relation:'',pr=(S.programs||[]).find(p=>p.id===(e.program||T(e.teacher_id).program));
+  return `<button class="who" data-e="${e.id}" title="Άνοιγμα της απόφασης"><i class="av ${/sick/.test(e.type)?'g':''}" aria-hidden="true">${esc((tc.name||'?').trim()[0])}</i><span class="wt"><b>${esc(tc.name)}</b><small>${esc([lvType(e.type)?.label||e.type,tc.klados,rel,pr?pr.name:''].filter(Boolean).join(', '))}${e.dec_no?'':'. <em>Χωρίς αρ. πρωτ. απόφασης</em>'}</small></span><span class="when">${span(e)}</span></button>`;}).join('');
+ const notes=[];
+ if(!s.name)notes.push(`Συμπληρώστε τα <button class="btn link" data-f="school">στοιχεία του σχολείου</button>${S.snapshot?' και φέρτε τους <button class="btn link" data-f="teachers">εκπαιδευτικούς από το Ωρολόγιο</button>':''}.`);
+ if(S.leaves_ok&&ok<S.leave_types.length)notes.push(`${ok?'Έχουν φορτωθεί '+ok+' από '+S.leave_types.length:'Δεν έχουν φορτωθεί'} <button class="btn link" data-f="templates">υποδείγματα αδειών</button>.`);
+ const nodec=live.filter(e=>!e.dec_no);
+ if(nodec.length)notes.push(`<b>${nodec.length===1?'1 απόφαση περιμένει':nodec.length+' αποφάσεις περιμένουν'}</b> αριθμό πρωτοκόλλου: ${nodec.slice(0,3).map(e=>`<button class="btn link" data-e="${e.id}">${esc(e.teacher.name)}, ${esc(shortT(e.type).toLowerCase())}</button>`).join(', ')}${nodec.length>3?` και άλλες ${nodec.length-3}`:''}.`);
+ if(S.leaves_ok&&progNoProg())notes.push(`<b>${progNoProg()} ${progNoProg()===1?'αναπληρωτής':'αναπληρωτές'}</b> χωρίς πρόγραμμα ΕΣΠΑ. <button class="btn link" data-f="programs">Ορισμός</button>`);
+ if(P_ON()&&sm.pending)notes.push(`<b>${sm.pending} α/α</b> περιμένουν αντιγραφή στο χειρόγραφο βιβλίο${sm.old_pending?', '+sm.old_pending+' πάνω από '+s.copy_alert_days+' ημέρες':''}. <button class="btn link" data-f="copy">Φύλλο αντιγραφής</button>`);
  const P=(S.programs||[]).filter(p=>!p.year||p.year===S.sy),members=id=>S.teachers.filter(t=>t.active!==false&&ANAPL(t)&&t.program===id).length;
- const act=(i,b,sp,f,main,kb)=>`<button class="act ${main?'pri':''}" data-f="${f}"><i>${ic(i)}</i><div><b>${b}</b><span>${sp}</span></div>${kb?`<span class="kb">${kb}</span>`:''}</button>`;
- $('#content').innerHTML=`<div class="home">
- ${S.leaves_ok?`<section class="wk" aria-labelledby="wk-h"><div class="wkh"><h2 id="wk-h">${nowk?'Αυτή την εβδομάδα':'Εβδομάδα'}, ${weekRange(mon)}</h2>
-  <button class="iconbtn" id="wk-p" title="Προηγούμενη εβδομάδα" aria-label="Προηγούμενη εβδομάδα">${ic('left')}</button>${nowk?'':'<button class="btn small" id="wk-0">Σήμερα</button>'}<button class="iconbtn" id="wk-n" title="Επόμενη εβδομάδα" aria-label="Επόμενη εβδομάδα">${ic('right')}</button></div>
-  <div class="wkg"><div></div>${days.map(d=>`<div class="d ${iso(d)===S.today?'today':''} ${off[iso(d)]?'off':''}" ${off[iso(d)]?`title="${esc(off[iso(d)])}"`:''}>${DAYS[d.getDay()]}<b>${d.getDate()}</b>${off[iso(d)]?'<small>αργία</small>':''}</div>`).join('')}
-  ${lanes||`<div class="wkempty" style="grid-column:1/-1">${wk.length?'':(nowk?'Δεν λείπει κανείς αυτή την εβδομάδα.':'Δεν υπάρχουν άδειες αυτή την εβδομάδα.')}</div>`}</div></section>`:''}
- <div class="hgrid">
-  <section class="panel" aria-labelledby="qa-h"><h3 id="qa-h">Γρήγορα</h3><div class="acts">
-   ${S.leaves_ok?act('leave','Νέα απόφαση άδειας','Από αίτηση e-Forms ή με το χέρι','leave',true,'Ctrl N'):''}
-   ${S.leaves_ok?act('list','Βιβλίο αδειών',S.leave_count+(S.leave_count===1?' άδεια':' άδειες')+' φέτος','leavebook'):''}
-   ${P_ON()?act('inbox','Νέο εισερχόμενο','Επόμενος α/α '+sm.next,'in',!S.leaves_ok,'Ctrl I'):''}
-   ${act('search','Αναζήτηση νομοθεσίας','ΦΕΚ και εγκύκλιοι, νεότερη ρύθμιση πρώτη','law',false,'Ctrl L')}</div></section>
-  <section class="panel" aria-labelledby="td-h"><h3 id="td-h">Για να κλείσουν</h3>${tasks.length?tasks.map(t=>`<div class="task"><i></i><div>${t}</div></div>`).join(''):'<div class="task ok"><i></i><div>Δεν εκκρεμεί τίποτα.</div></div>'}</section>
-  ${S.leaves_ok?`<section class="panel" aria-labelledby="es-h"><h3 id="es-h">Αναπληρωτές και ΕΣΠΑ</h3>
-   ${P.length?`<div class="plogos">${P.slice(0,3).map(p=>`<div class="plogo">${p.logo?logoBox(p):''}<div class="pl"><b>${esc(p.name)}</b><span class="muted">${members(p.id)} ${members(p.id)===1?'αναπληρωτής':'αναπληρωτές'}</span></div></div>`).join('')}</div>`:`<p class="muted" style="margin:0 0 10px">Δεν έχει οριστεί πρόγραμμα για το ${esc(S.sy)}. Το λογότυπο του προγράμματος μπαίνει στο υποσέλιδο των αποφάσεων των αναπληρωτών.</p>`}
-   <div class="row" style="margin-top:12px"><button class="btn" data-f="programs">${P.length?'Διαχείριση προγραμμάτων':'Προσθήκη προγράμματος'}</button></div></section>`:''}
- </div>
- <p class="soonl">Έρχονται: ${SOON.map(([b,i,v])=>`${esc(b)} (έκδοση ${v})`).join(', ')}.</p>
- <p class="credit">Γραμματεία Σχολείου ${esc(S.version)}. Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70.</p></div>`;
+ const days=live.reduce((n,e)=>n+(+e.days||0),0);
+ const big=(f,t,sub,kb,main)=>`<button class="big ${main?'pri':''}" data-f="${f}"><span><b>${t}</b><small>${sub}</small></span>${kb?`<kbd>${kb}</kbd>`:''}</button>`;
+ const nowk=!ui.wk;
+ $('#content').innerHTML=`<div class="today">
+ <div class="tcol">${S.leaves_ok?`<section aria-labelledby="wk-h"><div class="th"><h2 id="wk-h">${nowk?'Ποιοι λείπουν αυτή την εβδομάδα':'Ποιοι λείπουν, '+weekRange(mon)}</h2>
+   <button class="iconbtn" id="wk-p" title="Προηγούμενη εβδομάδα" aria-label="Προηγούμενη εβδομάδα">${ic('left')}</button>${nowk?'':'<button class="btn small" id="wk-0">Αυτή η εβδομάδα</button>'}<button class="iconbtn" id="wk-n" title="Επόμενη εβδομάδα" aria-label="Επόμενη εβδομάδα">${ic('right')}</button></div>
+   <div class="wholist">${rows||`<p class="muted" style="padding:14px 2px">${nowk?'Κανείς δεν έχει άδεια αυτή την εβδομάδα.':'Δεν υπάρχουν άδειες την εβδομάδα '+weekRange(mon)+'.'}</p>`}</div></section>`:''}
+  ${notes.map(n=>`<div class="callout">${n}</div>`).join('')}
+  ${!S.leaves_ok&&!notes.length?'<div class="callout">Δεν εκκρεμεί τίποτα.</div>':''}</div>
+ <div class="tcol"><h2>Γρήγορα</h2><div class="bigs">
+  ${S.leaves_ok?big('leave','Νέα απόφαση άδειας','από το e-Forms ή με το χέρι','Ctrl N',true):''}
+  ${P_ON()?big('in','Νέο εισερχόμενο','επόμενος α/α '+sm.next,'Ctrl I',!S.leaves_ok):''}
+  ${big('law','Αναζήτηση νομοθεσίας','ΦΕΚ και εγκύκλιοι, νεότερη ρύθμιση πρώτη','Ctrl L')}
+  ${S.leaves_ok?big('leavebook','Βιβλίο αδειών '+S.sy,S.leave_count+(S.leave_count===1?' άδεια':' άδειες')+', '+days+(days===1?' ημέρα':' ημέρες'),''):''}</div>
+  ${S.leaves_ok?`<h2 style="margin-top:26px">Αναπληρωτές και ΕΣΠΑ</h2>${P.length?`<div class="plogos">${P.slice(0,3).map(p=>`<button class="plogo" data-f="programs">${p.logo?logoBox(p):''}<div class="pl"><b>${esc(p.name)}</b><span class="muted">${members(p.id)} ${members(p.id)===1?'αναπληρωτής':'αναπληρωτές'}</span></div></button>`).join('')}</div>`
+   :`<div class="callout">Δεν έχει οριστεί πρόγραμμα για το ${esc(S.sy)}. Το λογότυπό του μπαίνει στο υποσέλιδο των αποφάσεων των αναπληρωτών. <button class="btn link" data-f="programs">Προσθήκη προγράμματος</button></div>`}`:''}
+  <p class="soonl">Έρχονται: ${SOON.map(([b,i,v])=>`${esc(b)} (${v})`).join(', ')}.</p></div></div>`;
  const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),programs:()=>go('programs')};
  $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});
  $$('#content [data-e]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.e);if(e)go('leave',{year:S.sy,entry:e});});
