@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, leaves, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, leaves, preview, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -103,6 +103,47 @@ def make_decision(sy, entry, school):
     return rel, warnings
 
 
+FONTS = {'/fonts/literata.ttf': 'Literata.ttf', '/fonts/manrope.ttf': 'Manrope.ttf'}
+GAP = '……'
+
+
+def leave_preview(req):
+    """Η απόφαση όπως θα βγει, ως HTML, χωρίς να αποθηκευτεί τίποτα. Τα κενά πεδία φαίνονται ως «……»."""
+    s = core.school(); r = dict(req); r['extra'] = dict(req.get('extra') or {}); missing = []
+    t = leaves.BY_ID.get(r.get('type'))
+    if not t or not r.get('teacher_id') or not r.get('from'):
+        return {'html': '', 'missing': [x for x, ok in (('εκπαιδευτικό', r.get('teacher_id')), ('είδος άδειας', t), ('ημερομηνίες', r.get('from'))) if not ok]}
+    if not str(r.get('req_no') or '').strip() and not r.get('req_date'):
+        missing.append('αρ. πρωτ. ή ημερομηνία αίτησης'); r['req_no'] = GAP
+    for k, label, kind, required in t.get('extras', []):
+        if required and not str(r['extra'].get(k) or '').strip():
+            missing.append(label[:1].lower() + label[1:])
+            r['extra'][k] = (r.get('dec_date') or core.today()) if kind == 'date' else (kind[0] if isinstance(kind, list) else GAP)
+    if not str(r.get('dec_no') or '').strip():
+        missing.append('αρ. πρωτ. απόφασης')
+    try:
+        e = leaves.clean(r, s)
+    except ValueError as ex:
+        return {'html': '', 'missing': missing, 'error': str(ex)}
+    tpl, fallback = leaves.pick_template(e['type'], e['teacher'])
+    if not tpl:
+        return {'html': '', 'missing': missing, 'error': 'Λείπει το υπόδειγμα για «' + t['label'] + '». Φορτώστε το στα «Υποδείγματα».'}
+    logo = compose.program_logo(e.get('program')) if leaves.variant_of(e['teacher']) else (None, None)
+    data, warnings = docgen.build(tpl, e, s, leaves.base_template(), logo)
+    tc, x = e['teacher'], e.get('extra') or {}
+    marks = [tc.get('name'), tc.get('gen'), tc.get('acc'), e['req_no'], e['dec_no'], docgen.days_text(e['days'], t['count'])]
+    for d in (e['from'], e['to'], e['req_date'], e['dec_date']):
+        if d:
+            marks += [docgen.fmt(d), docgen.fmt_dash(d)]
+    for k, label, kind, required in t.get('extras', []):
+        v = x.get(k)
+        if v:
+            marks += [docgen.fmt(v), docgen.fmt_dash(v)] if kind == 'date' else [v]
+    if fallback:
+        warnings.insert(0, 'Δεν υπάρχει υπόδειγμα αναπληρωτή· χρησιμοποιείται του μόνιμου.')
+    return {'html': preview.to_html(data, marks, logo), 'missing': missing, 'warnings': warnings}
+
+
 def current_year(s=None):
     return protocol.year_key(core.today(), (s or core.school())['protocol_year'])
 
@@ -187,6 +228,8 @@ class Handler(BaseHTTPRequestHandler):
             self.seen()
             page = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN).replace('__VERSION__', core.VERSION)
             return self.send(200, page, 'text/html; charset=utf-8')
+        if u.path in FONTS:                         # γραμματοσειρές της εφαρμογής (OFL), χωρίς κλειδί
+            return self.send(200, (Path(__file__).resolve().parent / 'assets' / 'fonts' / FONTS[u.path]).read_bytes(), 'font/ttf')
         if q.get('t', [''])[0] != TOKEN:          # εκτυπώσεις σε νέο παράθυρο: το κλειδί στη διεύθυνση
             return self.send(403, '{}')
         self.seen()
@@ -293,6 +336,8 @@ class Handler(BaseHTTPRequestHandler):
             local = [x for x in str(core.school().get('local_holidays') or '').splitlines() if x.strip()]
             n, skipped = leaves.count_days(start, end, t['count'], local)
             return {'days': n, 'kind': t['count'], 'skipped': skipped[:40]}
+        if a == '/api/leaves/preview':
+            return leave_preview(req)
         if a == '/api/leaves/save':
             s = core.school()
             entry = leaves.clean(req, s)

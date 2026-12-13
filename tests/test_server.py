@@ -79,6 +79,11 @@ class Api(unittest.TestCase):
         st, c = self.post('/api/leaves/count', {'type': 'regular', 'from': '2026-12-18', 'to': '2026-12-23'})
         self.assertEqual(c['days'], 4)
         body = {'type': 'regular', 'teacher_id': t['id'], 'from': '2026-12-18', 'to': '2026-12-23', 'req_no': '7', 'req_date': '2026-12-11', 'dec_date': '2026-12-12'}
+        st, p = self.post('/api/leaves/preview', {k: v for k, v in body.items() if k not in ('req_no', 'req_date')})
+        self.assertEqual(st, 200, p); self.assertIn('<mark>', p['html']); self.assertIn('Νικολάου', p['html'])
+        self.assertIn('αρ. πρωτ. απόφασης', p['missing']); self.assertIn('αρ. πρωτ. ή ημερομηνία αίτησης', p['missing'])
+        self.assertEqual(self.post('/api/leaves/preview', {'type': 'regular'})[1]['html'], '')
+        raw = urllib.request.urlopen(self.base + '/fonts/manrope.ttf', timeout=10).read(); self.assertGreater(len(raw), 10000)
         st, r = self.post('/api/leaves/save', body); self.assertEqual(st, 200, r)
         self.assertTrue((core.data_dir() / r['entry']['file']).exists())
         st, L = self.post('/api/leaves/list', {'year': r['year']}); self.assertEqual(len(L['entries']), 1)

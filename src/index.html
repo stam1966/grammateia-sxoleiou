@@ -1,126 +1,197 @@
-<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Γραμματεία Σχολείου</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%235E2B23'/%3E%3Crect x='8' y='5' width='16' height='22' rx='2' fill='%23F3E9E6'/%3E%3Crect x='11' y='10' width='10' height='2' fill='%235E2B23'/%3E%3Crect x='11' y='15' width='10' height='2' fill='%235E2B23'/%3E%3Crect x='11' y='20' width='6' height='2' fill='%23F2C230'/%3E%3C/svg%3E">
+<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Γραμματεία Σχολείου</title><meta name="version" content="__VERSION__">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232F6F73'/%3E%3Crect x='8' y='5' width='16' height='22' rx='2' fill='%23F4F6F5'/%3E%3Crect x='11' y='10' width='10' height='2' fill='%232F6F73'/%3E%3Crect x='11' y='15' width='10' height='2' fill='%232F6F73'/%3E%3Crect x='11' y='20' width='6' height='2' fill='%23D4A017'/%3E%3C/svg%3E">
 <style>
-:root{--ink:#2A2220;--muted:#6E625F;--faint:#857A77;--paper:#F2EFEE;--surface:#FFFFFF;--line:#DDD5D2;--line2:#EAE4E2;--slate:#5E2B23;--slate2:#74372D;--chalk:#F3E9E6;--pencil:#F2C230;--pencil-soft:#FDF3CF;--danger:#B83A2B;--danger-soft:#FBE9E6;--ok:#2F7D46;--ok-soft:#E3F2E7;--focus:#1F6FD1;
- --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:13px/1.45 var(--font);color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit}input,select,textarea,.btn{opacity:.999}:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
-.app{display:grid;grid-template-columns:224px 1fr;height:100vh}
-.side{background:var(--slate);color:var(--chalk);display:flex;flex-direction:column;min-height:0}
-.brand{padding:16px 16px 14px;border-bottom:1px solid #ffffff1a;display:grid;grid-template-columns:34px 1fr;column-gap:10px;align-items:center}
-.brand .logo{grid-row:1/span 3;align-self:start;width:34px;height:34px;border-radius:8px;background:var(--pencil);display:grid;place-items:center;color:var(--slate);box-shadow:0 1px 0 #0003}.brand .logo .ic{width:22px;height:22px}
-.brand .app-n{font-size:12px;color:#ffffffb0;font-weight:700}.brand b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.25;font-weight:600;color:#fff;overflow:hidden}.brand span{font-size:12px;color:#E2CCC6}
-.suitesw{display:flex;gap:2px;margin:10px 8px 4px;padding:3px;border-radius:9px;background:#0000002e}.suitesw:empty{display:none}
-.suitesw button{flex:1 1 0;min-width:0;border:0;border-radius:7px;background:none;color:#EBD9D4;font-size:10.5px;letter-spacing:-.01em;font-weight:600;padding:4px 1px 3px;cursor:pointer;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}.suitesw button i{font-style:normal;font-size:15px;line-height:18px}.suitesw button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.suitesw button.cur{background:#ffffff24;color:#fff;box-shadow:inset 0 -2px 0 var(--pencil);cursor:default}.suitesw button:not(.cur):hover{background:#ffffff14;color:#fff}
-.steps{list-style:none;margin:8px 0;padding:0 8px;flex:1;overflow:auto}.steps li.grp{font-size:12px;color:#ffffffa8;padding:10px 10px 2px;font-weight:600}
-.steps2{flex:0 0 auto;margin:0;padding-top:6px;padding-bottom:6px;border-top:1px solid #ffffff1a}
-.steps button{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;width:100%;border:0;background:none;color:var(--chalk);padding:9px 8px;border-radius:6px;cursor:pointer;text-align:left}
-.steps button:hover{background:#ffffff12}.steps button.on{background:#ffffff1f;color:#fff;box-shadow:inset 3px 0 0 var(--pencil)}
-.steps button:disabled{opacity:.45;cursor:default}.steps button:disabled:hover{background:none}
-.steps .n{width:22px;height:22px;border-radius:50%;border:1.5px solid #D2AFA7;display:grid;place-items:center;font-size:11px;font-weight:600;color:#F0DCD6}.steps .n .ic{width:13px;height:13px}
-.steps .on .n{border-color:var(--pencil);color:var(--pencil)}
-.steps .badge{font-size:11px;padding:1px 7px;border-radius:9px;background:#ffffff1f;color:#F3E2DD}.steps .badge.bad{background:var(--pencil);color:#3B2F00;font-weight:600}.steps .soon{font-size:10.5px;color:#E2CCC6}
-.credit{padding:6px 16px 0;font-size:11px;color:#D4B8B1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sidefoot{padding:10px 16px 14px;border-top:1px solid #ffffff1a;font-size:12px;color:#E2CCC6;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.sidefoot button{background:none;border:1px solid #ffffff33;color:var(--chalk);border-radius:5px;padding:4px 10px;cursor:pointer}.sidefoot button:hover{background:#ffffff14}
-.sidefoot .newver{background:var(--pencil)!important;color:#2E2400!important;border-color:var(--pencil)!important;font-weight:600}
+@font-face{font-family:"Manrope";src:url(/fonts/manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Literata";src:url(/fonts/literata.ttf) format("truetype");font-weight:200 900;font-display:swap}
+/* Παλέτα σχολείου: πετρόλ #2F6F73, χρυσό #D4A017 */
+:root{--ink:#1E2A2B;--muted:#566667;--faint:#7A8889;--paper:#F4F6F5;--surface:#FFFFFF;--line:#D9E0DE;--line2:#E7ECEA;--slate:#2F6F73;--slate2:#245B5F;--deep:#163D40;--chalk:#E4EFEE;--pencil:#D4A017;--pencil-soft:#FBF1D4;--danger:#B4442C;--danger-soft:#FBEAE5;--ok:#2E7D5B;--ok-soft:#E2F2EA;--focus:#1F6FD1;--link:#2F6F73;--shadow:0 1px 2px rgba(22,61,64,.06),0 6px 20px -12px rgba(22,61,64,.25);
+ --font:"Manrope","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--serif:"Literata",Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:14px/1.5 var(--font);color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+.app{display:grid;grid-template-columns:94px 1fr;height:100vh}
+/* πλαϊνή μπάρα */
+.rail{background:var(--deep);display:flex;flex-direction:column;align-items:stretch;padding:14px 8px 10px;gap:2px;min-height:0;overflow-y:auto;overflow-x:hidden}
+.rail .mk{width:44px;height:44px;border-radius:12px;background:var(--pencil);color:var(--deep);display:grid;place-items:center;font:600 22px/1 var(--serif);margin:0 auto 14px;flex:none}
+.rail button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:0;background:none;color:#B7CECF;padding:9px 0 8px;border-radius:12px;cursor:pointer;font-size:11px;letter-spacing:-.005em;font-weight:600;line-height:1.15;text-align:center;flex:none}
+.rail button .ic{width:22px;height:22px;stroke-width:1.6}.rail button span{max-width:100%;hyphens:manual}
+.rail button:hover{background:rgba(255,255,255,.07);color:#fff}.rail button.on{background:rgba(255,255,255,.12);color:#fff}.rail button.on .ic{color:var(--pencil)}
+.rail .bdg{position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;font-size:10.5px;line-height:18px;font-weight:700}.rail .bdg.bad{background:var(--pencil);color:var(--deep)}
+.rail .sp{flex:1;min-height:10px}.rail hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:6px 10px;flex:none}
+.rail .apps button{font-weight:500;font-size:11px;color:#9FBABB}
+.rail .newver{color:var(--deep)!important;background:var(--pencil)!important}
+/* κεφαλίδα σελίδας */
 .main{display:flex;flex-direction:column;min-width:0;min-height:0}
-.menubar{display:flex;align-items:stretch;gap:2px;padding:0 10px;height:30px;background:var(--surface);border-bottom:1px solid var(--line2);font-size:13.5px;flex:none}
-.menubar>button{background:none;border:0;padding:0 11px;cursor:pointer;border-radius:5px;margin:3px 0}.menubar>button:hover,.menubar>button.open{background:var(--paper)}.menubar>button.rtab{font-weight:600;color:var(--slate)}
-.menubar .who{margin-left:auto;align-self:center;font-size:12px;color:var(--muted)}
-.ribbon{display:flex;align-items:stretch;gap:2px;padding:4px 10px;background:var(--surface);border-bottom:1px solid var(--line2);flex:none;overflow-x:auto;min-height:64px}
-.ribbon .rb{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:62px;max-width:96px;padding:5px 6px 4px;border:0;border-radius:6px;background:none;font-size:11.5px;line-height:1.2;cursor:pointer;text-align:center;flex:none}
-.ribbon .rb i{font-style:normal;height:24px;color:var(--slate)}.ribbon .rb i .ic{width:22px;height:22px}.ribbon .rb:hover:not(:disabled){background:var(--paper)}.ribbon .rb:disabled{opacity:.4;cursor:default}
-.ribbon .rsep{width:1px;background:var(--line2);margin:4px 5px;flex:none}
-.top{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);min-height:50px}
-.top h1{font-size:18px;font-weight:600;margin:0;white-space:nowrap;margin-right:auto}
-.robanner{flex:none;padding:7px 16px;background:var(--pencil-soft);border-bottom:1px solid var(--line2);font-size:13px}
-.testbar{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 16px;color:#fff;font-weight:600;background:repeating-linear-gradient(135deg,#B83A2B 0 14px,#A3301F 14px 28px)}.testbar b{letter-spacing:.12em;background:#fff;color:#B83A2B;border-radius:4px;padding:0 8px}.testbar .btn{color:var(--ink);font-weight:400}.testbar .grow{flex:1}
-.content{flex:1;overflow:auto;padding:16px 18px 24px;min-height:0}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.btn:hover:not(:disabled){background:#F6F1F0}.btn:disabled{opacity:.45;cursor:default}.btn .ic{width:15px;height:15px}
-.btn.primary{background:var(--slate);border-color:var(--slate);color:#fff}.btn.primary:hover:not(:disabled){background:var(--slate2)}
-.btn.go{background:var(--pencil);border-color:#D9AC1E;color:#2E2400;font-weight:600}.btn.go:hover:not(:disabled){background:#F5CB4D}
-.btn.danger{color:var(--danger)}.btn.small{padding:3px 8px;font-size:12px}.btn.link{border:0;background:none;color:var(--slate);text-decoration:underline;padding:0 2px}
-input[type=text],input[type=number],input[type=date],input[type=search],input:not([type]),select,textarea{border:1px solid #CDC2BF;border-radius:5px;padding:5px 7px;background:#fff;max-width:100%}
-input[type=checkbox]{width:15px;height:15px;accent-color:var(--slate);vertical-align:-2px}textarea{resize:vertical;min-height:54px;width:100%}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}.muted{color:var(--muted)}.small{font-size:12px}
-.section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px;max-width:1280px}
-.section h2{font-size:15px;font-weight:600;margin:0 0 10px}.section h3{font-size:13px;font-weight:600;margin:14px 0 6px}
-.field{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.field>span{font-size:12px;color:var(--muted)}.field>span b{color:var(--danger);font-weight:600}
-.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px}
-table{border-collapse:collapse}.tbl{width:100%;background:var(--surface)}.tbl th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);background:#F9F6F5;position:sticky;top:0;z-index:1}
-.tbl td{padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:top}.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#F8F3F2}
-.tbl td.aa{font-weight:700;font-size:15px;width:58px;text-align:center}.tbl td.when{white-space:nowrap;color:var(--muted);font-size:12px}.tbl .sum{display:block}.tbl .who{display:block;font-size:12px;color:var(--muted)}
+.top{display:flex;align-items:flex-end;gap:14px 18px;padding:20px 32px 0;flex-wrap:wrap;flex:none}
+.top .tt{margin-right:auto;min-width:0}
+.top h1{font-size:28px;line-height:1.15;margin:0;color:var(--ink)}
+.top .sub{color:var(--muted);margin-top:4px;font-size:13.5px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:2px}
+.findbtn{display:flex;align-items:center;gap:10px;min-width:260px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;color:var(--muted);cursor:pointer;text-align:left}
+.findbtn .ic{width:17px;height:17px}.findbtn span{flex:1}.findbtn kbd,.kb{white-space:nowrap;font:600 11px var(--font);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--muted);background:var(--paper)}
+.findbtn:hover{border-color:var(--slate);color:var(--ink)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.iconbtn:hover{border-color:var(--slate)}.iconbtn .ic{width:19px;height:19px}
+.tabs{flex-basis:100%;display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:6px;overflow-x:auto}
+.tabs:empty{display:none}
+.tabs button{border:0;background:none;padding:9px 14px 10px;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:2.5px solid transparent;margin-bottom:-1px;display:flex;gap:7px;align-items:center}
+.tabs button:hover{color:var(--ink)}.tabs button.on{color:var(--ink);border-bottom-color:var(--pencil)}
+.tabs .tc{font-size:11px;background:var(--chalk);color:var(--slate);border-radius:9px;padding:0 7px;font-weight:700}
+.robanner{flex:none;margin:12px 32px 0;padding:9px 14px;background:var(--pencil-soft);border:1px solid #EAD28A;border-radius:10px;font-size:13.5px}
+.testbar{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 32px 0;padding:8px 14px;border-radius:10px;color:#fff;font-weight:600;background:repeating-linear-gradient(135deg,#B4442C 0 14px,#A03A24 14px 28px)}.testbar b{letter-spacing:.12em;background:#fff;color:#B4442C;border-radius:4px;padding:0 8px}.testbar .btn{color:var(--ink);font-weight:500}.testbar .grow{flex:1}
+.content{flex:1;overflow:auto;padding:20px 32px 40px;min-height:0}
+/* στοιχεία */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:7px 14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px;color:var(--ink)}
+.btn:hover:not(:disabled){border-color:var(--slate)}.btn:disabled{opacity:.45;cursor:default}.btn .ic{width:16px;height:16px}
+.btn.primary{background:var(--slate);border-color:var(--slate);color:#fff}.btn.primary:hover:not(:disabled){background:var(--slate2);border-color:var(--slate2)}
+.btn.go{background:var(--pencil);border-color:var(--pencil);color:#2B2100}.btn.go:hover:not(:disabled){background:#E1AF26}
+.btn.danger{color:var(--danger)}.btn.small{padding:4px 10px;font-size:12.5px;border-radius:8px}.btn.big{padding:11px 18px;font-size:15px;border-radius:11px}
+.btn.link{border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:2px;padding:0 2px;font-weight:600}
+input[type=text],input[type=number],input[type=date],input[type=search],input:not([type]),select,textarea{border:1px solid #C8D2D0;border-radius:8px;padding:7px 10px;background:#fff;max-width:100%;min-height:36px}
+input:focus,select:focus,textarea:focus{border-color:var(--slate);outline:2px solid color-mix(in srgb,var(--slate) 25%,transparent);outline-offset:0}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--slate);vertical-align:-3px}textarea{resize:vertical;min-height:60px;width:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}.muted{color:var(--muted)}.small{font-size:12.5px}
+.section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;max-width:1280px;box-shadow:var(--shadow)}
+.section h2{font-size:19px;margin:0 0 10px}.section h3{font-size:14px;font-weight:700;margin:16px 0 6px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}.field>span{font-size:12.5px;color:var(--muted);font-weight:600}.field>span b{color:var(--danger);font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px}
+table{border-collapse:collapse}.tbl{width:100%;background:var(--surface)}.tbl th{font-size:12.5px;font-weight:700;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:#F3F6F5;position:sticky;top:0;z-index:1}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top}.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#F2F7F6}
+.tbl td.aa{font:600 17px var(--serif);width:58px;text-align:center}.tbl td.when{white-space:nowrap;color:var(--muted);font-size:12.5px}.tbl .sum{display:block}.tbl .who{display:block;font-size:12.5px;color:var(--muted)}
 .tbl tr.cancel td{opacity:.55}.tbl tr.cancel td.aa{text-decoration:line-through}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}.seg button{border:0;background:none;padding:5px 11px;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}.seg button.on{background:var(--slate);color:#fff}
-.empty{padding:28px;text-align:center;color:var(--muted)}.note{background:var(--pencil-soft);border:1px solid #EAD48A;border-radius:6px;padding:8px 12px;margin:8px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;border-right:1px solid var(--line);font-weight:600;font-size:13px}.seg button:last-child{border-right:0}.seg button.on{background:var(--slate);color:#fff}
+.empty{padding:30px;text-align:center;color:var(--muted)}.note{background:var(--pencil-soft);border:1px solid #EAD28A;border-radius:10px;padding:10px 14px;margin:8px 0}
 .err{color:var(--danger)}.okc{color:var(--ok)}
-.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin:1px 2px 1px 0}
-.tag.todo{background:var(--pencil-soft);border-color:#EAD48A;color:#6B5000}.tag.done{background:var(--ok-soft);border-color:#BFDCC8;color:var(--ok)}.tag.fix{background:var(--danger-soft);border-color:#E7B9B1;color:var(--danger)}.tag.off{background:#EEE;color:#777}
-.lawdoc{padding:14px 18px}.lawdoc.focus{outline:2px solid var(--focus);outline-offset:2px}
-.lawrel{font-size:13px;margin-top:4px}.lawrel.warn{color:var(--danger)}.lawrel .btn.link{font-size:13px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin:1px 2px 1px 0}
+.tag.todo{background:var(--pencil-soft);border-color:#EAD28A;color:#6B5000}.tag.done{background:var(--ok-soft);border-color:#BEDCCB;color:var(--ok)}.tag.fix{background:var(--danger-soft);border-color:#E9BBAE;color:var(--danger)}.tag.off{background:#EEF1F0;color:#6C7676}
+.lawdoc{padding:16px 20px}.lawdoc.focus{outline:2px solid var(--focus);outline-offset:2px}
+.lawrel{font-size:13.5px;margin-top:4px}.lawrel.warn{color:var(--danger)}.lawrel .btn.link{font-size:13.5px}
 .lawhits{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.lawhit{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:4px 12px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit;min-width:0}
-.lawhit:hover{border-color:var(--focus)}.lawwhere{font-size:12.5px;color:var(--muted);white-space:nowrap}.lawsnip{font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.lawhit{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:4px 12px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.lawhit:hover{border-color:var(--slate)}.lawwhere{font-size:12.5px;color:var(--muted);white-space:nowrap}.lawsnip{font-size:14px;line-height:1.55;overflow-wrap:anywhere;min-width:0}
 .lawsnip mark{background:#FCE7A6;color:#3a2a00;border-radius:2px;padding:0 1px}
 @media (max-width:820px){.lawhit{grid-template-columns:1fr}}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;max-width:1100px}
-.pcard{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.pcard .pbody{padding:12px 16px 14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:16px;max-width:1100px}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.pcard .pbody{padding:14px 18px 16px}.pcard h3{font-family:var(--serif);font-weight:500;font-size:18px}
 .logobox{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:12px;min-height:64px}
-.logobox img{max-width:100%;max-height:56px;display:block}.logobox.big{min-height:86px}.logobox.big img{max-height:70px}
+.logobox img{max-width:100%;max-height:56px;display:block}.logobox.big{min-height:90px}.logobox.big img{max-height:70px}
 .drop:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .logobox.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.035) 8px 16px);color:var(--muted);font-size:13px}
 .np-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:4px 20px}@media (max-width:860px){.np-grid{grid-template-columns:1fr}}
-.chips{display:flex;gap:6px}.chip{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap}.chip.bad{border-color:#E7B9B1;background:var(--danger-soft);color:var(--danger)}.chip.warn{border-color:#EAD48A;background:var(--pencil-soft);color:#6B5000}
-dialog{border:0;border-radius:10px;box-shadow:0 18px 60px #0004;padding:0;max-width:min(1100px,96vw);width:max-content;min-width:440px;max-height:94vh}
-dialog::backdrop{background:#2A222066}.dlg{display:flex;flex-direction:column;max-height:94vh}.dlg header{padding:14px 18px 8px;font-size:16px;font-weight:600;display:flex;gap:10px;align-items:center}
-.dlg .body{padding:4px 18px 10px;overflow:auto}.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:10px 18px 14px;border-top:1px solid var(--line2);flex-wrap:wrap}
-.halves{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:min(1000px,90vw)}.half{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.half h3{margin:0 0 8px;font-size:13.5px;display:flex;gap:8px;align-items:center}
-.half.offh{background:#FAF8F7}.dates{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.bigaa{font-size:22px;font-weight:700;color:var(--slate)}.aabox{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--slate);border-radius:8px;padding:2px 10px}
-.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.files button{border:1px solid var(--line);background:#F9F6F5;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:12px}
-.drop{border:2px dashed var(--line);border-radius:8px;padding:8px;text-align:center;color:var(--muted);font-size:12px;margin-top:8px}.drop.over{border-color:var(--slate);background:var(--chalk)}
-.home{max-width:1100px}.home h2{margin:20px 0 8px;font-size:16px}.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.htile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;text-align:left;transition:border-color .12s,box-shadow .12s,transform .12s}
-.htile:hover:not(:disabled){border-color:var(--slate);box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.htile:disabled{cursor:default;opacity:.6}
-.htile i{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--chalk);color:var(--slate)}.htile i .ic{width:25px;height:25px}.htile b{font-size:15px}.htile span{font-size:12.5px;color:var(--muted);line-height:1.35}.htile em{font-style:normal;font-size:12px;color:var(--slate);font-weight:600}
-.htile.main{border-color:var(--slate);background:var(--chalk)}.htile.main i{background:var(--slate);color:var(--pencil)}
-.homehead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.homehead .big{font-size:22px;font-weight:700}
-.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;z-index:50}.toast{background:var(--ink);color:#fff;border-radius:6px;padding:9px 14px;box-shadow:0 6px 20px #0003;max-width:460px}.toast.bad{background:var(--danger)}.toast.big{font-size:15px}
-.popmenu{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:0 8px 8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;min-width:280px}
-.popmenu button{display:flex;width:100%;justify-content:space-between;gap:16px;background:none;border:0;padding:7px 10px;border-radius:6px;font-size:13.5px;cursor:pointer;text-align:left}.popmenu button:hover:not(:disabled){background:var(--paper)}.popmenu button:disabled{color:var(--muted);cursor:default}.popmenu hr{border:0;border-top:1px solid var(--line2);margin:5px 4px}.popmenu kbd{font:inherit;font-size:11.5px;color:var(--muted)}
-.preview{width:100%;height:calc(100vh - 330px);min-height:380px;border:1px solid var(--line);border-radius:6px;background:#E9E6E5}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}.chip.bad{border-color:#E9BBAE;background:var(--danger-soft);color:var(--danger)}.chip.warn{border-color:#EAD28A;background:var(--pencil-soft);color:#6B5000}
+dialog{border:0;border-radius:16px;box-shadow:0 24px 70px rgba(10,30,32,.35);padding:0;max-width:min(1100px,96vw);width:max-content;min-width:440px;max-height:94vh;color:var(--ink);background:var(--surface)}
+dialog::backdrop{background:rgba(16,38,40,.45);backdrop-filter:blur(2px)}.dlg{display:flex;flex-direction:column;max-height:94vh}.dlg header{padding:18px 22px 8px;font:500 20px var(--serif);display:flex;gap:10px;align-items:center}
+.dlg .body{padding:4px 22px 12px;overflow:auto}.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 22px 16px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:min(1000px,90vw)}.half{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.half h3{margin:0 0 8px;font-size:14px;display:flex;gap:8px;align-items:center}
+.half.offh{background:#F7F9F8}.dates{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.bigaa{font:600 24px var(--serif);color:var(--slate)}.aabox{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--slate);border-radius:10px;padding:2px 10px;font-family:var(--font);font-size:14px}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.files button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:4px 9px;cursor:pointer;font-size:12.5px}
+.drop{border:2px dashed #C5D2D0;border-radius:12px;padding:10px;text-align:center;color:var(--muted);font-size:13px;margin-top:8px}.drop.over{border-color:var(--slate);background:var(--chalk)}
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:6px;z-index:50}.toast{background:var(--deep);color:#fff;border-radius:10px;padding:11px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:460px}.toast.bad{background:var(--danger)}.toast.big{font-size:15px}
+.popmenu{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:6px;min-width:290px;max-height:80vh;overflow:auto}
+.popmenu button{display:flex;width:100%;justify-content:space-between;gap:16px;background:none;border:0;padding:8px 10px;border-radius:8px;font-size:13.5px;cursor:pointer;text-align:left}.popmenu button:hover:not(:disabled){background:var(--paper)}.popmenu button:disabled{color:var(--muted);cursor:default}.popmenu hr{border:0;border-top:1px solid var(--line2);margin:5px 4px}.popmenu kbd{font:inherit;font-size:11.5px;color:var(--muted)}
+.popmenu .ph{font-size:11.5px;font-weight:700;color:var(--muted);padding:8px 10px 2px}
+.preview{width:100%;height:calc(100vh - 330px);min-height:380px;border:1px solid var(--line);border-radius:10px;background:#E9ECEB}
 .copylist td{vertical-align:middle}.copylist label{display:inline-flex;gap:5px;align-items:center;margin-right:10px;white-space:nowrap}
 .ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.16em;flex:none}
-.kbd{font-size:11px;color:var(--muted)}
+.kbd{font-size:11.5px;color:var(--muted)}
+/* γρήγορη αναζήτηση (Ctrl+K) */
+#cmdk{width:min(640px,94vw);min-width:0;margin-top:11vh}
+#cmdk .q{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line2)}#cmdk .q .ic{width:20px;height:20px;color:var(--muted)}
+#cmdk input{border:0;outline:0;flex:1;font-size:17px;padding:4px 0;background:none;min-height:0}
+#cmdk ul{list-style:none;margin:0;padding:6px;max-height:min(60vh,460px);overflow:auto}
+#cmdk li.h{font-size:11.5px;font-weight:700;color:var(--muted);padding:10px 12px 4px}
+#cmdk li button{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;padding:9px 12px;border-radius:9px;cursor:pointer;text-align:left}
+#cmdk li button .ic{width:18px;height:18px;color:var(--slate)}#cmdk li button small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+#cmdk li button.sel{background:var(--chalk)}
+#cmdk .foot{padding:8px 16px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+/* αρχική */
+.home{max-width:1240px}
+.wk{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 20px 10px;box-shadow:var(--shadow)}
+.wkh{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}.wkh h2{font-size:20px;margin:0;margin-right:auto}
+.wkg{display:grid;grid-template-columns:minmax(150px,210px) repeat(5,minmax(0,1fr));align-items:stretch}
+.wkg .d{font-size:12.5px;color:var(--muted);padding:2px 0 10px;text-align:center;position:relative}.wkg .d b{display:block;font:500 20px var(--serif);color:var(--ink)}
+.wkg .d.today b{color:var(--slate)}.wkg .d.today:after{content:"";position:absolute;left:50%;bottom:3px;width:6px;height:6px;border-radius:50%;background:var(--pencil);transform:translateX(-50%)}
+.wkg .d.off b{color:var(--faint)}.wkg .d.off{opacity:.8}
+.wkg .nm{padding:10px 8px 10px 0;border-top:1px solid var(--line2);font-weight:700;font-size:13.5px;min-width:0}.wkg .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.wkg .lane{grid-column:2/-1;border-top:1px solid var(--line2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:6px 0;gap:0}
+.bar{margin:0 4px;min-height:32px;border-radius:9px;background:var(--chalk);border:0;border-left:4px solid var(--slate);font-size:12.5px;padding:6px 10px;text-align:left;cursor:pointer;color:var(--ink);overflow:hidden;line-height:1.25;font-weight:600}
+.bar.g{border-left-color:var(--pencil);background:color-mix(in srgb,var(--pencil) 16%,var(--surface))}.bar:hover{filter:brightness(.97)}
+.bar.cont{border-left-style:dashed}
+.wkempty{padding:16px 0 12px;color:var(--muted);border-top:1px solid var(--line2)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);min-width:0}
+.panel h3{font:500 18px var(--serif);margin:0 0 10px}
+.acts{display:flex;flex-direction:column;gap:8px}
+.act{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;cursor:pointer;text-align:left;width:100%}
+.act:hover{border-color:var(--slate)}.act i{width:38px;height:38px;border-radius:10px;background:var(--chalk);color:var(--slate);display:grid;place-items:center;flex:none}.act i .ic{width:20px;height:20px}
+.act b{display:block;font-size:14px}.act span{display:block;font-size:12.5px;color:var(--muted)}.act .kb{margin-left:auto}
+.act.pri{background:var(--slate);border-color:var(--slate);color:#fff}.act.pri i{background:rgba(255,255,255,.14);color:var(--pencil)}.act.pri span{color:#D6E7E7}.act.pri .kb{background:transparent;color:#D6E7E7;border-color:rgba(255,255,255,.35)}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line2);font-size:13.5px}.task:first-of-type{border-top:0}
+.task i{width:8px;height:8px;border-radius:50%;background:var(--pencil);margin-top:7px;flex:none}.task.ok i{background:var(--ok)}.task .btn.link{font-size:13.5px;padding:0}
+.plogos{display:flex;flex-direction:column;gap:10px}.plogo{border:1px solid var(--line);border-radius:10px;overflow:hidden}.plogo .logobox{min-height:48px;padding:8px}.plogo .logobox img{max-height:40px}.plogo div.pl{padding:7px 12px;font-size:13px;display:flex;gap:8px;justify-content:space-between}
+.credit{margin-top:22px;color:var(--faint);font-size:12px}
+.soonl{margin-top:16px;color:var(--muted);font-size:13px}
+/* νέα απόφαση */
+.lvgrid{display:grid;grid-template-columns:minmax(400px,1fr) minmax(440px,1.08fr);gap:22px;align-items:start;max-width:1500px}
+@media (max-width:1180px){.lvgrid{grid-template-columns:1fr}.pvwrap{position:static!important}}
+.lvform .section{max-width:none}
+.tchips{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}
+.tchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:13.5px;font-weight:600}
+.tchips button:hover{border-color:var(--slate)}.tchips button.on{background:var(--slate);border-color:var(--slate);color:#fff}
+.tchips button.nt{border-style:dashed;color:var(--muted);opacity:.6;cursor:default}
+.cal{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--paper)}
+.cal .ch{display:flex;align-items:center;gap:6px;margin-bottom:6px}.cal .ch b{font:500 16px var(--serif);margin-right:auto}
+.cal .cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cal .cg .h{font-size:11.5px;color:var(--muted);font-weight:700;padding:2px 0}
+.cal .cg button{border:0;background:none;border-radius:8px;padding:6px 0;cursor:pointer;font-size:13px;color:var(--ink)}
+.cal .cg button:hover{background:var(--chalk)}.cal .cg button.we{color:var(--faint)}.cal .cg button.hol{color:var(--danger);text-decoration:line-through}
+.cal .cg button.in{background:var(--chalk);border-radius:0}.cal .cg button.s,.cal .cg button.e{background:var(--slate);color:#fff;font-weight:700}
+.cal .cg button.s{border-radius:8px 0 0 8px}.cal .cg button.e{border-radius:0 8px 8px 0}.cal .cg button.s.e{border-radius:8px}
+.cal .cg button.today{box-shadow:inset 0 -2px 0 var(--pencil)}
+.daysum{display:flex;align-items:baseline;gap:8px;margin:-2px 0 12px;flex-wrap:wrap}.daysum b.n{font:500 30px/1 var(--serif);color:var(--slate)}
+.pvwrap{position:sticky;top:0}
+.pvhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}.pvhead h2{font-size:19px;margin:0;margin-right:auto}
+.pvbg{background:#E3E8E7;border-radius:16px;padding:18px;max-height:calc(100vh - 210px);overflow:auto}
+.sheet{position:relative;background:#fff;color:#111;max-width:640px;margin:0 auto;padding:44px 48px 52px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 12px 30px -12px rgba(0,0,0,.3);font:12.5px/1.45 Calibri,"Segoe UI",Arial,sans-serif;min-height:560px}
+.sheet p{margin:0 0 3px;overflow-wrap:break-word}.sheet p.pv-e{height:.75em;margin:0}.sheet .pv-tab{display:inline-block;width:2.2em}
+.sheet table.pv-t{width:100%;border-collapse:collapse;margin:0 0 6px}.sheet table.pv-t td{vertical-align:top;padding:0 6px 0 0}
+.sheet mark{background:#DCEAFB;color:#0B3B78;border-radius:2px;padding:0 1px;box-shadow:0 1px 0 #7FA9DE}
+.sheet .pv-logo{margin-top:26px;border-top:1px solid #ddd;padding-top:10px;text-align:center}.sheet .pv-logo img{max-width:100%;max-height:60px}
+.sheet.wait{opacity:.6;transition:opacity .2s}
+.sheet .blank{color:#7A8889;text-align:center;padding:120px 20px;font:15px var(--font)}
+.stamp{position:absolute;right:26px;top:28px;transform:rotate(-8deg);border:3px double var(--slate);color:var(--slate);border-radius:8px;padding:6px 12px;font:600 13px/1.2 var(--serif);letter-spacing:.06em;text-align:center;background:rgba(255,255,255,.85);pointer-events:none;animation:stamp .35s ease-out}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.4);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.stamp{animation:none}}
+.miss{font-size:13px;color:var(--muted)}.miss b{color:var(--ink)}
+.pagedrop{position:fixed;inset:0;pointer-events:none;background:rgba(22,61,64,.55);display:none;place-items:center;z-index:70;color:#fff;font:500 24px var(--serif)}.pagedrop.on{display:grid}
+.pagedrop div{border:3px dashed rgba(255,255,255,.8);border-radius:20px;padding:40px 60px;text-align:center}
 /* σκοτεινή εμφάνιση (κοινή με Ωρολόγιο και Εφημερίες) */
-html.dark{color-scheme:dark;--ink:#EDE4E1;--muted:#B09F9B;--faint:#8F807C;--paper:#171211;--surface:#211A19;--line:#3A2F2D;--line2:#2D2422;--slate:#6E3329;--slate2:#843F33;--chalk:#F3E9E6;--pencil-soft:#352C0E;--danger:#FF8A80;--danger-soft:#3A1714;--ok:#6FD08F;--ok-soft:#173023;--focus:#7DB3FF}
-html.dark .side{background:#140E0D}html.dark .tbl th,html.dark .half.offh,html.dark .files button{background:#291F1E}html.dark .tbl tr.click:hover td{background:#2B2221}
-html.dark input[type=text],html.dark input[type=number],html.dark input[type=date],html.dark input[type=search],html.dark input:not([type]),html.dark select,html.dark textarea{background:#140F0E;border-color:#4A3C39}
-html.dark .btn:hover:not(:disabled){background:#2B2221}html.dark dialog,html.dark .popmenu{background:var(--surface);color:var(--ink)}html.dark .toast{background:#EDE4E1;color:#171211}
-html.dark .htile i,html.dark .ribbon .rb i,html.dark .menubar>button.rtab,html.dark .bigaa,html.dark .btn.link{color:#E9AFA3}html.dark .htile i{background:#2B2221}html.dark .htile.main{background:#2B2221;border-color:#843F33}html.dark .aabox{border-color:#E9AFA3}
-html.dark .note,html.dark .robanner{border-color:#5A4A12}html.dark .tag.done{border-color:#2B5A3A}html.dark .tag.todo{color:#F2C230;border-color:#5A4A12}html.dark .tag.fix{border-color:#6B2A22}
-html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}html.large dialog{zoom:1.15}
+html.dark{color-scheme:dark;--ink:#E4ECEB;--muted:#9EB0B0;--faint:#7C8E8E;--paper:#0E1819;--surface:#152324;--line:#27393A;--line2:#1F3132;--slate:#2F7A7E;--slate2:#3A8B8F;--deep:#0A1314;--chalk:#1B3335;--pencil:#E2B43A;--pencil-soft:#2B2410;--danger:#F0907C;--danger-soft:#3A1A14;--ok:#73CDA0;--ok-soft:#14302A;--focus:#7DB3FF;--link:#7CC7CA;--shadow:none}
+html.dark input[type=text],html.dark input[type=number],html.dark input[type=date],html.dark input[type=search],html.dark input:not([type]),html.dark select,html.dark textarea{background:#0F1C1D;border-color:#33494A}
+html.dark .tbl th,html.dark .half.offh{background:#1A2B2C}html.dark .tbl tr.click:hover td{background:#1C3031}
+html.dark .tag.todo{color:#E2B43A;border-color:#5A4A12}html.dark .tag.done{border-color:#24503F}html.dark .tag.fix{border-color:#6B2E22}html.dark .tag.off{background:#1E2B2C;color:#91A1A1}
+html.dark .note,html.dark .robanner{border-color:#5A4A12}html.dark .chip.warn{color:#E2B43A;border-color:#5A4A12}html.dark .chip.bad{border-color:#6B2E22}
+html.dark .tabs .tc{color:#9FD3D5}html.dark .act i{color:#9FD3D5}html.dark #cmdk li button .ic{color:#9FD3D5}html.dark .bigaa{color:#9FD3D5}html.dark .aabox{border-color:#9FD3D5}
+html.dark .pvbg{background:#0A1314}html.dark .lawsnip mark{background:#5A4A12;color:#FFF3C4}html.dark .daysum b.n{color:#9FD3D5}
+html.dark .cal .cg button.in{background:#1F3B3D}html.dark .toast{background:#E4ECEB;color:#0E1819}html.dark .logobox{border-color:var(--line)}
+html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}html.large dialog{zoom:1.15;max-height:calc(94vh / 1.15)}html.large .dlg{max-height:calc(94vh / 1.15)}
 @media print{body{overflow:visible}}
 </style>
 <body>
-<div class="app"><aside class="side"><div class="brand"><i class="logo" aria-hidden="true"></i><small class="app-n">Γραμματεία Σχολείου</small><b id="schoolname">Σχολείο</b><span id="brandsub"></span></div>
-<div class="suitesw" id="suitesw" role="navigation" aria-label="Εφαρμογές της σουίτας"></div>
-<ul class="steps" id="steps"></ul><ul class="steps steps2" id="steps2"></ul>
-<div class="credit" title="Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας">Σχεδιασμός: Σ. Κοκολόγος · ΠΕ70</div>
-<div class="sidefoot"><span>έκδοση __VERSION__</span><button id="newver" class="newver" hidden>Νέα έκδοση</button><button id="exit" title="Κλείσιμο εφαρμογής">Έξοδος</button></div></aside>
-<div class="main"><nav class="menubar" id="menubar"></nav><div class="ribbon" id="ribbon" role="toolbar"></div><div id="robanner"></div>
-<div class="top"><h1 id="title"></h1><div class="chips" id="chips"></div></div>
-<div class="content" id="content"></div></div></div>
-<dialog id="dlg"></dialog><div class="toasts" id="toasts"></div>
+<div class="app"><nav class="rail" id="rail" aria-label="Ενότητες της εφαρμογής"></nav>
+<div class="main"><header class="top"><div class="tt"><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+<div class="tools"><div class="chips" id="chips"></div><button class="findbtn" id="find" title="Γρήγορη αναζήτηση (Ctrl+K)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Αναζήτηση</span><kbd>Ctrl K</kbd></button><button class="iconbtn" id="more" title="Μενού" aria-label="Μενού" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div>
+<nav class="tabs" id="tabs" aria-label="Σελίδες της ενότητας"></nav></header>
+<div id="robanner"></div>
+<main class="content" id="content"></main></div></div>
+<dialog id="dlg"></dialog><dialog id="cmdk" aria-label="Γρήγορη αναζήτηση"></dialog><div class="pagedrop" id="pagedrop" aria-hidden="true"><div>Αφήστε εδώ την αίτηση από το e-Forms</div></div><div class="toasts" id="toasts" role="status"></div>
 <script>
 const TOKEN='__TOKEN__';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I={badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4"/><path d="M14.5 10h4M14.5 13h3"/>',law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ left:'<path d="M15 6l-6 6 6 6"/>',right:'<path d="M9 6l6 6-6 6"/>',shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',power:'<path d="M12 3v8"/><path d="M6.4 7.5a7 7 0 1 0 11.2 0"/>',
  inbox:'<path d="M4 13l2.5-7h11L20 13"/><path d="M4 13v6h16v-6h-5l-1.5 2h-3L9 13z"/>',
  send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6M9 11h6"/>',
@@ -145,72 +216,140 @@ function applyLook(){document.documentElement.classList.toggle('dark',S.suite.th
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
 // ---------------------------------------------------------------- πλαίσιο
-const PAGES={home:['Αρχική','home'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές & λογότυπα','badge'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
+const PAGES={home:['Αρχική','home'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές και ΕΣΠΑ','badge'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
 const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις, PDF για υπογραφή στο gov.gr, τόμος 31/8.'],['Φάκελος εκδρομής','bus','0.4','Όλα τα έγγραφα μιας δράσης εκτός σχολείου.']];
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
-function go(p,arg){page=p;ui.list=null;ui.arg=arg||null;render();}
-function renderSide(){
- $('.logo').innerHTML=ic('book');$('#schoolname').textContent=S.school.name||'Σχολείο';$('#schoolname').title=S.school.name||'';
- $('#brandsub').textContent=(S.test?'ΔΟΚΙΜΗ · ':'')+'Σχολικό έτος '+S.sy+(S.suite.shared?' · '+S.suite.role_label:'');
- const sm=S.summary,b=(n,bad)=>n?`<span class="badge ${bad?'bad':''}">${n}</span>`:'<span></span>';
- let k=0;const item=(p,num,extra='')=>`<li><button data-page="${p}" class="${page===p?'on':''}"><span class="n">${num===null?ic(PAGES[p][1]):num}</span><span>${PAGES[p][0]}</span>${extra}</button></li>`;
- let h=item('home',null);
- if(S.leaves_ok)h+='<li class="grp">Άδειες εκπαιδευτικών</li>'+item('leave',++k)+item('leavebook',++k,b(S.leave_count))+item('templates',++k,TPL_OK()<S.leave_types.length?b(TPL_OK()+'/'+S.leave_types.length,true):'<span></span>')+item('programs',++k,progNoProg()?b(progNoProg(),true):b((S.programs||[]).length));
- h+='<li class="grp">Νομοθεσία</li>'+item('law',++k)+item('lawcat',++k);
- if(P_ON())h+='<li class="grp">Πρωτόκολλο (δοκιμαστικό)</li>'+item('protocol',++k,b(sm.noreply))+item('copy',++k,b(sm.pending,sm.old_pending>0));
- h+='<li class="grp">Στήσιμο</li>'+item('school',++k)+item('teachers',++k,b(S.teachers.length));
- h+='<li class="grp">Έρχονται</li>'+SOON.map(([t,i,v])=>`<li><button disabled title="Στην έκδοση ${v}"><span class="n">${ic(i)}</span><span>${t}</span><span class="soon">${v}</span></button></li>`).join('');
- $('#steps').innerHTML=h;$('#steps2').innerHTML=item('settings',null);
- $$('.steps button[data-page]').forEach(x=>x.onclick=()=>go(x.dataset.page));
- const sib=S.suite.siblings;$('#suitesw').innerHTML=(sib.orologio||sib.efimeries)?`<button class="cur" title="Είστε στη Γραμματεία Σχολείου"><i>📋</i><span>Γραμματεία</span></button>${sib.orologio?'<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου"><i>📅</i><span>Ωρολόγιο</span></button>':''}${sib.efimeries?'<button data-app="efimeries" title="Άνοιγμα των Εφημεριών Εκπαιδευτικών"><i>🛡️</i><span>Εφημερίες</span></button>':''}`:'';
- $$('#suitesw [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
- $('#newver').hidden=!S.update;$('#newver').onclick=()=>go('settings');
-}
+function go(p,arg){closeMenu();page=p;ui.list=null;ui.arg=arg||null;render();$('#content').scrollTop=0;}
+const SECT=()=>[['home','Αρχική','home',['home']],
+ ...(S.leaves_ok?[['leaves','Άδειες','leave',['leave','leavebook','templates']],['programs','ΕΣΠΑ','badge',['programs'],'Αναπληρωτές και προγράμματα ΕΣΠΑ: λογότυπα για τις αποφάσεις']]:[]),
+ ['law','Νομοθεσία','law',['law','lawcat']],
+ ...(P_ON()?[['protocol','Πρωτόκολλο','book',['protocol','copy']]]:[]),
+ ['teachers','Προσωπικό','users',['teachers'],'Εκπαιδευτικοί'],['school','Σχολείο','school',['school'],'Στοιχεία σχολείου']];
+const TABL={leave:'Νέα απόφαση',leavebook:'Βιβλίο αδειών',templates:'Υποδείγματα',law:'Αναζήτηση',lawcat:'Κατάλογος',protocol:'Βιβλίο πρωτοκόλλου',copy:'Αντιγραφή στο βιβλίο'};
+function sectOf(p){return SECT().find(s=>s[3].includes(p))||['settings','Ρυθμίσεις','gear',['settings']];}
+function renderRail(){const sm=S.summary,cur=sectOf(page)[0],sib=S.suite.siblings;
+ const bd=(n,bad,t)=>n?`<span class="bdg ${bad?'bad':''}" ${t?`title="${esc(t)}"`:''}>${n}</span>`:'';
+ const B={leaves:TPL_OK()<S.leave_types.length?bd(TPL_OK()+'/'+S.leave_types.length,true,'Υποδείγματα που έχουν φορτωθεί'):'',
+  programs:progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):'',protocol:bd(sm.pending,sm.old_pending,'Προς αντιγραφή στο βιβλίο')};
+ const it=([k,l,i,ps,t])=>`<button data-s="${k}" class="${cur===k?'on':''}" ${cur===k?'aria-current="page"':''} title="${esc(t||l)}">${ic(i)}<span>${l}</span>${B[k]||''}</button>`;
+ $('#rail').innerHTML=`<div class="mk" title="Γραμματεία Σχολείου ${esc(S.version)}" aria-hidden="true">Γ</div>${SECT().map(it).join('')}
+  ${sib.orologio||sib.efimeries?`<hr><div class="apps">${sib.orologio?`<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου">${ic('clock')}<span>Ωρολόγιο</span></button>`:''}${sib.efimeries?`<button data-app="efimeries" title="Άνοιγμα των Εφημεριών Εκπαιδευτικών">${ic('shield')}<span>Εφημερίες</span></button>`:''}</div>`:''}
+  <span class="sp"></span>${S.update?`<button class="newver" data-s="settings" title="Υπάρχει νέα έκδοση">${ic('check')}<span>Νέα έκδοση</span></button>`:''}
+  ${it(['settings','Ρυθμίσεις','gear'])}<button id="exit" title="Κλείσιμο της Γραμματείας">${ic('power')}<span>Έξοδος</span></button>`;
+ $$('#rail [data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s==='settings'?['settings','','',['settings']]:SECT().find(x=>x[0]===b.dataset.s);go(s[3][0]);});
+ $$('#rail [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
+ $('#exit').onclick=quit;}
+function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
+ $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':PAGES[page][0];
+ $('#sub').textContent=page==='home'?[S.school.name||'Γραμματεία Σχολείου','σχολικό έτος '+S.sy].join(', ')+(S.suite.shared?'. '+S.suite.role_label+', κοινός φάκελος':''):'';
+ $('#sub').hidden=page!=='home';
+ const cnt={leavebook:S.leave_count};
+ $('#tabs').innerHTML=s[3].length>1?s[3].map(p=>`<button data-p="${p}" class="${p===page?'on':''}" ${p===page?'aria-current="page"':''}>${TABL[p]}${cnt[p]?`<span class="tc">${cnt[p]}</span>`:''}</button>`).join(''):'';
+ $$('#tabs [data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
+ const sm=S.summary;$('#chips').innerHTML=P_ON()?(sm.pending?`<button class="chip ${sm.old_pending?'bad':'warn'}" data-go="copy">${sm.pending} α/α προς αντιγραφή στο βιβλίο</button>`:'')+(sm.changed?`<button class="chip bad" data-go="copy">${sm.changed} διορθώσεις στο βιβλίο</button>`:''):'';
+ $$('#chips [data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));}
+function renderSide(){renderRail();renderTop();}
+// ---------------------------------------------------------------- μενού και γρήγορη αναζήτηση
 const MENUS=()=>[['Αρχείο',[['Δοκιμαστική λειτουργία',()=>testMode(!S.test),S.test],...(S.test?[['Καθαρισμός δοκιμών',testClear]]:[]),null,['Αντίγραφο ασφαλείας τώρα',backupNow],['Άνοιγμα φακέλου αντιγράφων',()=>run(()=>api('/api/backup/folder'))],null,['Έξοδος',quit]]],
- ...(S.leaves_ok?[['Άδειες',[['Νέα απόφαση άδειας','Ctrl+N',()=>go('leave')],['Βιβλίο αδειών',()=>go('leavebook')],['Αναπληρωτές & λογότυπα',()=>go('programs')],['Εκτύπωση βιβλίου αδειών',()=>printLeaves()],['Φάκελος αποφάσεων',()=>run(()=>api('/api/leaves/folder',{year:S.sy}))],null,['Υποδείγματα αδειών',()=>go('templates')]]]]:[]),
+ ...(S.leaves_ok?[['Άδειες',[['Νέα απόφαση άδειας','Ctrl+N',()=>go('leave')],['Βιβλίο αδειών',()=>go('leavebook')],['Αναπληρωτές και ΕΣΠΑ',()=>go('programs')],['Εκτύπωση βιβλίου αδειών',()=>printLeaves()],['Φάκελος αποφάσεων',()=>run(()=>api('/api/leaves/folder',{year:S.sy}))],null,['Υποδείγματα αδειών',()=>go('templates')]]]]:[]),
  ...(P_ON()?[['Πρωτόκολλο',[['Νέο εισερχόμενο','Ctrl+I',()=>newEntry('in')],['Νέο εξερχόμενο','Ctrl+E',()=>newEntry('out')],null,['Βιβλίο πρωτοκόλλου',()=>go('protocol')],['Φύλλο αντιγραφής',()=>go('copy')],['Κατάλογος έτους (εκτύπωση)',printRegister]]]]:[]),
  ['Νομοθεσία',[['Αναζήτηση νομοθεσίας','Ctrl+L',()=>go('law')],['Κατάλογος',()=>go('lawcat')],null,['Ρυθμίσεις νομοθεσίας',()=>go('settings')]]],
  ['Προβολή',[['Φωτεινή εμφάνιση',()=>setLook('theme','light'),S.suite.theme==='light'],['Σκοτεινή εμφάνιση',()=>setLook('theme','dark'),S.suite.theme==='dark'],['Όπως τα Windows',()=>setLook('theme','auto'),S.suite.theme==='auto'],null,['Μεγαλύτερα γράμματα',()=>setLook('scale',S.suite.scale==='large'?'normal':'large'),S.suite.scale==='large']]],
- ['Βοήθεια',[['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
-function renderMenubar(){const m=$('#menubar');m.innerHTML=`<button class="rtab" data-home>Κεντρική</button>`+MENUS().map(([t],i)=>`<button data-mb="${i}">${t}</button>`).join('')+`<span class="who">${S.suite.shared?esc(S.suite.role_label)+' · κοινός φάκελος':'Ένας υπολογιστής'}</span>`;
- $$('#menubar [data-mb]').forEach(b=>b.onclick=e=>{e.stopPropagation();openMenu(b,MENUS()[+b.dataset.mb][1]);});$('#menubar [data-home]').onclick=()=>go('home');}
-function openMenu(btn,items){closeMenu();btn.classList.add('open');const r=btn.getBoundingClientRect(),m=document.createElement('div');m.className='popmenu';m.id='popmenu';m.style.left=r.left+'px';m.style.top=r.bottom+'px';
- m.innerHTML=items.map((x,i)=>x?`<button data-i="${i}">${x.length===3&&typeof x[2]==='boolean'?(x[2]?'✓ ':'&nbsp;&nbsp; ')+esc(x[0]):esc(x[0])}${typeof x[1]==='string'?`<kbd>${x[1]}</kbd>`:''}</button>`:'<hr>').join('');
- m.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];closeMenu();(typeof x[1]==='function'?x[1]:x[2])();};document.body.append(m);}
-function closeMenu(){$('#popmenu')?.remove();$$('#menubar>button').forEach(b=>b.classList.remove('open'));}
-document.addEventListener('click',closeMenu);
-function renderRibbon(){const rb=(i,t,f,dis)=>`<button class="rb" ${dis?'disabled':''} data-f="${f}"><i>${ic(i)}</i>${t}</button>`;
- let h='';
- if(S.leaves_ok)h+=rb('leave','Νέα απόφαση άδειας','leave')+rb('list','Βιβλίο αδειών','leavebook')+rb('minutes','Υποδείγ­ματα','templates')+'<span class="rsep"></span>';
- if(P_ON())h+=rb('inbox','Νέο εισερχόμενο','in')+rb('send','Νέο εξερχόμενο','out')+rb('book','Βιβλίο πρωτο­κόλλου','protocol')+rb('print','Φύλλο αντιγραφής','sheet',!S.summary.pending)+'<span class="rsep"></span>';
- h+=rb('search','Νομοθεσία','law')+'<span class="rsep"></span>';
- h+=rb('users','Εκπαιδευ­τικοί','teachers')+rb('school','Στοιχεία σχολείου','school');
- $('#ribbon').innerHTML=h;
- const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),out:()=>newEntry('out'),protocol:()=>go('protocol'),copy:()=>go('copy'),sheet:()=>openSheet(),teachers:()=>go('teachers'),school:()=>go('school'),law:()=>go('law')};
- $$('#ribbon .rb').forEach(b=>b.onclick=F[b.dataset.f]);}
-function render(){if((['leave','leavebook','templates'].includes(page)&&!S.leaves_ok)||(['protocol','copy'].includes(page)&&!P_ON()))page='home';
- renderSide();renderMenubar();renderRibbon();$('#title').textContent=page==='leave'&&ui.arg?'Διόρθωση απόφασης άδειας':PAGES[page][0];
- const sm=S.summary;$('#chips').innerHTML=P_ON()?(sm.pending?`<span class="chip ${sm.old_pending?'bad':'warn'}" data-go="copy">${sm.pending} α/α προς αντιγραφή στο βιβλίο</span>`:'')+(sm.changed?`<span class="chip bad" data-go="copy">${sm.changed} διορθώσεις στο βιβλίο</span>`:''):'';
- $$('#chips [data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));
+ ['Βοήθεια',[['Γρήγορη αναζήτηση','Ctrl+K',openFind],['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
+function openMenu(btn,items){closeMenu();btn.classList.add('open');const r=btn.getBoundingClientRect(),m=document.createElement('div');m.className='popmenu';m.id='popmenu';m.setAttribute('role','menu');
+ m.innerHTML=items.map((x,i)=>typeof x==='string'?`<div class="ph">${esc(x)}</div>`:x?`<button role="menuitem" data-i="${i}">${x.length===3&&typeof x[2]==='boolean'?(x[2]?'✓ ':'&nbsp;&nbsp; ')+esc(x[0]):esc(x[0])}${typeof x[1]==='string'?`<kbd>${x[1]}</kbd>`:''}</button>`:'<hr>').join('');
+ m.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];closeMenu();(typeof x[1]==='function'?x[1]:x[2])();};document.body.append(m);
+ const z=document.documentElement.classList.contains('large')?1.15:1,w=m.offsetWidth;m.style.top=(r.bottom/z+6)+'px';m.style.left=Math.max(8,Math.min(r.right/z-w,innerWidth/z-w-8))+'px';m.querySelector('button')?.focus();}
+function closeMenu(){$('#popmenu')?.remove();$$('.open').forEach(b=>b.classList.remove('open'));}
+document.addEventListener('click',closeMenu);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+function allMenu(){const out=[];MENUS().forEach(([t,items],i)=>{if(i)out.push(null);out.push(t);items.forEach(x=>out.push(x));});return out;}
+const fold=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/ς/g,'σ');
+function findItems(q){const f=fold(q).trim(),out=[];const hit=t=>!f||f.split(/\s+/).every(w=>fold(t).includes(w));
+ const pages=Object.keys(PAGES).filter(p=>p==='settings'||SECT().some(s=>s[3].includes(p)));
+ pages.forEach(p=>{if(hit(PAGES[p][0]+' '+(TABL[p]||'')))out.push(['Σελίδες',PAGES[p][1],PAGES[p][0],'',()=>go(p)]);});
+ MENUS().forEach(([g,items])=>items.forEach(x=>{if(x&&typeof x[0]==='string'&&!PAGES_T.has(x[0])&&hit(g+' '+x[0]))out.push(['Ενέργειες','check',x[0],typeof x[1]==='string'?x[1]:g,typeof x[1]==='function'?x[1]:x[2]]);}));
+ if(f){S.teachers.filter(t=>hit(t.name+' '+(t.klados||''))).slice(0,6).forEach(t=>{
+  if(S.leaves_ok)out.push(['Εκπαιδευτικοί','leave','Νέα άδεια για '+t.name,t.klados||'',()=>{ui.form={dec_date:S.today,req_date:S.today,teacher_id:t.id};ui.imp=null;ui.daysEdited=false;go('leave');}]);
+  if(S.leaves_ok)out.push(['Εκπαιδευτικοί','list','Άδειες του/της '+t.name,'βιβλίο',()=>{ui.lvT=t.id;go('leavebook');}]);
+  out.push(['Εκπαιδευτικοί','users','Στοιχεία: '+t.name,'',()=>{go('teachers');if(isDir())editTeacher(t);}]);});
+  out.push(['Νομοθεσία','search','Αναζήτηση «'+q.trim()+'» στη νομοθεσία','Ctrl+L',()=>{ui.lawQ={...(ui.lawQ||{mode:'all',category:'',order:'date'}),q:q.trim()};ui.lawR=null;go('law');setTimeout(()=>$('#lw-go')?.click(),60);}]);}
+ return out.slice(0,40);}
+const PAGES_T=new Set(['Βιβλίο αδειών','Υποδείγματα αδειών','Βιβλίο πρωτοκόλλου','Κατάλογος','Αναζήτηση νομοθεσίας']);
+function openFind(){const d=$('#cmdk');if(d.open)return;closeMenu();
+ d.innerHTML=`<div class="q">${ic('search')}<input id="fq" placeholder="Τι θέλετε να κάνετε; Όνομα, είδος άδειας ή λέξη νόμου" aria-label="Γρήγορη αναζήτηση" autocomplete="off"><span class="kb">Esc</span></div><ul id="fl" role="listbox"></ul>
+  <div class="foot"><span><span class="kb">↑</span> <span class="kb">↓</span> επιλογή</span><span><span class="kb">Enter</span> άνοιγμα</span><span>Χωρίς τόνους και κεφαλαία</span></div>`;
+ let items=[],sel=0;const draw=()=>{items=findItems($('#fq').value);sel=Math.min(sel,Math.max(0,items.length-1));let g='';
+  $('#fl').innerHTML=items.length?items.map((x,i)=>(x[0]!==g?`<li class="h">${esc(g=x[0])}</li>`:'')+`<li><button role="option" data-i="${i}" class="${i===sel?'sel':''}" aria-selected="${i===sel}">${ic(x[1])}<span>${esc(x[2])}</span><small>${esc(x[3])}</small></button></li>`).join(''):'<li class="h">Δεν βρέθηκε κάτι. Πατήστε Enter για αναζήτηση στη νομοθεσία.</li>';
+  $$('#fl [data-i]').forEach(b=>{b.onclick=()=>pick(+b.dataset.i);b.onmousemove=()=>{if(sel!==+b.dataset.i){sel=+b.dataset.i;mark();}};});};
+ const mark=()=>$$('#fl [data-i]').forEach(b=>{const on=+b.dataset.i===sel;b.classList.toggle('sel',on);b.setAttribute('aria-selected',on);if(on)b.scrollIntoView({block:'nearest'});});
+ const pick=i=>{const x=items[i];d.close();if(x)x[4]();};
+ $('#fq').oninput=()=>{sel=0;draw();};
+ $('#fq').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();sel=Math.min(sel+1,items.length-1);mark();}else if(e.key==='ArrowUp'){e.preventDefault();sel=Math.max(sel-1,0);mark();}else if(e.key==='Enter'){e.preventDefault();pick(sel);}};
+ d.onclick=e=>{if(e.target===d)d.close();};draw();d.showModal();$('#fq').focus();}
+function render(){if((['leave','leavebook','templates','programs'].includes(page)&&!S.leaves_ok)||(['protocol','copy'].includes(page)&&!P_ON()))page='home';
+ renderRail();renderTop();
  $('#robanner').innerHTML=(S.test?`<div class="testbar"><b>ΔΟΚΙΜΗ</b><span>Δοκιμαστική λειτουργία: ό,τι καταχωρίζετε δεν μπαίνει στα πραγματικά δεδομένα.</span><span class="grow"></span><button class="btn small" data-t="clear">Καθαρισμός δοκιμών</button><button class="btn small" data-t="off">Τέλος δοκιμών</button></div>`:'')+(S.suite.shared&&S.suite.role!=='director'&&!S.test?'<div class="robanner">Υπολογιστής Υποδιευθυντή: οι άδειες, τα στοιχεία σχολείου και οι εκπαιδευτικοί είναι στον υπολογιστή της Διεύθυνσης.</div>':'');
  $$('#robanner [data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='clear'?testClear():testMode(false));
+ $('#content').scrollTop=0;
  ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,law:pLaw,lawcat:pLawCat,programs:pPrograms,settings:pSettings})[page]();}
 
 // ---------------------------------------------------------------- Αρχική
-function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK();
- const t=(i,b,sp,em,f,main,dis)=>`<button class="htile ${main?'main':''}" ${dis?'disabled':''} data-f="${f||''}"><i>${ic(i)}</i><b>${b}</b><span>${sp}</span>${em?`<em>${em}</em>`:''}</button>`;
- $('#content').innerHTML=`<div class="home"><div class="homehead"><span class="big">${esc(s.name||'Γραμματεία Σχολείου')}</span><span class="muted">Σχολικό έτος ${esc(S.sy)}</span></div>
- ${!s.name?`<div class="note">Πρώτη φορά εδώ; Συμπληρώστε τα <button class="btn link" data-f="school">στοιχεία του σχολείου</button>${S.snapshot?' και φέρτε τους <button class="btn link" data-f="teachers">εκπαιδευτικούς από το Ωρολόγιο</button>':''}.</div>`:''}
- ${S.leaves_ok&&!ok?`<div class="note">Για τις αποφάσεις αδειών φορτώστε μία φορά τα <button class="btn link" data-f="templates">υποδείγματα Word</button> της Δ/νσης Π.Ε.</div>`:''}
- ${P_ON()&&sm.old_pending?`<div class="note"><b>${sm.old_pending}</b> εγγραφές περιμένουν πάνω από ${s.copy_alert_days} ημέρες να γραφτούν στο χειρόγραφο βιβλίο. <button class="btn link" data-f="copy">Φύλλο αντιγραφής</button></div>`:''}
- ${S.leaves_ok?`<h2>Άδειες εκπαιδευτικών</h2><div class="tiles">${t('leave','Νέα απόφαση άδειας','Εκπαιδευτικός, είδος, ημερομηνίες → απόφαση Word από το υπόδειγμα.','','leave',true,!ok)}${t('list','Βιβλίο αδειών','Όλες οι άδειες της χρονιάς και σύνολα ανά εκπαιδευτικό.',S.leave_count+' φέτος','leavebook')}${t('minutes','Υποδείγματα','Τα Word της Δ/νσης Π.Ε. για κάθε είδος άδειας.',ok+' από 12 φορτωμένα','templates')}${t('badge','Αναπληρωτές & λογότυπα','Πρόγραμμα κάθε αναπληρωτή και λογότυπο ΕΣΠΑ στο υποσέλιδο.',progNoProg()?progNoProg()+' χωρίς πρόγραμμα':(S.programs||[]).length+' προγράμματα','programs')}</div>`:''}
- ${P_ON()?`<h2>Πρωτόκολλο (δοκιμαστικό)</h2><div class="tiles">${t('inbox','Νέο εισερχόμενο','Παίρνει τον επόμενο α/α.','α/α '+sm.next,'in')}${t('book','Βιβλίο πρωτοκόλλου','Αναζήτηση, απαντήσεις, συνημμένα.',sm.total+' εγγραφές','protocol')}${t('copy','Αντιγραφή στο βιβλίο','Φύλλο με τις στήλες του βιβλίου.',sm.pending?sm.pending+' α/α προς αντιγραφή':'Όλα αντιγραμμένα','copy')}</div>`:''}
- <h2>Νομοθεσία</h2><div class="tiles">${t('search','Αναζήτηση νομοθεσίας','Λέξεις και φράσεις σε όλα τα ΦΕΚ και τις εγκυκλίους· νεότερη ρύθμιση πρώτη.','','law')}${t('law','Κατάλογος','Όλα τα έγγραφα ανά ενότητα, με τις τροποποιήσεις.','','lawcat')}</div>
- <h2>Στήσιμο</h2><div class="tiles">${t('school','Στοιχεία σχολείου','Επωνυμία, Διευθυντής, τοπικές αργίες.','','school')}${t('users','Εκπαιδευτικοί','Κλάδος, Α.Μ., πτώσεις ονόματος για τις αποφάσεις.',S.teachers.length+' εκπαιδευτικοί','teachers')}</div>
- <h2>Έρχονται</h2><div class="tiles">${SOON.map(([b,i,v,d])=>t(i,b,d,'Έκδοση '+v,'',false,true)).join('')}</div></div>`;
- const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),protocol:()=>go('protocol'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),lawcat:()=>go('lawcat'),programs:()=>go('programs')};
- $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});}
+const MON=['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου'];
+const MONN=['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+const DAYS=['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ'];
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dt=s=>{const[y,m,d]=s.split('-');return new Date(+y,+m-1,+d);};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const SHORT={regular:'Κανονική',sick:'Αναρρωτική',sick_short:'Βραχυχρόνια αναρρωτική',child_sick:'Ασθένεια τέκνου',school_perf:'Σχολική επίδοση',blood:'Αιμοδοσία',marriage:'Γάμος',death:'Θάνατος συγγενούς',trial:'Δίκη',disability:'Αναπηρία',illness:'Νόσημα',exams:'Εξετάσεις',gyn:'Γυναικολογικός έλεγχος'};
+const shortT=id=>SHORT[id]||((lvType(id)?.label||id).replace(/^Ειδική άδεια (για |λόγω |συμμετοχής σε )?/,'').replace(/^Άδεια (για )?/,'').replace(/^./,c=>c.toUpperCase()));
+function weekRange(mon){const fri=addD(mon,4);return mon.getMonth()===fri.getMonth()?`${mon.getDate()}–${fri.getDate()} ${MON[fri.getMonth()]}`:`${mon.getDate()} ${MON[mon.getMonth()]} – ${fri.getDate()} ${MON[fri.getMonth()]}`;}
+async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.today);
+ const base=addD(today,today.getDay()===0?1:today.getDay()===6?2:1-today.getDay()),mon=addD(base,7*(ui.wk||0)),fri=addD(mon,4),days=[0,1,2,3,4].map(i=>addD(mon,i));
+ let L={entries:[]},off={};
+ if(S.leaves_ok){try{L=await api('/api/leaves/list',{year:S.sy,teacher_id:''});}catch(e){}
+  try{const c=await api('/api/leaves/count',{type:'regular',from:iso(mon),to:iso(fri)});c.skipped.forEach(([d,r])=>{if(r!=='Σαββατοκύριακο')off[d]=r;});}catch(e){}}
+ if(page!=='home')return;
+ const wk=L.entries.filter(e=>!e.cancelled&&e.from<=iso(fri)&&e.to>=iso(mon));
+ const by=new Map();wk.forEach(e=>{if(!by.has(e.teacher_id))by.set(e.teacher_id,[]);by.get(e.teacher_id).push(e);});
+ const T=id=>S.teachers.find(t=>t.id===id)||{};
+ const lanes=[...by.entries()].sort((a,b)=>a[1][0].teacher.name.localeCompare(b[1][0].teacher.name,'el')).map(([id,es])=>{const t=T(id),tc=es[0].teacher,rel=tc.relation&&tc.relation!=='μόνιμος'?tc.relation:'';
+  const pr=(S.programs||[]).find(p=>p.id===(es[0].program||t.program));
+  return `<div class="nm">${esc(tc.name)}<small>${esc([tc.klados,rel,pr?pr.name:''].filter(Boolean).join(', '))}</small></div><div class="lane">${es.map(e=>{
+   const a=Math.max(0,Math.round((dt(e.from)-mon)/864e5)),b=Math.min(4,Math.round((dt(e.to)-mon)/864e5)),cont=e.from<iso(mon)||e.to>iso(fri);
+   return `<button class="bar ${/sick/.test(e.type)?'g':''} ${cont?'cont':''}" style="grid-column:${a+1}/${b+2}" data-e="${e.id}" title="${esc(lvType(e.type)?.label||e.type)}: ${fmt(e.from)}${e.to!==e.from?' έως '+fmt(e.to):''}, ${e.days} ${e.days===1?'ημέρα':'ημέρες'}${e.dec_no?'':'. Χωρίς αρ. πρωτ. απόφασης'}">${esc(shortT(e.type))}${b>a?', '+e.days+(e.days===1?' ημέρα':' ημέρες'):''}</button>`;}).join('')}</div>`;}).join('');
+ const nowk=!ui.wk;const tasks=[];
+ if(!s.name)tasks.push(`Συμπληρώστε τα <button class="btn link" data-f="school">στοιχεία του σχολείου</button>${S.snapshot?' και φέρτε τους <button class="btn link" data-f="teachers">εκπαιδευτικούς από το Ωρολόγιο</button>':''}.`);
+ if(S.leaves_ok&&ok<S.leave_types.length)tasks.push(`${ok?'Φορτωμένα '+ok+' από '+S.leave_types.length:'Δεν έχουν φορτωθεί'} <button class="btn link" data-f="templates">υποδείγματα αδειών</button>.`);
+ const nodec=L.entries.filter(e=>!e.cancelled&&!e.dec_no);
+ nodec.slice(0,4).forEach(e=>tasks.push(`Λείπει αρ. πρωτ. απόφασης: <button class="btn link" data-e="${e.id}">${esc(e.teacher.name)}, ${esc(shortT(e.type).toLowerCase())} ${fmt(e.from)}</button>`));
+ if(nodec.length>4)tasks.push(`Και άλλες ${nodec.length-4} αποφάσεις χωρίς αριθμό. <button class="btn link" data-f="leavebook">Βιβλίο αδειών</button>`);
+ if(S.leaves_ok&&progNoProg())tasks.push(`${progNoProg()} ${progNoProg()===1?'αναπληρωτής χωρίς':'αναπληρωτές χωρίς'} πρόγραμμα. <button class="btn link" data-f="programs">Ορισμός προγράμματος</button>`);
+ if(P_ON()&&sm.pending)tasks.push(`${sm.pending} α/α περιμένουν αντιγραφή στο χειρόγραφο βιβλίο${sm.old_pending?', '+sm.old_pending+' πάνω από '+s.copy_alert_days+' ημέρες':''}. <button class="btn link" data-f="copy">Φύλλο αντιγραφής</button>`);
+ const P=(S.programs||[]).filter(p=>!p.year||p.year===S.sy),members=id=>S.teachers.filter(t=>t.active!==false&&ANAPL(t)&&t.program===id).length;
+ const act=(i,b,sp,f,main,kb)=>`<button class="act ${main?'pri':''}" data-f="${f}"><i>${ic(i)}</i><div><b>${b}</b><span>${sp}</span></div>${kb?`<span class="kb">${kb}</span>`:''}</button>`;
+ $('#content').innerHTML=`<div class="home">
+ ${S.leaves_ok?`<section class="wk" aria-labelledby="wk-h"><div class="wkh"><h2 id="wk-h">${nowk?'Αυτή την εβδομάδα':'Εβδομάδα'}, ${weekRange(mon)}</h2>
+  <button class="iconbtn" id="wk-p" title="Προηγούμενη εβδομάδα" aria-label="Προηγούμενη εβδομάδα">${ic('left')}</button>${nowk?'':'<button class="btn small" id="wk-0">Σήμερα</button>'}<button class="iconbtn" id="wk-n" title="Επόμενη εβδομάδα" aria-label="Επόμενη εβδομάδα">${ic('right')}</button></div>
+  <div class="wkg"><div></div>${days.map(d=>`<div class="d ${iso(d)===S.today?'today':''} ${off[iso(d)]?'off':''}" ${off[iso(d)]?`title="${esc(off[iso(d)])}"`:''}>${DAYS[d.getDay()]}<b>${d.getDate()}</b>${off[iso(d)]?'<small>αργία</small>':''}</div>`).join('')}
+  ${lanes||`<div class="wkempty" style="grid-column:1/-1">${wk.length?'':(nowk?'Δεν λείπει κανείς αυτή την εβδομάδα.':'Δεν υπάρχουν άδειες αυτή την εβδομάδα.')}</div>`}</div></section>`:''}
+ <div class="hgrid">
+  <section class="panel" aria-labelledby="qa-h"><h3 id="qa-h">Γρήγορα</h3><div class="acts">
+   ${S.leaves_ok?act('leave','Νέα απόφαση άδειας','Από αίτηση e-Forms ή με το χέρι','leave',true,'Ctrl N'):''}
+   ${S.leaves_ok?act('list','Βιβλίο αδειών',S.leave_count+(S.leave_count===1?' άδεια':' άδειες')+' φέτος','leavebook'):''}
+   ${P_ON()?act('inbox','Νέο εισερχόμενο','Επόμενος α/α '+sm.next,'in',!S.leaves_ok,'Ctrl I'):''}
+   ${act('search','Αναζήτηση νομοθεσίας','ΦΕΚ και εγκύκλιοι, νεότερη ρύθμιση πρώτη','law',false,'Ctrl L')}</div></section>
+  <section class="panel" aria-labelledby="td-h"><h3 id="td-h">Για να κλείσουν</h3>${tasks.length?tasks.map(t=>`<div class="task"><i></i><div>${t}</div></div>`).join(''):'<div class="task ok"><i></i><div>Δεν εκκρεμεί τίποτα.</div></div>'}</section>
+  ${S.leaves_ok?`<section class="panel" aria-labelledby="es-h"><h3 id="es-h">Αναπληρωτές και ΕΣΠΑ</h3>
+   ${P.length?`<div class="plogos">${P.slice(0,3).map(p=>`<div class="plogo">${p.logo?logoBox(p):''}<div class="pl"><b>${esc(p.name)}</b><span class="muted">${members(p.id)} ${members(p.id)===1?'αναπληρωτής':'αναπληρωτές'}</span></div></div>`).join('')}</div>`:`<p class="muted" style="margin:0 0 10px">Δεν έχει οριστεί πρόγραμμα για το ${esc(S.sy)}. Το λογότυπο του προγράμματος μπαίνει στο υποσέλιδο των αποφάσεων των αναπληρωτών.</p>`}
+   <div class="row" style="margin-top:12px"><button class="btn" data-f="programs">${P.length?'Διαχείριση προγραμμάτων':'Προσθήκη προγράμματος'}</button></div></section>`:''}
+ </div>
+ <p class="soonl">Έρχονται: ${SOON.map(([b,i,v])=>`${esc(b)} (έκδοση ${v})`).join(', ')}.</p>
+ <p class="credit">Γραμματεία Σχολείου ${esc(S.version)}. Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70.</p></div>`;
+ const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),programs:()=>go('programs')};
+ $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});
+ $$('#content [data-e]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.e);if(e)go('leave',{year:S.sy,entry:e});});
+ if($('#wk-p')){$('#wk-p').onclick=()=>{ui.wk=(ui.wk||0)-1;pHome();};$('#wk-n').onclick=()=>{ui.wk=(ui.wk||0)+1;pHome();};if($('#wk-0'))$('#wk-0').onclick=()=>{ui.wk=0;pHome();};}}
 
 // ---------------------------------------------------------------- Βιβλίο πρωτοκόλλου
 async function fetchList(){ui.list=await api('/api/protocol/list',{year:ui.year,q:ui.q,only:ui.only});ui.mt.protocol=ui.list.mtime;}
@@ -308,7 +447,7 @@ async function pCopy(){await run(async()=>{ui.list=await api('/api/protocol/list
 
 // ---------------------------------------------------------------- Άδειες: νέα απόφαση / διόρθωση
 function lvType(id){return S.leave_types.find(t=>t.id===id);}
-function lvCollect(){const o={teacher_id:$('#lv-t').value,type:$('#lv-type').value,from:$('#lv-from').value,to:$('#lv-to').value,days:$('#lv-days').value,
+function lvCollect(){if(!$('#lv-t'))return ui.form||{};const o={teacher_id:$('#lv-t').value,type:$('#lv-type').value,from:$('#lv-from').value,to:$('#lv-to').value,days:$('#lv-days').value,
  req_no:$('#lv-rno').value,req_date:$('#lv-rdate').value,dec_no:$('#lv-dno').value,dec_date:$('#lv-ddate').value,notes:$('#lv-notes').value,extra:{},daysEdited:ui.daysEdited};
  $$('[data-x]').forEach(x=>o.extra[x.dataset.x]=x.value);return o;}
 function efBox(r){const p=r.person,t=S.teachers.find(x=>x.id===ui.form?.teacher_id);
@@ -326,15 +465,17 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  const T=S.teachers.filter(t=>t.active!==false||t.id===f.teacher_id);
  if(!ed&&!ui.form)ui.daysEdited=false;
  const imp=!ed&&ui.imp;
- $('#content').innerHTML=`<div class="section" style="max-width:980px">
- ${ed?'':`<div class="drop" id="ef-drop" style="padding:12px 14px;margin-bottom:14px;text-align:left">${ic('inbox')} <b>Αίτηση από το e-Forms;</b> Σύρετε εδώ το PDF της αίτησης (αυτό από το gov.gr ή το αρχικό) — η φόρμα συμπληρώνεται μόνη της. <button class="btn link" id="ef-pick">επιλογή αρχείου</button><input type="file" id="ef-file" hidden accept=".pdf,application/pdf"></div>`}
+ ui.calNav=false;ui.calM=null;ui.calEnd=false;ui.pvReady=false;
+ $('#content').innerHTML=`<div class="lvgrid"><div class="lvform"><div class="section">
+ ${ed?'':`<div class="drop" id="ef-drop" style="padding:12px 14px;margin:0 0 16px;text-align:left">${ic('inbox')} <b>Αίτηση από το e-Forms;</b> Σύρετε το PDF οπουδήποτε σε αυτή τη σελίδα, είτε το υπογεγραμμένο από το gov.gr είτε το αρχικό. Η φόρμα συμπληρώνεται μόνη της. <button class="btn link" id="ef-pick">Επιλογή αρχείου</button><input type="file" id="ef-file" hidden accept=".pdf,application/pdf"></div>`}
  ${imp?efBox(imp):''}
  ${!T.length?`<div class="note">Δεν υπάρχουν εκπαιδευτικοί. <button class="btn link" id="lv-goT">Προσθέστε τους</button> (ή φέρτε τους από το Ωρολόγιο).</div>`:''}
- <div class="grid2"><label class="field"><span>Εκπαιδευτικός <b>*</b></span><select id="lv-t"><option value="">— επιλογή —</option>${T.map(t=>`<option value="${t.id}" ${f.teacher_id===t.id?'selected':''}>${esc(t.name)}${t.klados?' · '+esc(t.klados):''}</option>`).join('')}</select></label>
- <label class="field"><span>Είδος άδειας <b>*</b></span><select id="lv-type"><option value="">— επιλογή —</option>${S.leave_types.map(t=>`<option value="${t.id}" ${f.type===t.id?'selected':''} ${!t.has||t.pending?'disabled':''}>${esc(t.label)}${t.pending?' (αναμένεται διορθωμένο υπόδειγμα)':!t.has?' (λείπει υπόδειγμα)':''}</option>`).join('')}</select></label></div>
+ <div><label class="field"><span>Εκπαιδευτικός <b>*</b></span><select id="lv-t"><option value="">— επιλογή —</option>${T.map(t=>`<option value="${t.id}" ${f.teacher_id===t.id?'selected':''}>${esc(t.name)}${t.klados?' · '+esc(t.klados):''}</option>`).join('')}</select></label>
+ <div class="field"><span id="lv-typeL">Είδος άδειας <b>*</b></span><div class="tchips" id="lv-chips" role="radiogroup" aria-labelledby="lv-typeL"></div><select id="lv-type" hidden aria-hidden="true"><option value="">— επιλογή —</option>${S.leave_types.map(t=>`<option value="${t.id}" ${f.type===t.id?'selected':''} ${!t.has||t.pending?'disabled':''}>${esc(t.label)}${t.pending?' (αναμένεται διορθωμένο υπόδειγμα)':!t.has?' (λείπει υπόδειγμα)':''}</option>`).join('')}</select></div></div>
  <div id="lv-tnote"></div>
  <div class="grid2"><label class="field"><span id="lv-fromL">Από <b>*</b></span><input type="date" id="lv-from" value="${esc(f.from)}"></label>
  <label class="field" id="lv-toF"><span>Έως και <b>*</b></span><input type="date" id="lv-to" value="${esc(f.to)}"></label></div>
+ <div class="cal" id="lv-cal"></div>
  <div class="row" style="margin:-2px 0 12px"><label class="row small"><span>Ημέρες στην απόφαση</span><input type="number" id="lv-days" min="1" max="400" style="width:80px" value="${esc(f.days||'')}"></label><span id="lv-cnt" class="small muted"></span></div>
  <h3>Αίτηση του/της εκπαιδευτικού</h3><div class="grid2"><label class="field"><span>Αριθμ. πρωτ. αίτησης (από το βιβλίο πρωτοκόλλου)</span><input id="lv-rno" value="${esc(f.req_no)}" placeholder="π.χ. 1234"></label>
  <label class="field"><span>Ημερομηνία αίτησης</span><input type="date" id="lv-rdate" value="${esc(f.req_date)}"></label></div>
@@ -343,7 +484,13 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  <label class="field"><span>Ημερομηνία απόφασης <b>*</b></span><input type="date" id="lv-ddate" value="${esc(f.dec_date)}"></label></div>
  <label class="field"><span>Σημειώσεις (μόνο για εσάς· δεν μπαίνουν στην απόφαση)</span><input id="lv-notes" value="${esc(f.notes)}"></label>
  <div class="row" style="margin-top:6px"><button class="btn primary" id="lv-ok">${ic('leave')} ${ed?'Αποθήκευση και νέο αρχείο απόφασης':'Δημιουργία απόφασης (Word)'}</button>${ed?'<button class="btn" id="lv-cx">Άκυρο</button>':'<button class="btn" id="lv-clear">Καθαρισμός φόρμας</button>'}<span class="grow"></span><span class="muted small">Η απόφαση ανοίγει στο Word για έλεγχο και εκτύπωση.</span></div>
- <div id="lv-res"></div></div>`;
+ <div id="lv-res"></div></div></div>
+ <aside class="pvwrap" aria-labelledby="pv-h"><div class="pvhead"><h2 id="pv-h">Η απόφαση</h2><span id="pv-miss" class="miss" aria-live="polite"></span></div>
+ <div class="pvbg"><div class="sheet" id="pv"><div class="blank">Η απόφαση θα γράφεται εδώ όσο συμπληρώνετε.</div></div></div>
+ <p class="small muted" style="margin:8px 4px 0">Με μπλε όσα συμπλήρωσε η εφαρμογή. Η τελική μορφή, με το έμβλημα και τις γραμματοσειρές, είναι του Word.</p><div id="pv-warn"></div></aside></div>`;
+ const chips=()=>{const v=$('#lv-type').value;$('#lv-chips').innerHTML=S.leave_types.map(t=>{const no=!t.has||t.pending;return `<button type="button" role="radio" aria-checked="${v===t.id}" data-ty="${t.id}" class="${v===t.id?'on':''} ${no?'nt':''}" ${no?'disabled':''} title="${esc(t.label)}${t.pending?': αναμένεται διορθωμένο υπόδειγμα':!t.has?': λείπει το υπόδειγμα':''}">${esc(shortT(t.id))}</button>`;}).join('');
+  $$('#lv-chips [data-ty]').forEach(b=>b.onclick=()=>{$('#lv-type').value=b.dataset.ty;$('#lv-type').dispatchEvent(new Event('change'));chips();});};
+ chips();
  const extras=()=>{const t=lvType($('#lv-type').value);const ex=t?.extras||[];const single=t?.single;
   $('#lv-toF').style.display=single?'none':'';$('#lv-fromL').innerHTML=single?'Ημέρα <b>*</b>':'Από <b>*</b>';
   $('#lv-extra').innerHTML=ex.length?'<h3>Δικαιολογητικά</h3><div class="grid2">'+ex.map(x=>`<label class="field"><span>${esc(x.label)}${x.req?' <b>*</b>':''}</span>${Array.isArray(x.kind)?`<select data-x="${x.key}">${x.kind.map(o=>`<option ${(f.extra||{})[x.key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-x="${x.key}" ${x.kind==='date'?'type="date"':''} value="${esc((f.extra||{})[x.key])}">`}</label>`).join('')+'</div>':'';};
@@ -351,12 +498,12 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
   $('#lv-tnote').innerHTML=t?`<div class="${miss.length?'note':'muted small'}" style="margin:-4px 0 10px">${miss.length?'Λείπει: <b>'+miss.join(', ')+'</b> — δεν θα γραφτεί στην απόφαση. ':''}Στην απόφαση: «${t.gender==='m'?'του':'της'} ${esc(t.gen)}» / «${t.gender==='m'?'στον':'στην'} ${esc(t.acc)}».${t.relation&&t.relation!=='μόνιμος'?(()=>{const pr=(S.programs||[]).find(p=>p.id===t.program);const ty=lvType($('#lv-type').value);
    return ` <b>${esc(t.relation)}</b> · ${pr?esc(pr.name)+(pr.logo?' (λογότυπο στο υποσέλιδο)':''):'χωρίς πρόγραμμα/λογότυπο'}${ty&&ty.a&&!ty.a.has?' · <span class="err">δεν υπάρχει υπόδειγμα αναπληρωτή για αυτό το είδος· θα χρησιμοποιηθεί του μόνιμου</span>':''}.`;})():''} <button class="btn link" id="lv-et">Διόρθωση στοιχείων</button></div>`:'';
   if($('#lv-et'))$('#lv-et').onclick=()=>{ui.form=lvCollect();editTeacher(t);};};
- let ct;const count=()=>{clearTimeout(ct);ct=setTimeout(async()=>{const ty=$('#lv-type').value,fr=$('#lv-from').value;const single=lvType(ty)?.single;let to=single?fr:($('#lv-to').value||fr);
-  if(!fr){$('#lv-cnt').textContent='';return;}if(!single&&!$('#lv-to').value){$('#lv-to').value=fr;to=fr;}
+ let ct;const count=()=>{clearTimeout(ct);ct=setTimeout(async()=>{if(!$('#lv-type'))return;const ty=$('#lv-type').value,fr=$('#lv-from').value;const single=lvType(ty)?.single;let to=single?fr:($('#lv-to').value||fr);
+  if(!fr){$('#lv-cnt').textContent='';lvCal();lvPreview();return;}if(!single&&!$('#lv-to').value){$('#lv-to').value=fr;to=fr;}
   try{const r=await api('/api/leaves/count',{type:ty||'regular',from:fr,to});const w=r.kind==='work'?(r.days===1?'εργάσιμη ημέρα':'εργάσιμες ημέρες'):(r.days===1?'ημέρα':'ημερολογιακές ημέρες');
    const sk=r.skipped.filter(x=>x[1]!=='Σαββατοκύριακο');$('#lv-cnt').innerHTML=`= <b>${r.days}</b> ${w}${sk.length?' · εξαιρούνται: '+esc([...new Set(sk.map(x=>x[1]))].join(', ')):''}${r.skipped.some(x=>x[1]==='Σαββατοκύριακο')&&r.kind==='work'?' · χωρίς Σ/Κ':''}`;
    if(!ui.daysEdited)$('#lv-days').value=r.days;else if(+$('#lv-days').value!==r.days)$('#lv-cnt').innerHTML+=' · <b class="err">διαφέρει από τις ημέρες που γράψατε</b> <button class="btn link" id="lv-auto">χρήση '+r.days+'</button>';
-   if($('#lv-auto'))$('#lv-auto').onclick=()=>{ui.daysEdited=false;$('#lv-days').value=r.days;count();};}catch(e){$('#lv-cnt').innerHTML='<span class="err">'+esc(e.message)+'</span>';}},200);};
+   if($('#lv-auto'))$('#lv-auto').onclick=()=>{ui.daysEdited=false;$('#lv-days').value=r.days;count();};}catch(e){$('#lv-cnt').innerHTML='<span class="err">'+esc(e.message)+'</span>';}lvCal();lvPreview();},200);};
  extras();tnote();count();
  if($('#ef-drop')){const dz=$('#ef-drop'),fi=$('#ef-file');$('#ef-pick').onclick=e=>{e.preventDefault();fi.click();};fi.onchange=()=>run(()=>efImport(fi.files[0]));
   dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');run(()=>efImport(e.dataTransfer.files[0]));};}
@@ -366,7 +513,9 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  if($('#lv-goT'))$('#lv-goT').onclick=()=>go('teachers');
  $('#lv-type').onchange=()=>{f.extra=lvCollect().extra;extras();count();tnote();ui.form=lvCollect();};$('#lv-t').onchange=()=>{tnote();ui.form=lvCollect();};
  ['#lv-from','#lv-to'].forEach(s=>$(s).onchange=()=>{count();ui.form=lvCollect();});
- $('#lv-days').oninput=()=>{ui.daysEdited=true;ui.form=lvCollect();};
+ $('#lv-days').oninput=()=>{ui.daysEdited=true;ui.form=lvCollect();lvPreview();};
+ $('#lv-from').addEventListener('input',()=>{ui.calNav=false;});
+ $$('#content .lvform input,#content .lvform select').forEach(x=>x.addEventListener('input',lvPreview));
  $$('#content input,#content select').forEach(x=>x.addEventListener('change',()=>{if(!ed)ui.form=lvCollect();}));
  if($('#lv-cx'))$('#lv-cx').onclick=()=>go('leavebook');
  if($('#lv-clear'))$('#lv-clear').onclick=()=>{ui.form=null;ui.imp=null;ui.daysEdited=false;pLeave();};
@@ -379,6 +528,37 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
   $('#lv-open').onclick=()=>run(()=>api('/api/leaves/open',{year:r.year,id:r.entry.id}));$('#lv-new').onclick=()=>go('leave');$('#lv-book').onclick=()=>go('leavebook');
   b.style.display='none';await run(()=>api('/api/leaves/open',{year:r.year,id:r.entry.id}));
  }finally{b.disabled=false;}});}
+
+function lvCal(){const el=$('#lv-cal');if(!el)return;const fr=$('#lv-from').value,single=lvType($('#lv-type').value)?.single,to=single?fr:($('#lv-to').value||fr);
+ if(!ui.calM||(fr&&fr.slice(0,7)!==ui.calM&&(to||'').slice(0,7)!==ui.calM&&!ui.calNav))ui.calM=(fr||S.today).slice(0,7);
+ const m=ui.calM,[y,mo]=m.split('-').map(Number),first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate();ui.hol=ui.hol||{};
+ if(!ui.hol[m]){ui.hol[m]={};api('/api/leaves/count',{type:'regular',from:iso(first),to:iso(new Date(y,mo-1,n))}).then(r=>{const h={};r.skipped.forEach(([d,w])=>{if(w!=='Σαββατοκύριακο')h[d]=w;});ui.hol[m]=h;if(ui.calM===m)lvCal();}).catch(()=>{});}
+ const H=ui.hol[m];let g=['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ'].map(x=>`<span class="h" aria-hidden="true">${x}</span>`).join('');
+ for(let i=0;i<(first.getDay()+6)%7;i++)g+='<span></span>';
+ for(let d=1;d<=n;d++){const s=iso(new Date(y,mo-1,d)),wd=new Date(y,mo-1,d).getDay(),inr=fr&&to&&s>=fr&&s<=to;
+  const c=[wd===0||wd===6?'we':'',H[s]?'hol':'',fr&&s===fr?'s':'',to&&s===to&&fr?'e':'',fr&&to&&s>fr&&s<to?'in':'',s===S.today?'today':''].filter(Boolean).join(' ');
+  g+=`<button type="button" class="${c}" data-d="${s}" ${H[s]?`title="${esc(H[s])}"`:''} aria-label="${d} ${MON[mo-1]}${H[s]?', '+esc(H[s]):''}" aria-pressed="${!!inr}">${d}</button>`;}
+ el.innerHTML=`<div class="ch"><b>${MONN[mo-1]} ${y}</b><button type="button" class="btn small" data-m="-1" aria-label="Προηγούμενος μήνας">${ic('left')}</button><button type="button" class="btn small" data-m="1" aria-label="Επόμενος μήνας">${ic('right')}</button></div><div class="cg">${g}</div>
+  <div class="small muted" style="margin-top:6px">${single?'Πατήστε την ημέρα.':ui.calEnd?'Πατήστε την τελευταία ημέρα της άδειας.':'Πατήστε την πρώτη ημέρα και μετά την τελευταία.'} Με κόκκινο οι αργίες.</div>`;
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ui.calM=iso(new Date(y,mo-1+ +b.dataset.m,1)).slice(0,7);ui.calNav=true;lvCal();});
+ el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=b.dataset.d,fr=$('#lv-from').value,single=lvType($('#lv-type').value)?.single;
+  if(single||!ui.calEnd||!fr||d<fr){$('#lv-from').value=d;$('#lv-to').value=d;ui.calEnd=!single;}else{$('#lv-to').value=d;ui.calEnd=false;}
+  ui.calNav=true;lvCal();$('#lv-from').dispatchEvent(new Event('change'));});}
+let pvT,pvN=0;
+function lvPreview(){clearTimeout(pvT);pvT=setTimeout(async()=>{const pv=$('#pv');if(!pv)return;const n=++pvN;pv.classList.add('wait');
+ let r;try{r=await api('/api/leaves/preview',lvCollect());}catch(e){r={html:'',error:e.message,missing:[]};}
+ if(n!==pvN||!$('#pv'))return;pv.classList.remove('wait');const ready=!!r.html&&!r.missing.length,top=$('.pvbg')?.scrollTop||0;
+ pv.innerHTML=r.html?(ready?`<div class="stamp" ${ui.pvReady?'style="animation:none"':''}>ΕΤΟΙΜΗ<br>ΓΙΑ ΥΠΟΓΡΑΦΗ</div>`:'')+r.html
+  :`<div class="blank">${r.error?'<span class="err">'+esc(r.error)+'</span>':'Διαλέξτε '+esc(r.missing.join(', '))+'.<br>Η απόφαση θα γράφεται εδώ όσο συμπληρώνετε.'}</div>`;
+ ui.pvReady=ready;if($('.pvbg'))$('.pvbg').scrollTop=top;
+ $('#pv-miss').innerHTML=r.html?(r.missing.length?'Λείπει: <b>'+esc(r.missing.join(', '))+'</b>':'<span class="okc">Συμπληρώθηκαν όλα</span>'):'';
+ $('#pv-warn').innerHTML=(r.warnings||[]).length?'<ul class="err small" style="margin:8px 0 0">'+r.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'';},300);}
+// σύρσιμο της αίτησης e-Forms οπουδήποτε στη «Νέα απόφαση»
+let dragN=0;const dropOn=()=>page==='leave'&&!ui.arg&&S?.leaves_ok&&!$('#dlg').open;
+window.addEventListener('dragenter',e=>{if(dropOn()&&[...(e.dataTransfer?.types||[])].includes('Files')){dragN++;$('#pagedrop').classList.add('on');}});
+window.addEventListener('dragleave',()=>{if(dragN&&--dragN<=0){dragN=0;$('#pagedrop').classList.remove('on');}});
+window.addEventListener('dragover',e=>{if(dropOn())e.preventDefault();});
+window.addEventListener('drop',e=>{if(!dropOn())return;const was=$('#pagedrop').classList.contains('on');dragN=0;$('#pagedrop').classList.remove('on');if(e.defaultPrevented)return;e.preventDefault();const f=e.dataTransfer.files[0];if(was&&f)run(()=>efImport(f));});
 
 // ---------------------------------------------------------------- Βιβλίο αδειών
 function printLeaves(year,teacher){window.open(`/api/leaves/print?t=${TOKEN}&year=${encodeURIComponent(year||ui.lvYear||S.sy)}${teacher?'&teacher='+teacher:''}`,'_blank','width=1000,height=800');}
@@ -617,8 +797,8 @@ function testClear(){if(!confirm('Να σβηστούν όλες οι δοκιμ
 function backupNow(){run(async()=>{const r=await api('/api/backup/now');S.backups=r.backups;toast('Αντίγραφο: '+esc(r.written));if(page==='settings')render();});}
 function about(){alert('Γραμματεία Σχολείου '+S.version+'\n\n'+S.credit+'\n\nΆδεια χρήσης GPL-3.0');}
 function quit(){if(!confirm('Κλείσιμο της Γραμματείας;'))return;api('/api/shutdown').catch(()=>{});setTimeout(()=>window.close(),300);}
-$('#exit').onclick=quit;
-document.addEventListener('keydown',e=>{if(!S||$('#dlg').open)return;const k=e.key.toLowerCase();if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='i'||k==='ι')){e.preventDefault();newEntry('in');}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='e'||k==='ε')){e.preventDefault();newEntry('out');}if(e.ctrlKey&&!e.shiftKey&&S.leaves_ok&&(k==='n'||k==='ν')){e.preventDefault();go('leave');}if(e.ctrlKey&&!e.shiftKey&&(k==='l'||k==='λ')){e.preventDefault();go('law');}});
+$('#find').onclick=openFind;$('#more').onclick=e=>{e.stopPropagation();if($('#popmenu')){closeMenu();return;}$('#more').classList.add('open');openMenu($('#more'),allMenu());};
+document.addEventListener('keydown',e=>{if(!S||$('#dlg').open||$('#cmdk').open)return;const k=e.key.toLowerCase();if(e.ctrlKey&&!e.shiftKey&&(k==='k'||k==='κ')){e.preventDefault();openFind();return;}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='i'||k==='ι')){e.preventDefault();newEntry('in');}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='e'||k==='ε')){e.preventDefault();newEntry('out');}if(e.ctrlKey&&!e.shiftKey&&S.leaves_ok&&(k==='n'||k==='ν')){e.preventDefault();go('leave');}if(e.ctrlKey&&!e.shiftKey&&(k==='l'||k==='λ')){e.preventDefault();go('law');}});
 window.addEventListener('pagehide',()=>navigator.sendBeacon('/api/bye?t='+TOKEN,'{}'));
 // αλλαγές από τον άλλον υπολογιστή (κοινός φάκελος)
 setInterval(async()=>{if(!S||$('#dlg').open)return;try{const m=await api('/api/poll',{year:ui.year});const key=JSON.stringify(m);if(ui.mt.key&&ui.mt.key!==key){S=await api('/api/state');if(page==='protocol'||page==='copy')await fetchList();if(page!=='leave'&&page!=='templates')render();else renderSide();}ui.mt.key=key;}catch(e){}},8000);
