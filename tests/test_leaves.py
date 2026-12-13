@@ -32,6 +32,23 @@ def template(extra=''):
     return out.getvalue()
 
 
+def dipe_template():
+    """Υπόδειγμα «όπως έρχεται από τη Διεύθυνση»: κενή κεφαλίδα, κόκκινα σημεία προς συμπλήρωση."""
+    red = lambda t: '<w:r><w:rPr><w:color w:val="FF0000"/></w:rPr><w:t xml:space="preserve">' + t + '</w:t></w:r>'
+    body = (p(r(' (ΟΝΟΜΑ ΣΧΟΛΕΙΟΥ)          -----')) + p(r('Διεύθυνση:'), r('')) + p(r('Πληροφορίες:')) + p(r('Τηλέφωνο:')) + p(r('E-mail:')) +
+            p(r('      Λαμία       12-9-2013')) + p(r('   Αρ.Πρωτ.'), r(':')) + p(r('ΑΠΟΦΑΣΗ')) +
+            p(red('Ο/Η Διευθυντής/ντρια ή ο/η Προϊστάμενος/μένη'), red(' του………………….., έχοντας υπόψη:')) +
+            p(r(' Την αριθμ. πρωτ. ……………… αίτηση τ… εκπαιδευτικού κ. ……………')) +
+            p(r('Χορηγούμε στον/στην κ. ……………, κλάδου ΠΕ… κανονική άδεια ……… εργάσιμων ημερών.')) +
+            p(r('        '), red('Ο/Η ΔΙΕΥΘΥΝΤΗΣ/ΤΡΙΑ ή Ο/Η ΠΡΟΪΣΤ/ΝΟΣ/Η')) + p() + p() + p() + p(r('ΚΟΙΝ:')) + p(red('ΔΣ/ΝΓ………..')))
+    xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + W + '><w:body>' + body + '<w:sectPr/></w:body></w:document>'
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w') as z:
+        z.writestr('[Content_Types].xml', '<Types/>')
+        z.writestr('word/document.xml', xml)
+    return out.getvalue()
+
+
 class Days(unittest.TestCase):
     def test_easter_and_holidays(self):
         self.assertEqual(str(leaves.orthodox_easter(2026)), '2026-04-12')
@@ -95,6 +112,25 @@ class Generate(unittest.TestCase):
         from xml.dom import minidom
         minidom.parseString(xml.encode())                                             # έγκυρο XML
         self.assertEqual(leaves.totals(leaves.load(sy)['entries'])[0]['total'], 4)
+
+    def test_directorate_template_gets_school_data(self):
+        leaves.save_template('regular', 'ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΚΑΝΟΝΙΚΗΣ-ΑΔΕΙΑΣ.docx', base64.b64encode(dipe_template()).decode())
+        self.assertEqual(docgen.inspect(dipe_template())['unknown'], [])
+        t = core.save_teacher({'name': 'Παπαδοπούλου Μαρία', 'klados': 'ΠΕ70'})
+        s = core.save_school({'name': '22ο Δημοτικό Σχολείο Λαμίας', 'name_gen': '22ου Δημοτικού Σχολείου Λαμίας', 'address': 'Αθανασίου Διάκου 1',
+                              'info': 'Κοκολόγος Σταμάτιος', 'phone': '2231022859', 'director': 'Κοκολόγος Σταμάτιος'})
+        e = leaves.clean({'type': 'regular', 'teacher_id': t['id'], 'from': '2026-12-18', 'to': '2026-12-18', 'req_date': '2026-12-11',
+                          'dec_no': '1240', 'dec_date': '2026-12-14'}, s)
+        data, warnings = docgen.build(leaves.template('regular'), e, s)
+        xml = zipfile.ZipFile(io.BytesIO(data)).read('word/document.xml').decode()
+        ts = [docgen.text_of(x) for x in docgen.P_RE.findall(xml)]
+        for want in (' 22ο Δημοτικό Σχολείο Λαμίας', 'Διεύθυνση: Αθανασίου Διάκου 1', 'Πληροφορίες: Κοκολόγος Σταμάτιος', 'Τηλέφωνο: 2231022859',
+                     '      Λαμία, 14/12/2026', '   Αρ.Πρωτ.: 1240', 'Ο Διευθυντής του 22ου Δημοτικού Σχολείου Λαμίας, έχοντας υπόψη:',
+                     '        Ο ΔΙΕΥΘΥΝΤΗΣ', '        Κοκολόγος Σταμάτιος', '22ο Δημοτικό Σχολείο Λαμίας (φάκελος εκπαιδευτικού)'):
+            self.assertIn(want, ts)
+        self.assertNotIn('FF0000', xml)                                     # χωρίς το κόκκινο των σημείων συμπλήρωσης
+        self.assertEqual(len(warnings), 1); self.assertIn('Ηλεκτρ. ταχυδρομείο', warnings[0])   # λείπει το email
+        self.assertIn('E-mail:', ts)
 
     def test_validation(self):
         t = core.save_teacher({'name': 'Παπαδοπούλου Μαρία'})

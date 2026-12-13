@@ -46,11 +46,19 @@ def _first_rpr(p):
     return re.sub(r'<w:rStyle [^>]*/>', '', rp.group(1)) if rp else ''
 
 
+MARK_COLOR = re.compile(r'<w:color w:val="(?:FF0000|C00000|E00000|FF0000FF|red)"[^>]*/>|<w:highlight [^>]*/>', re.I)
+
+
+def _plain(rpr):
+    """Χωρίς το κόκκινο χρώμα/επισήμανση που βάζουν τα υποδείγματα στα σημεία προς συμπλήρωση."""
+    return MARK_COLOR.sub('', rpr)
+
+
 def rewrite(p, text):
     """Ίδια παράγραφος (ίδια μορφή), νέο κείμενο."""
     head = re.match(r'<w:p(?: [^>]*)?>', p).group(0)
     ppr = re.search(r'<w:pPr>.*?</w:pPr>|<w:pPr/>', p, re.S)
-    return (head + (ppr.group(0) if ppr else '') + '<w:r>' + _first_rpr(p) + '<w:t xml:space="preserve">'
+    return (head + (ppr.group(0) if ppr else '') + '<w:r>' + _plain(_first_rpr(p)) + '<w:t xml:space="preserve">'
             + html.escape(text, quote=False) + '</w:t></w:r></w:p>')
 
 
@@ -139,7 +147,7 @@ def fill_protocol(xml, number):
         r = m.group(0)
         cells = list(re.finditer(r'<w:tc>(?:(?!<w:tc>).)*?</w:tc>', r, re.S))
         for i, c in enumerate(cells):
-            if text_of(c.group(0)).strip().startswith('Αριθμ. Πρωτ') and i + 1 < len(cells) and not done[0]:
+            if PROTO_LABEL.match(text_of(c.group(0))) and i + 1 < len(cells) and not done[0]:
                 cell = cells[i + 1].group(0)
                 ps = P_RE.findall(cell)
                 if not ps:
@@ -155,6 +163,149 @@ def fill_protocol(xml, number):
         return r
     xml = re.sub(r'<w:tr(?=[ >])(?:(?!<w:tr[ >]).)*?</w:tr>', row, xml, flags=re.S)
     return xml, done[0]
+
+
+# ---------------------------------------------------------------- στοιχεία σχολείου (υποδείγματα της Διεύθυνσης με κενή κεφαλίδα)
+LABELS = [  # (πεδίο Στοιχείων σχολείου, ετικέτα χωρίς την άνω-κάτω τελεία)
+    ('address', re.compile(r'^(?:Ταχ\.?\s*)?(?:Δ/νση|Διεύθυνση|Διευθ\.?)$', re.I)),
+    ('tk_city', re.compile(r'^Τ\.?\s*Κ\.?(?:\s*[–-]\s*Πόλη)?$', re.I)),
+    ('info', re.compile(r'^Πληροφ(?:ορίες|\.)?$', re.I)),
+    ('phone', re.compile(r'^Τηλ(?:έφωνο|\.)?$', re.I)),
+    ('email', re.compile(r'^(?:E\s*-?\s*mail|Ηλεκτρ(?:ονικό|\.)?\s*Ταχυδρομείο)$', re.I)),
+]
+PROTO_LABEL = re.compile(r'^\s*Αρ(?:ιθ)?μ?\.?\s*Πρωτ\.?\s*:?\s*$')
+SCHOOL_PH = re.compile(r'\(?\s*ΟΝΟΜΑ\s+ΣΧΟΛΕΙΟΥ\s*\)?\s*-*')
+INTRO = re.compile(r'(?:Ο/Η|Η/Ο)\s*Διευθυντ\S*.*?έχοντας υπόψη\s*:?', re.S)
+SIGN = re.compile(r'(?:Ο/Η|Η/Ο)\s*ΔΙΕΥΘΥΝΤ\S*(?:\s*ή\s*(?:Ο/Η|Η/Ο)\s*ΠΡΟΪΣΤ\S*)?', re.I)
+KOIN_PH = re.compile(r'^\s*ΔΣ\s*[-/]\s*Ν\s*/?\s*Γ\s*[.…]+\s*$')
+DATE_TXT = re.compile(r'\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{2,4}')
+
+
+def _label(t):
+    """(πεδίο, ετικέτα) αν η παράγραφος είναι «Ετικέτα:» χωρίς τιμή."""
+    m = re.match(r'^\s*(.+?)\s*:\s*$', t)
+    if not m:
+        return None
+    lab = ' '.join(m.group(1).split())
+    for key, rx in LABELS:
+        if rx.match(lab):
+            return key
+    return None
+
+
+def _lead(t):
+    return re.match(r'\s*', t).group(0)
+
+
+def director_title(school, upper=False):
+    g = core.guess_gender((school.get('director') or school.get('director_formal') or '').split()[-1:] and
+                          (school.get('director') or school.get('director_formal')).split()[-1] or '')
+    t = 'Η Διευθύντρια' if g == 'f' else 'Ο Διευθυντής'
+    return t.upper().replace('Ή', 'Η') if upper else t
+
+
+def fill_school(xml, e, school):
+    """Συμπληρώνει τα στοιχεία σχολείου, την ημερομηνία και τον αριθμό πρωτοκόλλου που λείπουν από την κεφαλίδα.
+    Ό,τι είναι ήδη γραμμένο στο υπόδειγμα (π.χ. τα δικά σας υποδείγματα) δεν αλλάζει."""
+    warn, filled = [], set()
+    name = school.get('name') or ''
+    name_gen = school.get('name_gen') or name
+    director = school.get('director_formal') or school.get('director') or ''
+    place = school.get('place') or 'Λαμία'
+    handled = set()
+
+    # 1) ετικέτα σε κελί πίνακα με άδειο το διπλανό κελί
+    def row(m):
+        r = m.group(0)
+        cells = list(re.finditer(r'<w:tc>(?:(?!<w:tc>).)*?</w:tc>', r, re.S))
+        out, last = [], 0
+        for i, c in enumerate(cells[:-1]):
+            key = _label(text_of(c.group(0)))
+            if key:
+                for lp in P_RE.findall(c.group(0)):
+                    handled.add(lp)
+            nxt = cells[i + 1]
+            if key and not text_of(nxt.group(0)).strip() and key not in filled:
+                filled.add(key)
+                val = school.get(key) or ''
+                ps = P_RE.findall(nxt.group(0))
+                if not val or not ps:
+                    if not val:
+                        warn.append(key)
+                    continue
+                rpr = _first_rpr(P_RE.findall(c.group(0))[0])
+                p0 = ps[0]
+                newp = rewrite(p0.replace('</w:p>', '<w:r>' + rpr + '<w:t>x</w:t></w:r></w:p>'), val)
+                out.append(r[last:nxt.start()] + nxt.group(0).replace(p0, newp, 1)); last = nxt.end()
+        out.append(r[last:])
+        return ''.join(out)
+    xml = re.sub(r'<w:tr(?=[ >])(?:(?!<w:tr[ >]).)*?</w:tr>', row, xml, flags=re.S)
+
+    # 2) παράγραφοι
+    state = {'header': True, 'sign_at': None, 'proto': False}
+    paras = P_RE.findall(xml)
+    newp = {}
+    for i, p in enumerate(paras):
+        t = text_of(p); st = t.strip()
+        if not st:
+            continue
+        if re.match(r'^(?:ΑΠΟΦΑΣΗ|Α Π Ο Φ Α Σ Η|ΘΕΜΑ|Θέμα)\b', st):
+            state['header'] = False
+        lead = _lead(t)
+        if SCHOOL_PH.search(t) and 'ΟΝΟΜΑ' in t:
+            if name:
+                newp[i] = rewrite(p, lead + name)
+            else:
+                warn.append('name')
+            continue
+        key = _label(t)
+        if key and p not in handled:
+            if key not in filled:
+                filled.add(key)
+                val = school.get(key) or ''
+                if val:
+                    newp[i] = rewrite(p, t.rstrip() + ' ' + val)
+                else:
+                    warn.append(key)
+            continue
+        if state['header'] and e.get('dec_date'):
+            if re.fullmatch(r'\s*' + DATE_TXT.pattern + r'\s*', t):            # σκέτη ημερομηνία (π.χ. μετά το «Λαμία,»)
+                newp[i] = rewrite(p, lead + fmt(e['dec_date']))
+                continue
+            m = re.fullmatch(r'(\s*)(' + re.escape(place) + r'|Λαμία)\s*,?\s*(' + DATE_TXT.pattern + r')\s*', t)
+            if m:
+                newp[i] = rewrite(p, m.group(1) + m.group(2) + ', ' + fmt(e['dec_date']))
+                continue
+        if state['header'] and PROTO_LABEL.match(t) and e.get('dec_no') and not state['proto']:
+            state['proto'] = True
+            newp[i] = rewrite(p, t.rstrip() + (' ' if t.rstrip().endswith(':') else ': ') + e['dec_no'])
+            continue
+        m = INTRO.search(t)
+        if m and name_gen:
+            newp[i] = rewrite(p, t[:m.start()] + '%s του %s, έχοντας υπόψη:' % (director_title(school), name_gen) + t[m.end():].lstrip(':'))
+            continue
+        m = SIGN.search(t)
+        if m:
+            newp[i] = rewrite(p, t[:m.start()] + director_title(school, True) + t[m.end():].rstrip())
+            state['sign_at'] = (i, t[:m.start()])
+            continue
+        if KOIN_PH.match(t) and name:
+            newp[i] = rewrite(p, lead + name + ' (φάκελος εκπαιδευτικού)')
+            continue
+    # όνομα Διευθυντή κάτω από τον τίτλο, στην τελευταία κενή γραμμή πριν από το επόμενο κείμενο
+    if state['sign_at'] and director:
+        i0, lead = state['sign_at']
+        empties = []
+        for j in range(i0 + 1, len(paras)):
+            if text_of(paras[j]).strip():
+                break
+            empties.append(j)
+        if len(empties) >= 2:
+            newp[empties[-1]] = rewrite(paras[i0], lead + director)      # ίδια στοίχιση/μορφή με τον τίτλο
+    if newp:
+        it = iter(range(len(paras)))
+        xml = P_RE.sub(lambda m: newp.get(next(it), m.group(0)), xml)
+    return xml, state['proto'], sorted(set(warn))
 
 
 # ---------------------------------------------------------------- κύριες συναρτήσεις
@@ -176,9 +327,10 @@ def inspect(raw):
         r = role_of(t)
         if r == 'grant' or (GAP.search(t) and r):
             roles.append(r)
-        elif GAP.search(t) and not t.strip().startswith(('Λαμία', 'Αριθμ')) and PLACEHOLDER_DATE != t.strip():
+        elif (GAP.search(t) and not t.strip().startswith(('Λαμία', 'Αριθμ', 'Αρ.')) and PLACEHOLDER_DATE != t.strip()
+              and not INTRO.search(t) and not KOIN_PH.match(t)):
             unknown.append(t.strip()[:160])
-    return {'roles': roles, 'unknown': unknown, 'protocol': bool(re.search(r'Αριθμ\. Πρωτ', html.unescape(xml))), 'grant': 'grant' in roles}
+    return {'roles': roles, 'unknown': unknown, 'protocol': bool(re.search(r'Αρ(?:ιθ)?μ?\.?\s*Πρωτ', text_of(xml))), 'grant': 'grant' in roles}
 
 
 def build(template_path, e, school):
@@ -206,10 +358,15 @@ def build(template_path, e, school):
     xml = P_RE.sub(para, xml)
     if 'grant' not in seen:
         raise ValueError('Στο υπόδειγμα δεν βρέθηκε η παράγραφος «Χορηγούμε…». Ελέγξτε ότι ανεβάσατε το σωστό αρχείο.')
+    ok = False
     if e.get('dec_no'):
         xml, ok = fill_protocol(xml, e['dec_no'])
-        if not ok:
-            warnings.append('Δεν βρέθηκε θέση για τον αριθμό πρωτοκόλλου στην κεφαλίδα· γράψτε τον στο Word.')
+    xml, ok2, miss = fill_school(xml, e if not ok else {**e, 'dec_no': ''}, school)
+    if e.get('dec_no') and not (ok or ok2):
+        warnings.append('Δεν βρέθηκε θέση για τον αριθμό πρωτοκόλλου στην κεφαλίδα· γράψτε τον στο Word.')
+    if miss:
+        warnings.append('Το υπόδειγμα ζητά στοιχεία σχολείου που δεν έχετε συμπληρώσει (%s)· συμπληρώστε τα στα «Στοιχεία σχολείου» και ξαναφτιάξτε την απόφαση.'
+                        % ', '.join(core.SCHOOL_FIELDS[k] for k in miss))
     xml = fill_dates(xml, e['dec_date'])
     left = text_of(xml)
     if PLACEHOLDER_DATE in left:
