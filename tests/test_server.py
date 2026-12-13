@@ -94,5 +94,17 @@ class Api(unittest.TestCase):
         st, _ = self.post('/api/leaves/delete', {'year': r['year'], 'id': r['entry']['id']}); self.assertEqual(st, 200)
         self.assertFalse((core.data_dir() / r['entry']['file']).exists())
 
+    def test_base_template_and_programs(self):
+        import base64, test_compose
+        st, r = self.post('/api/leaves/template', {'files': [{'name': 'βάση.dotx', 'type': '_base', 'data': base64.b64encode(test_compose.base_doc()).decode()},
+                                                              {'name': 'ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΑΙΜΟΔΟΣΙΑΣ.docx', 'data': base64.b64encode(test_compose.type_doc()).decode()}]})
+        self.assertEqual(st, 200); self.assertTrue(r['base']['has']); self.assertEqual([x.get('error') for x in r['results']], [None, None])
+        self.assertEqual(core.school()['region'], 'ΠΕΡΙΦΕΡΕΙΑΚΗ Δ/ΝΣΗ Α/ΘΜΙΑΣ & Β/ΘΜΙΑΣ ΕΚΠ/ΣΗΣ\nΣΤΕΡΕΑΣ ΕΛΛΑΔΑΣ')   # από τη βάση
+        st, r = self.post('/api/programs/save', {'name': 'ΕΣΠΑ', 'logo': base64.b64encode(test_compose.png()).decode()})
+        self.assertEqual(st, 200)
+        raw = urllib.request.urlopen(self.base + '/api/programs/logo?t=%s&id=%s' % (server.TOKEN, r['program']['id']), timeout=10).read()
+        self.assertTrue(raw.startswith(b'\x89PNG'))
+        st, r = self.post('/api/leaves/template/delete', {'type': 'blood'}); self.assertFalse(next(t for t in r['types'] if t['id'] == 'blood')['has'])
+
 if __name__ == '__main__':
     unittest.main()

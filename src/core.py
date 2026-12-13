@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.3'
+VERSION = '0.2.4'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -215,7 +215,8 @@ SCHOOL_FIELDS = {
     'directorate': 'Διεύθυνση Εκπαίδευσης', 'director': 'Διευθυντής/ντρια', 'director_formal': 'Όνομα Διευθυντή σε επίσημα έγγραφα',
     'deputy': 'Υποδιευθυντής/ντρια',
 }
-SCHOOL_DEFAULTS = {k: '' for k in SCHOOL_FIELDS}
+HEADER_FIELDS = {'ministry': 'Υπουργείο', 'region': 'Περιφερειακή Διεύθυνση', 'directorate_head': 'Διεύθυνση Εκπαίδευσης'}
+SCHOOL_DEFAULTS = {k: '' for k in (*SCHOOL_FIELDS, *HEADER_FIELDS)}
 SCHOOL_DEFAULTS.update(protocol_year='calendar', copy_rows=9, copy_alert_days=7, protocol_on=False, local_holidays='')
 
 
@@ -229,6 +230,9 @@ def save_school(req):
     for k in SCHOOL_FIELDS:
         if k in req:
             out[k] = str(req[k] or '').strip()[:300]
+    for k in HEADER_FIELDS:                       # γραμμές της κεφαλίδας των αποφάσεων (μία ή περισσότερες)
+        if k in req:
+            out[k] = '\n'.join(' '.join(x.split()) for x in str(req[k] or '').splitlines() if x.strip())[:400]
     if 'protocol_year' in req:
         if req['protocol_year'] not in ('calendar', 'school'):
             raise ValueError('Άγνωστος τρόπος αρίθμησης πρωτοκόλλου.')
@@ -247,7 +251,7 @@ def save_school(req):
 
 # ---------------------------------------------------------------- εκπαιδευτικοί
 RELATIONS = ('μόνιμος', 'αναπληρωτής', 'ωρομίσθιος')
-TEACHER_FIELDS = ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation', 'active', 'notes')
+TEACHER_FIELDS = ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation', 'program', 'active', 'notes')
 
 
 def teachers():
@@ -269,6 +273,7 @@ def _clean_teacher(t, old=None):
     t['relation'] = t.get('relation') if t.get('relation') in RELATIONS else 'μόνιμος'
     t['active'] = t.get('active', True) is not False
     t['notes'] = str(t.get('notes') or '').strip()[:500]
+    t['program'] = str(t.get('program') or '')[:40] if t['relation'] != 'μόνιμος' else ''
     return t
 
 

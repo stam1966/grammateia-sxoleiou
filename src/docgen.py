@@ -27,6 +27,8 @@ def text_of(p):
 
 def role_of(text):
     s = text.strip()
+    if 'αίτηση' in s and 'γνωμάτευση' in s and s.find('αίτηση') < s.find('γνωμάτευση') and GAP.search(s):
+        return 'request'                                    # «Την … αίτηση … και την ιατρική γνωμάτευση …» (αναπληρωτές)
     for role, keys in ROLES:
         if any(k in s for k in keys) and (role != 'grant' or s.startswith('Χορηγούμε') or s[:4].strip('0123456789. ').startswith('Χορ')):
             return role
@@ -121,6 +123,74 @@ def texts(e, school):
         out['approval'] = 'Την από %s%s, έγκριση της %s, με την οποία πιστοποιείται ότι %s %s εκπ/κού κ. %s, χρήζει περιοδικής νοσηλείας.' % (
             fmt(x['appr_date']), (' με αριθμ. πρωτ.: ' + x['appr_no']) if x.get('appr_no') else '', x['appr_body'], x['patient'], TOU, tc['gen'])
     return out
+
+
+# ---------------------------------------------------------------- συμπλήρωση κενών μέσα στο κείμενο του υποδείγματος
+# Κρατά τη διατύπωση της Διεύθυνσης: γεμίζει μόνο τα κενά («……», «ΠΕ…», «στον/στην» κ.λπ.).
+G = r'(?:\s*(?:[.…]{2,}|…|\[[^\]]{0,4}\]|' + re.escape(PLACEHOLDER_DATE) + r'))+'
+GAP_ANY = re.compile(r'[.…]{3,}|…{2,}|…|\[(?:…|\.\.)\]|' + re.escape(PLACEHOLDER_DATE))
+
+
+def _gender_words(t, male):
+    pairs = [('στον/στην', 'στον', 'στην'), ('του/της', 'του', 'της'), ('τον/την', 'τον', 'την'), ('Ο/Η', 'Ο', 'Η'), ('ο/η', 'ο', 'η'),
+             ('ενδιαφερόμενου/ης', 'ενδιαφερόμενου', 'ενδιαφερόμενης'), ('ενδιαφερόμενο/η', 'ενδιαφερόμενο', 'ενδιαφερόμενη')]
+    for a, m, f in pairs:
+        t = t.replace(a, m if male else f)
+    t = re.sub(r'\bτ(?=[.…]*…)[.…]+(?=\s)', 'του' if male else 'της', t)               # «αίτηση τ… εκπαιδευτικού»
+    t = re.sub(r'\b(του|της)(?:…|\.{2,})+', r'\1', t)                                  # «του/της…» → «της»
+    t = re.sub(r'αναπληρ[.…]+(?=\s*εκπαιδευτικού)', 'αναπληρωτή' if male else 'αναπληρώτριας', t)
+    t = re.sub(r'αναπληρ[.…]+(?=\s*εκπαιδευτικό)', 'αναπληρωτή' if male else 'αναπληρώτρια', t)
+    return t
+
+
+def fill_slots(t, role, e, school):
+    """Γεμίζει τα κενά της παραγράφου «Χορηγούμε» ή «αίτηση». Επιστρέφει (κείμενο, αν έμειναν κενά)."""
+    lt = leaves.BY_ID[e['type']]; tc = e['teacher']; male = tc.get('gender') == 'm'
+    n, kind = e['days'], lt['count']
+    t = _gender_words(t, male)
+    name = tc['acc'] if role == 'grant' else tc['gen']
+    school_name = school.get('name') or ''
+    # αριθμός/ημερομηνία αίτησης: «Την αριθμ. πρωτ. …… αίτηση», «Την από [ημ.] αίτηση», «Την υπ’ αριθ. πρωτ. ……/……-…… αίτηση»
+    if role == 'request':
+        if e['req_no']:
+            ref = 'αριθμ. πρωτ. %s/%s' % (e['req_no'], fmt_dash(e['req_date'])) if (e['req_date'] and '/' not in e['req_no']) else 'αριθμ. πρωτ. ' + e['req_no']
+        else:
+            ref = 'από ' + fmt(e['req_date'])
+        t = re.sub(r'^(\s*(?:\d+\s*[.)]\s*)?Τη[ν]?\s+)(.*?)(\s*αίτηση\b)', lambda m: m.group(1) + ref + m.group(3)
+                   if re.search(r'αριθ|πρωτ|από|' + G, m.group(2)) or not m.group(2).strip() else m.group(0), t, count=1)
+    # όνομα
+    t = re.sub(r'(κ\.)' + G, lambda m: m.group(1) + ' ' + name, t, count=1)
+    t = re.sub(r'(Χορηγούμε\s+στ(?:ον|ην))' + G, lambda m: m.group(1) + ' ' + name, t, count=1)
+    t = re.sub(r'(εκπαιδευτικό|εκπαιδευτικού|της|του)' + G, lambda m: m.group(1) + ' ' + name, t, count=1) if GAP_ANY.search(t.split('κλάδου')[0]) else t
+    # κλάδος (και σταθερό «ΠΕ70» του υποδείγματος → ο κλάδος του εκπαιδευτικού)
+    if tc.get('klados'):
+        t = re.sub(r'(κλάδου\s+)ΠΕ\s*-?\s*(?:\d+(?:\.\d+)?)?(?:' + G + r')?', lambda m: m.group(1) + tc['klados'] + ' ', t, count=1)
+        t = re.sub(r'ΠΕ\s*-?(?:' + G + r')', tc['klados'] + ' ', t, count=1)
+    # Α.Μ.
+    if tc.get('am'):
+        t = re.sub(r'Α\.?\s*Μ\.?(?:' + G + r')', 'Α.Μ. ' + tc['am'], t, count=1)
+    else:
+        t = re.sub(r'\s*(?:με\s+)?Α\.?\s*Μ\.?(?:' + G + r')', '', t, count=1)
+    # σχολείο
+    if school_name:
+        t = re.sub(r'(στο|του)\s+(?:' + G + r'\s*)?(?:ΔΣ\s*[-/]\s*Ν\s*/?\s*Γ|Δ\.\s*Σ\.)(?:' + G + r')\s*,*', lambda m: '%s %s, ' % (m.group(1), school_name if m.group(1) == 'στο' else (school.get('name_gen') or school_name)), t, count=1)
+    # ημέρες ολογράφως και αριθμητικά: «……… (…)»
+    words = days_text(n, kind).split(' (')[0]
+    t = re.sub(r'(?:' + G + r')\s*\(\s*0?(?:' + G + r'|\s*)\s*\)', ' %s (%d) ' % (words, n), t, count=1)
+    if n == 1:
+        t = re.sub(r'εργάσιμων(\s+)ημερών', r'εργάσιμης\1ημέρας', t).replace('εργάσιμων με', 'εργάσιμης ημέρας με').replace(' ημερών', ' ημέρας')
+    else:
+        t = t.replace('εργάσιμων με', 'εργάσιμων ημερών με')
+    t = re.sub(r'ημερ(?:[.…]+)', 'ημέρας' if n == 1 else 'ημερών', t)
+    # ημερομηνίες
+    one = e['from'] == e['to']
+    t = re.sub(r'από' + G + r'\s*\.?\s*έως\s+και\s+(?:στις\s+)?(?:' + G + r')', 'στις %s' % fmt(e['from']) if one else 'από %s έως και %s' % (fmt(e['from']), fmt(e['to'])), t, count=1)
+    t = re.sub(r'από' + G + r'(?!\s*έως)', 'στις %s' % fmt(e['from']) if one else 'από %s έως και %s' % (fmt(e['from']), fmt(e['to'])), t, count=1)
+    t = re.sub(r'στις' + G, 'στις ' + fmt(e['from']), t)
+    t = re.sub(r'\s{2,}', ' ', t)
+    t = re.sub(r'\s+([,.])', r'\1', t)
+    t = re.sub(r',(?:\s*,)+', ',', t)
+    return t, bool(GAP_ANY.search(t))
 
 
 # ---------------------------------------------------------------- κεφαλίδα: ημερομηνία και αριθμός πρωτοκόλλου
@@ -333,12 +403,23 @@ def inspect(raw):
     return {'roles': roles, 'unknown': unknown, 'protocol': bool(re.search(r'Αρ(?:ιθ)?μ?\.?\s*Πρωτ', text_of(xml))), 'grant': 'grant' in roles}
 
 
-def build(template_path, e, school):
-    """Επιστρέφει (bytes .docx, προειδοποιήσεις)."""
+def build(template_path, e, school, base_path=None, logo=None):
+    """Επιστρέφει (bytes .docx, προειδοποιήσεις).
+    base_path: η «βάση» του σχολείου (κεφαλίδα/υπογραφή)· από το υπόδειγμα παίρνεται μόνο το μεσαίο κομμάτι.
+    logo: (bytes, 'png'|'jpeg') λογότυπο προγράμματος για το υποσέλιδο."""
+    import compose
     raw = template_path.read_bytes()
     zin = _open(raw)
     xml = zin.read(DOC).decode('utf-8')
-    want = texts(e, school); warnings = []
+    warnings = []
+    if base_path and base_path.exists() and base_path.resolve() != template_path.resolve():
+        zb = _open(base_path.read_bytes())
+        try:
+            xml = compose.compose_koin(compose.compose(zb.read(DOC).decode('utf-8'), xml), xml)
+            zin = zb
+        except ValueError as ex:
+            warnings.append('Χρησιμοποιήθηκε ολόκληρο το υπόδειγμα, χωρίς τη βάση: ' + str(ex))
+    want = texts(e, school)
     seen = set()
 
     def para(m):
@@ -351,6 +432,12 @@ def build(template_path, e, school):
                 seen.add(r)
                 if want[r] is None:
                     return ''                                  # προαιρετικό σχετικό που δεν ισχύει
+                if r in ('grant', 'request'):                  # η διατύπωση του υποδείγματος, με τα κενά συμπληρωμένα
+                    filled, left = fill_slots(t, r, e, school)
+                    if not left:
+                        return rewrite(p, filled.strip())
+                    if r == 'grant':
+                        warnings.append('Η παράγραφος «Χορηγούμε» γράφτηκε με το κείμενο της εφαρμογής (δεν αναγνωρίστηκαν όλα τα κενά του υποδείγματος)· ελέγξτε την.')
                 pre = re.match(r'\s*(\d+\s*\.\s*)', t)
                 return rewrite(p, (pre.group(1) if pre else '') + want[r])
             warnings.append('Δεν συμπληρώθηκε: «' + t.strip()[:90] + '…»')
@@ -368,20 +455,21 @@ def build(template_path, e, school):
         warnings.append('Το υπόδειγμα ζητά στοιχεία σχολείου που δεν έχετε συμπληρώσει (%s)· συμπληρώστε τα στα «Στοιχεία σχολείου» και ξαναφτιάξτε την απόφαση.'
                         % ', '.join(core.SCHOOL_FIELDS[k] for k in miss))
     xml = fill_dates(xml, e['dec_date'])
+    xml = compose.apply_header(xml, school)
     left = text_of(xml)
     if PLACEHOLDER_DATE in left:
         warnings.append('Έμεινε κενό πεδίο ημερομηνίας· συμπληρώστε το στο Word.')
     if re.search(r'…|\.{4,}', left):
         warnings.append('Έμειναν «……» στο έγγραφο· ελέγξτε το στο Word.')
+    files = {i.filename: zin.read(i.filename) for i in zin.infolist()}
+    files['[Content_Types].xml'] = files['[Content_Types].xml'].replace(b'template.main+xml', b'document.main+xml')
+    files[DOC] = xml.encode('utf-8')
+    if logo and logo[0]:
+        files = compose.add_logo(files, logo[0], logo[1])
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        for item in zin.infolist():
-            data = zin.read(item.filename)
-            if item.filename == '[Content_Types].xml':
-                data = data.replace(b'template.main+xml', b'document.main+xml')
-            elif item.filename == DOC:
-                data = xml.encode('utf-8')
-            z.writestr(item, data)
+        for name, data in files.items():
+            z.writestr(name, data)
     return out.getvalue(), warnings
 
 

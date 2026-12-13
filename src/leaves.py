@@ -14,12 +14,12 @@ import core, store
 TYPES = [
     {'id': 'regular', 'label': 'Κανονική άδεια', 'count': 'work', 'keys': ['κανονικ'],
      'grant': 'κανονική άδεια {DAYS} με αποδοχές {RANGE}, για τους λόγους που αναφέρει στην αίτησή {TOU}.'},
-    {'id': 'sick', 'label': 'Αναρρωτική άδεια', 'count': 'cal', 'keys': ['αναρρωτικ'], 'not': ['βραχυχρον'],
+    {'id': 'sick', 'label': 'Αναρρωτική άδεια', 'count': 'cal', 'keys': ['αναρρωτικ'], 'not': ['βραχυχρον', 'βραχ'],
      'req_suffix': ', για χορήγηση αναρρωτικής άδειας',
      'extras': [('doc_date', 'Ημερομηνία ιατρικής γνωμάτευσης ή υπεύθυνης δήλωσης', 'date', True),
                 ('doc_kind', 'Δικαιολογητικό', ['ιατρική γνωμάτευση', 'υπεύθυνη δήλωση'], True)],
      'grant': 'αναρρωτική άδεια {DAYS} με αποδοχές, {RANGE}.'},
-    {'id': 'sick_short', 'label': 'Βραχυχρόνια αναρρωτική άδεια', 'count': 'cal', 'keys': ['βραχυχρον'],
+    {'id': 'sick_short', 'label': 'Βραχυχρόνια αναρρωτική άδεια', 'count': 'cal', 'keys': ['βραχυχρον', 'βραχ'],
      'req_suffix': ', για χορήγηση αναρρωτικής άδειας',
      'extras': [('doc_date', 'Ημερομηνία ιατρικής γνωμάτευσης ή υπεύθυνης δήλωσης', 'date', True),
                 ('doc_kind', 'Δικαιολογητικό', ['ιατρική γνωμάτευση', 'υπεύθυνη δήλωση'], True)],
@@ -50,6 +50,8 @@ TYPES = [
                 ('appr_body', 'Φορέας που την εξέδωσε (σε γενική, π.χ. «Υγειονομικής Επιτροπής»)', 'text', True),
                 ('patient', 'Ποιος χρήζει νοσηλείας (π.χ. «η κ. Ελένη Π., θυγατέρα»)', 'text', True)],
      'grant': 'ειδική άδεια νοσήματος {DAYS} με αποδοχές {RANGE}.'},
+    {'id': 'exams', 'label': 'Ειδική άδεια εξετάσεων', 'count': 'work', 'keys': ['εξετάσεων', 'εξετασεων'],
+     'grant': 'ειδική άδεια εξετάσεων {DAYS} με αποδοχές, {RANGE}.'},
     {'id': 'gyn', 'label': 'Άδεια για ετήσιο γυναικολογικό έλεγχο', 'count': 'work', 'single': True, 'keys': ['γυναικολογ'],
      'req_suffix': ', για χορήγηση άδειας για τον ετήσιο γυναικολογικό έλεγχο',
      'grant': 'άδεια για ετήσιο γυναικολογικό έλεγχο {DAYS} {RANGE}.'},
@@ -123,12 +125,37 @@ def tpl_dir():
     return core.data_dir() / 'protypa' / 'adeies'
 
 
-def template(tid):
+VARIANTS = ('', 'a')                 # '' μόνιμοι, 'a' αναπληρωτές (και ωρομίσθιοι)
+BASE = '_base'
+
+
+def slot(tid, variant=''):
+    return tid + ('@a' if variant == 'a' else '')
+
+
+def template(tid, variant=''):
     for ext in ('.dotx', '.docx'):
-        p = tpl_dir() / (tid + ext)
+        p = tpl_dir() / (slot(tid, variant) + ext)
         if p.exists():
             return p
     return None
+
+
+def variant_of(teacher):
+    return 'a' if (teacher or {}).get('relation') in ('αναπληρωτής', 'ωρομίσθιος') else ''
+
+
+def pick_template(tid, teacher):
+    """Το υπόδειγμα για τον εκπαιδευτικό: του αναπληρωτή αν υπάρχει, αλλιώς του μόνιμου. (path, χρησιμοποιήθηκε_του_μόνιμου)"""
+    v = variant_of(teacher)
+    p = template(tid, v)
+    if p or not v:
+        return p, False
+    return template(tid, ''), True
+
+
+def base_template():
+    return template(BASE)
 
 
 def guess_type(filename):
@@ -140,35 +167,120 @@ def guess_type(filename):
     return None
 
 
-def save_template(tid, name, b64):
-    if tid not in BY_ID:
-        raise ValueError('Άγνωστο είδος άδειας.')
+def guess_variant(filename, raw=None):
+    n = core.strip_accents(Path(filename).stem).lower()
+    if re.search(r'αναπλ|εσπα|πδε\b|espa|anapl', n):
+        return 'a'
+    if raw:
+        try:
+            import docgen, compose
+            xml = compose.zipfile.ZipFile(compose.io.BytesIO(raw)).read(docgen.DOC).decode('utf-8')
+            subj = next((docgen.text_of(p) for p in docgen.P_RE.findall(xml) if compose.SUBJECT.match(docgen.text_of(p))), '')
+            if re.search(r'αναπληρ', subj, re.I):
+                return 'a'
+        except Exception:
+            pass
+    return ''
+
+
+def read_word(name, b64):
+    """Τα bytes ενός .dotx/.docx (ή .doc, που μετατρέπεται με το Word του υπολογιστή) και η κατάληξη αποθήκευσης."""
+    import compose
     ext = Path(str(name)).suffix.lower()
-    if ext not in ('.dotx', '.docx'):
-        raise ValueError('Το υπόδειγμα πρέπει να είναι αρχείο Word (.dotx ή .docx).')
     raw = base64.b64decode(b64)
-    if not raw.startswith(b'PK') or len(raw) > 10_000_000:
-        raise ValueError('Μη έγκυρο αρχείο Word.')
-    import docgen
-    report = docgen.inspect(raw)                 # ελέγχει ότι διαβάζεται, πριν το κρατήσουμε
+    if len(raw) > 15_000_000:
+        raise ValueError('Το αρχείο είναι πολύ μεγάλο.')
+    if ext == '.doc' or raw.startswith(compose.OLE):
+        raw, ext = compose.doc_to_docx(raw, Path(str(name)).name), '.docx'
+    if ext not in ('.dotx', '.docx') or not raw.startswith(b'PK'):
+        raise ValueError('Το υπόδειγμα πρέπει να είναι αρχείο Word (.dotx, .docx ή .doc).')
+    return raw, ext
+
+
+def save_template(tid, name, b64, variant=None):
+    if tid != BASE and tid not in BY_ID:
+        raise ValueError('Άγνωστο είδος άδειας.')
+    raw, ext = read_word(name, b64)
+    import docgen, compose, zipfile
+    try:
+        report = docgen.inspect(raw)             # ελέγχει ότι διαβάζεται, πριν το κρατήσουμε
+    except (zipfile.BadZipFile, KeyError, UnicodeDecodeError):
+        raise ValueError('Το αρχείο Word είναι κατεστραμμένο ή δεν διαβάζεται.')
+    if tid == BASE:
+        variant = ''
+        xml = compose.zipfile.ZipFile(compose.io.BytesIO(raw)).read(docgen.DOC).decode('utf-8')
+        if compose.middle_of(xml)[1] is None:
+            raise ValueError('Στη βάση δεν βρέθηκε ο τίτλος «ΑΠΟΦΑΣΗ». Ανεβάστε ένα δικό σας υπόδειγμα απόφασης.')
+        report['header'] = compose.header_values(raw)
+    elif variant is None:
+        variant = guess_variant(name, raw)
+    key = slot(tid, variant)
     d = tpl_dir(); d.mkdir(parents=True, exist_ok=True)
-    for old in (d / (tid + '.dotx'), d / (tid + '.docx')):
-        if old.exists():
-            old.unlink()
-    (d / (tid + ext)).write_bytes(raw)
-    store.write(d / (tid + '.json'), {'original': Path(str(name)).name, 'added': core.now()})
+    meta = {'original': Path(str(name)).name, 'added': core.now(), 'variant': variant}
+    old = template(tid, variant)
+    if old and tid != BASE:                      # τι άλλαξε στα σχετικά σε σχέση με το προηγούμενο
+        try:
+            a, b = compose.related(old.read_bytes()), compose.related(raw)
+            k = lambda x: re.sub(r'[^0-9α-ωa-z/]', '', core.fold(x))
+            ka, kb = {k(x) for x in a}, {k(x) for x in b}
+            meta['changes'] = {'added': [x for x in b if k(x) not in ka], 'removed': [x for x in a if k(x) not in kb],
+                               'previous': (store.read(d / (key + '.json'), {}) or {}).get('original', '')}
+        except Exception:
+            pass
+    if old:
+        arch = d / 'palia'; arch.mkdir(exist_ok=True)
+        old.replace(arch / ('%s_%s%s' % (core.now()[:10].replace('-', ''), key, old.suffix)))
+    for o in (d / (key + '.dotx'), d / (key + '.docx')):
+        if o.exists():
+            o.unlink()
+    (d / (key + ext)).write_bytes(raw)
+    meta['directorate'] = compose.is_directorate(compose.zipfile.ZipFile(compose.io.BytesIO(raw)).read(docgen.DOC).decode('utf-8'))
+    store.write(d / (key + '.json'), meta)
+    report['variant'] = variant
+    report['changes'] = meta.get('changes')
     return report
+
+
+def delete_template(tid, variant=''):
+    d = tpl_dir(); key = slot(tid, variant)
+    for o in (d / (key + '.dotx'), d / (key + '.docx'), d / (key + '.json')):
+        if o.exists():
+            o.unlink()
+
+
+def _meta(tid, variant=''):
+    p = template(tid, variant)
+    m = (store.read(tpl_dir() / (slot(tid, variant) + '.json'), {}) or {}) if p else {}
+    return {'has': bool(p), 'original': m.get('original', ''), 'added': m.get('added', ''), 'directorate': bool(m.get('directorate')),
+            'changes': m.get('changes')}
+
+
+def _child_ok(tid):
+    """Το υπόδειγμα ασθένειας τέκνου είναι διορθωμένο (το παλιό έγραφε «κανονική άδεια»);"""
+    p = template(tid)
+    if not p:
+        return False
+    try:
+        import docgen, zipfile
+        xml = zipfile.ZipFile(p).read(docgen.DOC).decode('utf-8')
+        grant = next((docgen.text_of(x) for x in docgen.P_RE.findall(xml) if docgen.text_of(x).strip().startswith('Χορηγούμε')), '')
+        return 'τέκν' in grant or 'τεκν' in grant
+    except Exception:
+        return False
 
 
 def templates_info():
     out = []
     for t in TYPES:
-        p = template(t['id'])
-        meta = store.read(tpl_dir() / (t['id'] + '.json'), {}) if p else {}
-        out.append({'id': t['id'], 'label': t['label'], 'has': bool(p), 'original': (meta or {}).get('original', ''),
-                    'added': (meta or {}).get('added', ''), 'pending': bool(t.get('pending')), 'count': t['count'],
+        m, a = _meta(t['id']), _meta(t['id'], 'a')
+        out.append({'id': t['id'], 'label': t['label'], 'has': m['has'], 'original': m['original'], 'added': m['added'], 'm': m, 'a': a,
+                    'pending': bool(t.get('pending')) and not _child_ok(t['id']), 'count': t['count'],
                     'single': bool(t.get('single')), 'extras': [{'key': k, 'label': l, 'kind': kd, 'req': rq} for k, l, kd, rq in t.get('extras', [])]})
     return out
+
+
+def base_info():
+    return _meta(BASE)
 
 
 # ---------------------------------------------------------------- βιβλίο αδειών
@@ -215,7 +327,8 @@ def clean(req, school):
     if not req_no and not req_date:
         raise ValueError('Γράψτε τον αριθμό πρωτοκόλλου ή την ημερομηνία της αίτησης.')
     return {'type': t['id'], 'teacher_id': teacher['id'],
-            'teacher': {k: teacher.get(k, '') for k in ('name', 'gen', 'acc', 'gender', 'klados', 'am')},
+            'teacher': {k: teacher.get(k, '') for k in ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation')},
+            'program': teacher.get('program', '') if variant_of(teacher) else '',
             'from': start, 'to': end, 'days': days, 'auto_days': auto, 'skipped': skipped[:40],
             'req_no': req_no, 'req_date': req_date,
             'dec_no': ' '.join(str(req.get('dec_no') or '').split())[:60], 'dec_date': core.check_date(req.get('dec_date') or core.today(), 'Ημερομηνία απόφασης'),

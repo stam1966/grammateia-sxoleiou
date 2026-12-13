@@ -102,9 +102,9 @@ class Generate(unittest.TestCase):
         self.assertEqual(warnings, [])
         z = zipfile.ZipFile(io.BytesIO(data)); xml = z.read('word/document.xml').decode()
         txt = docgen.text_of(xml)
-        self.assertIn('Χορηγούμε στον κ. Κοκολόγο Σταμάτιο, εκπαιδευτικό κλάδου ΠΕ70 με Α.Μ. 612345, που υπηρετεί στο 22ο Δημοτικό Σχολείο Λαμίας, '
-                      'κανονική άδεια τεσσάρων (4) εργάσιμων ημερών με αποδοχές από 18/12/2026 έως και 23/12/2026, για τους λόγους που αναφέρει στην αίτησή του.', txt)
-        self.assertIn('Την αριθμ. πρωτ. 1234/11-12-2026 αίτηση του εκπαιδευτικού κ. Κοκολόγου Σταματίου.', txt)
+        # η διατύπωση του υποδείγματος, με τα κενά συμπληρωμένα
+        self.assertIn('Χορηγούμε στον κ. Κοκολόγο Σταμάτιο, κλάδου ΠΕ70 κανονική άδεια τεσσάρων (4) εργάσιμων ημερών από 18/12/2026 έως και 23/12/2026.', txt)
+        self.assertIn('Την αριθμ. πρωτ. 1234/11-12-2026 αίτηση του εκπαιδευτικού κ. Κοκολόγου Σταματίου', txt)
         self.assertIn('1240', txt); self.assertNotIn('156', txt); self.assertIn('12/12/2026', txt)
         self.assertNotIn('Κάντε κλικ', txt); self.assertNotIn('…', txt)
         self.assertIn('Α Π Ο Φ Α Σ Ι Ζ Ο Υ Μ Ε', txt); self.assertIn('<w:b/>', xml)          # τα υπόλοιπα μένουν
@@ -129,7 +129,7 @@ class Generate(unittest.TestCase):
                      '        Ο ΔΙΕΥΘΥΝΤΗΣ', '        Κοκολόγος Σταμάτιος', '22ο Δημοτικό Σχολείο Λαμίας (φάκελος εκπαιδευτικού)'):
             self.assertIn(want, ts)
         self.assertNotIn('FF0000', xml)                                     # χωρίς το κόκκινο των σημείων συμπλήρωσης
-        self.assertEqual(len(warnings), 1); self.assertIn('Ηλεκτρ. ταχυδρομείο', warnings[0])   # λείπει το email
+        self.assertTrue(any('Ηλεκτρ. ταχυδρομείο' in w for w in warnings), warnings)   # λείπει το email
         self.assertIn('E-mail:', ts)
 
     def test_validation(self):

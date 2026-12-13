@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, eforms, docgen, leaves, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, leaves, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -78,10 +78,15 @@ def leaves_print(sy, entries, school):
 
 
 def make_decision(sy, entry, school):
-    tpl = leaves.template(entry['type'])
+    tpl, fallback = leaves.pick_template(entry['type'], entry['teacher'])
     if not tpl:
         raise ValueError('Λείπει το υπόδειγμα για «' + leaves.BY_ID[entry['type']]['label'] + '». Φορτώστε το στα «Υποδείγματα».')
-    data, warnings = docgen.build(tpl, entry, school)
+    logo = compose.program_logo(entry.get('program')) if leaves.variant_of(entry['teacher']) else (None, None)
+    data, warnings = docgen.build(tpl, entry, school, leaves.base_template(), logo)
+    if fallback:
+        warnings.insert(0, 'Δεν υπάρχει υπόδειγμα αναπληρωτή για «%s»· χρησιμοποιήθηκε του μόνιμου. Ελέγξτε τα σχετικά.' % leaves.BY_ID[entry['type']]['label'])
+    if leaves.variant_of(entry['teacher']) and entry.get('program') and not logo[0]:
+        warnings.append('Το πρόγραμμα του εκπαιδευτικού δεν έχει λογότυπο· το υποσέλιδο έμεινε κενό.')
     folder = leaves.out_dir(sy); folder.mkdir(parents=True, exist_ok=True)
     if entry.get('file') and (core.data_dir() / entry['file']).exists():
         dst = core.data_dir() / entry['file']                 # διόρθωση: ίδιο αρχείο
@@ -119,7 +124,8 @@ def state():
             'summary': protocol.summary(data, s['copy_alert_days']), 'start': data.get('start', 1), 'teachers': core.teachers(),
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
             'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode(),
-            'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [], 'sy': core.school_year_of(core.today()),
+            'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [],
+            'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()),
             'leave_years': leaves.years() if leaves_allowed() else [],
             'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0}
 
@@ -193,6 +199,11 @@ class Handler(BaseHTTPRequestHandler):
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
+                if u.path == '/api/programs/logo':
+                    raw, kind = compose.program_logo(q.get('id', [''])[0])
+                    if not raw:
+                        return self.send(404, b'', 'text/plain')
+                    return self.send(200, raw, 'image/' + kind)
                 if u.path == '/api/law/pdf':                  # PDF της βιβλιοθήκης (ο προβολέας του Edge ανοίγει στο #page=N)
                     f = nomothesia.pdf_file(q.get('doc', ['0'])[0])
                     return self.send(200, f.read_bytes(), 'application/pdf')
@@ -342,13 +353,28 @@ class Handler(BaseHTTPRequestHandler):
             for f in files:
                 tid = f.get('type') or leaves.guess_type(f.get('name', ''))
                 if not tid:
-                    done.append({'name': f.get('name'), 'error': 'Δεν αναγνωρίστηκε το είδος από το όνομα του αρχείου.'}); continue
+                    done.append({'name': f.get('name'), 'error': 'Δεν αναγνωρίστηκε το είδος από το όνομα του αρχείου· ανεβάστε το από τη γραμμή του είδους.'}); continue
                 try:
-                    rep = leaves.save_template(tid, f.get('name', ''), f['data'])
-                    done.append({'name': f.get('name'), 'type': tid, 'label': leaves.BY_ID[tid]['label'], 'report': rep})
+                    rep = leaves.save_template(tid, f.get('name', ''), f['data'], f.get('variant'))
+                    if tid == leaves.BASE:                  # η κεφαλίδα της βάσης γεμίζει τα κενά πεδία των Στοιχείων σχολείου
+                        sc = core.school()
+                        fill = {k: v for k, v in (rep.get('header') or {}).items() if v and not sc.get(k)}
+                        if fill:
+                            core.save_school(fill)
+                    label = 'Βάση (κεφαλίδα και υπογραφή)' if tid == leaves.BASE else leaves.BY_ID[tid]['label'] + (' — αναπληρωτές' if rep.get('variant') == 'a' else '')
+                    done.append({'name': f.get('name'), 'type': tid, 'label': label, 'report': rep})
                 except ValueError as ex:
                     done.append({'name': f.get('name'), 'type': tid, 'error': str(ex)})
-            return {'results': done, 'types': leaves.templates_info()}
+            return {'results': done, 'types': leaves.templates_info(), 'base': leaves.base_info()}
+        if a == '/api/leaves/template/delete':
+            leaves.delete_template(req['type'], req.get('variant', ''))
+            return {'types': leaves.templates_info(), 'base': leaves.base_info()}
+        if a == '/api/programs/save':
+            director_only('Τα προγράμματα')
+            p = compose.save_program(req); return {'program': p, 'programs': compose.programs()}
+        if a == '/api/programs/delete':
+            director_only('Τα προγράμματα')
+            compose.delete_program(req['id']); return {'programs': compose.programs()}
         # ---- σχολείο και εκπαιδευτικοί
         if a == '/api/school/save':
             director_only('Τα στοιχεία του σχολείου')
@@ -363,8 +389,9 @@ class Handler(BaseHTTPRequestHandler):
             director_only('Οι εκπαιδευτικοί')
             r = core.import_orologio(); return {**r, 'teachers': core.teachers()}
         if a == '/api/teachers/cases':
-            g, c = core.name_cases(req.get('name', ''), req.get('gender', 'f'))
-            return {'gen': g, 'acc': c}
+            gender = req.get('gender') if req.get('gender') in ('m', 'f') else core.guess_gender(req.get('name', ''))
+            g, c = core.name_cases(req.get('name', ''), gender)
+            return {'gen': g, 'acc': c, 'gender': gender}
         # ---- ρυθμίσεις, εμφάνιση, σουίτα
         if a == '/api/settings/save':
             return {'settings': core.save_settings(**{k: bool(req[k]) for k in ('check_updates',) if k in req})}
