@@ -17,7 +17,7 @@ TITLE = re.compile(r'^\s*[AΑ]\s*Π\s*Ο\s*Φ\s*Α\s*Σ\s*Η\s*:?\s*$')
 DECIDE = re.compile(r'^\s*Α\s*Π\s*Ο\s*Φ\s*Α\s*Σ\s*Ι\s*Ζ\s*Ο\s*Υ\s*Μ\s*Ε\s*:?\s*$')
 SUBJECT = re.compile(r'^\s*(?:ΘΕΜΑ|Θέμα)\s*:', re.I)
 INTRO_ANY = re.compile(r'[Έέ]χοντας\s+υπόψη', re.I)
-END = re.compile(r'^\s*(?:ΚΟΙΝ\b|(?:Ο/Η|Η/Ο)\s*ΔΙΕΥΘΥΝΤ|Ο\s+ΔΙΕΥΘΥΝΤΗΣ|Η\s+ΔΙΕΥΘΥΝΤΡΙΑ|Ο\s+Διευθυντής\s+του\s+Σχολείου|Η\s+Διευθύντρια\s+του\s+Σχολείου)', re.I)
+END = re.compile(r'^\s*(?:ΚΟΙΝ\b|(?:Ο/Η|Η/Ο)\s*ΔΙΕΥΘΥΝΤ|Ο\s+ΔΙΕΥΘΥΝΤΗΣ|Η\s+ΔΙΕΥΘΥΝΤΡΙΑ|Ο\s+Διευθυντής\s+του\s+Σχολείου|Η\s+Διευθύντρια\s+του\s+Σχολείου|\{\{director_title\}\}\s+του\s+Σχολείου)', re.I)
 KOIN = re.compile(r'^\s*ΚΟΙΝ\.?\s*:?\s*$', re.I)
 NUMPR = re.compile(r'<w:numPr>.*?</w:numPr>', re.S)
 HEAD_GROUPS = [('ministry', re.compile(r'^\s*ΥΠΟΥΡΓΕΙΟ', re.I)),
@@ -204,6 +204,48 @@ def compose_koin(xml, type_xml):
         return xml
     donor = bps[bitems[0]][2]
     return xml[:a] + ''.join(rewrite(donor, _strip_num(t)) for t in texts) + xml[b:]
+
+
+# ---------------------------------------------------------------- προεπιλεγμένη βάση με πεδία {{…}}
+DEFAULT_BASE = Path(__file__).resolve().parent / 'assets' / 'vasi_apofasis.dotx'
+TOKEN = re.compile(r'\{\{(\w+)\}\}')
+
+
+def token_values(e, school):
+    import docgen
+    v = {k: str(school.get(k) or '').strip() for k in ('name', 'name_gen', 'address', 'tk_city', 'phone', 'email', 'ministry', 'region', 'directorate_head', 'directorate')}
+    v['name_gen'] = v['name_gen'] or v['name']
+    v['place'] = str(school.get('place') or '').strip() or 'Λαμία'
+    v['director'] = str(school.get('director_formal') or school.get('director') or '').strip()
+    v['info'] = str(school.get('info') or '').strip() or v['director']
+    v['director_title'] = docgen.director_title(school)
+    v['date'] = docgen.fmt(e['dec_date']) if e.get('dec_date') else ''
+    return v
+
+
+def fill_tokens(xml, e, school):
+    """Τα πεδία {{…}} της προεπιλεγμένης βάσης από τα Στοιχεία σχολείου. Επιστρέφει (xml, πεδία που λείπουν)."""
+    if '{{' not in xml:
+        return xml, []
+    v = token_values(e, school); missing = []
+    out, last = [], 0
+    for m in P_RE.finditer(xml):
+        p = m.group(0); t = text_of(p)
+        if '{{' not in t:
+            continue
+        for k in TOKEN.findall(t):
+            if not v.get(k):
+                missing.append(k)
+        if t.strip() == '{{directorate}}' or ('({{directorate}})' in t and not v.get('directorate')):
+            t = t.replace(' ({{directorate}})', '').replace('({{directorate}})', '')
+        one = TOKEN.fullmatch(t.strip())
+        if one and '\n' in v.get(one.group(1), ''):              # πολλές γραμμές → μία παράγραφος ανά γραμμή
+            new = ''.join(rewrite(p, line) for line in v[one.group(1)].splitlines() if line.strip())
+        else:
+            new = rewrite(p, TOKEN.sub(lambda mm: v.get(mm.group(1), ''), t))
+        out.append(xml[last:m.start()] + new); last = m.end()
+    out.append(xml[last:])
+    return ''.join(out), sorted(set(missing) - {'directorate'})
 
 
 # ---------------------------------------------------------------- κεφαλίδα: Υπουργείο / Περιφέρεια / Διεύθυνση

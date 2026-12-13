@@ -155,7 +155,9 @@ def pick_template(tid, teacher):
 
 
 def base_template():
-    return template(BASE)
+    """Η βάση (κεφαλίδα/υπογραφή): όποια ανέβασε το σχολείο, αλλιώς η προεπιλεγμένη της εφαρμογής."""
+    import compose
+    return template(BASE) or (compose.DEFAULT_BASE if compose.DEFAULT_BASE.exists() else None)
 
 
 def guess_type(filename):
@@ -280,7 +282,9 @@ def templates_info():
 
 
 def base_info():
-    return _meta(BASE)
+    m = _meta(BASE)
+    m['default'] = not m['has']
+    return m
 
 
 # ---------------------------------------------------------------- βιβλίο αδειών

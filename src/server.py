@@ -382,6 +382,15 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/teachers/save':
             director_only('Οι εκπαιδευτικοί')
             return {'teacher': core.save_teacher(req), 'teachers': core.teachers()}
+        if a == '/api/teachers/assign':                     # πρόγραμμα σε πολλούς αναπληρωτές μαζί
+            director_only('Οι εκπαιδευτικοί')
+            ids = set(req.get('ids') or []); prog = str(req.get('program') or '')
+            if prog and prog not in {p['id'] for p in compose.programs()}:
+                raise ValueError('Το πρόγραμμα δεν βρέθηκε.')
+            for t in core.teachers():
+                if t['id'] in ids:
+                    core.save_teacher({**t, 'program': prog})
+            return {'teachers': core.teachers()}
         if a == '/api/teachers/delete':
             director_only('Οι εκπαιδευτικοί')
             core.delete_teacher(req['id']); return {'teachers': core.teachers()}

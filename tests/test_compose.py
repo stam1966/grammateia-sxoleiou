@@ -136,6 +136,52 @@ class Compose(unittest.TestCase):
         self.assertEqual(rep['changes']['removed'], ['Το άρθρο 47 του ν.4674/2020'])
         self.assertTrue(list((leaves.tpl_dir() / 'palia').glob('*_blood.docx')))
 
+    def test_default_base(self):
+        self.assertEqual(leaves.base_template(), compose.DEFAULT_BASE)              # χωρίς ανέβασμα: η προεπιλογή της εφαρμογής
+        self.assertTrue(leaves.base_info()['default'])
+        raw = compose.DEFAULT_BASE.read_bytes()
+        txt = docgen.text_of(zipfile.ZipFile(io.BytesIO(raw)).read('word/document.xml').decode())
+        for w in ('Κοκολόγ', 'Διάκου', '2231', 'Ροδίτσ', '@sch.gr', 'ΦΘΙΩΤΙΔ', 'ΣΤΕΡΕΑΣ'):
+            self.assertNotIn(w, txt)                                                     # χωρίς στοιχεία συγκεκριμένου σχολείου
+        leaves.save_template('blood', 'ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΑΙΜΟΔΟΣΙΑΣ.docx', self.b64(type_doc()))
+        s = core.save_school({'name': 'Δημοτικό Σχολείο Δοκιμής', 'name_gen': 'Δημοτικού Σχολείου Δοκιμής', 'address': 'Οδός 1', 'tk_city': '35100 Λαμία',
+                              'phone': '2231000000', 'email': 'mail@test.gr', 'director': 'Ιωάννου Μαρία', 'region': 'ΠΕΡ. Δ/ΝΣΗ\nΣΤΕΡΕΑΣ', 'directorate_head': 'Δ/ΝΣΗ Π.Ε. ΤΕΣΤ'})
+        t = core.save_teacher({'name': 'Παπαδοπούλου Μαρία', 'klados': 'ΠΕ70'})
+        e = leaves.clean({'type': 'blood', 'teacher_id': t['id'], 'from': '2026-12-18', 'to': '2026-12-18', 'req_date': '2026-12-11', 'dec_no': '1240', 'dec_date': '2026-12-14',
+                          'extra': {'cert_date': '2026-12-17', 'hospital': 'Γ.Ν. Λαμίας'}}, s)
+        data, w = docgen.build(leaves.template('blood'), e, s, leaves.base_template())
+        self.assertEqual(w, [])
+        ts = [docgen.text_of(x).strip() for x in docgen.P_RE.findall(zipfile.ZipFile(io.BytesIO(data)).read('word/document.xml').decode()) if docgen.text_of(x).strip()]
+        self.assertFalse([x for x in ts if '{{' in x])
+        for want in ('ΥΠΟΥΡΓΕΙΟ ΠΑΙΔΕΙΑΣ, ΘΡΗΣΚΕΥΜΑΤΩΝ ΚΑΙ ΑΘΛΗΤΙΣΜΟΥ', 'ΠΕΡ. Δ/ΝΣΗ', 'ΣΤΕΡΕΑΣ', 'Δ/ΝΣΗ Π.Ε. ΤΕΣΤ', 'Δημοτικό Σχολείο Δοκιμής', '14/12/2026', '1240',
+                     'Οδός 1', '35100 Λαμία', '2231000000', 'mail@test.gr', 'Η Διευθύντρια του Σχολείου', 'Ιωάννου Μαρία', 'Π.Μ. Υπαλλήλου',
+                     'Η Διευθύντρια του Δημοτικού Σχολείου Δοκιμής, έχοντας υπόψη:'):
+            self.assertIn(want, ts)
+        s2 = core.save_school({'region': '', 'phone': ''})                                # λείπουν πεδία → ειδοποίηση
+        w2 = docgen.build(leaves.template('blood'), e, s2, leaves.base_template())[1]
+        self.assertTrue(any('Περιφερειακή Διεύθυνση' in x and 'Τηλέφωνο' in x for x in w2), w2)
+
+    def test_default_base(self):
+        self.assertEqual(leaves.base_template(), compose.DEFAULT_BASE)        # χωρίς δική σας βάση: η προεπιλογή
+        raw = compose.DEFAULT_BASE.read_bytes()
+        txt = docgen.text_of(zipfile.ZipFile(io.BytesIO(raw)).read('word/document.xml').decode())
+        for w in ('Κοκολόγ', 'Διάκου', '2231', '22dimrodi', 'Ροδίτσ'):     # χωρίς στοιχεία συγκεκριμένου σχολείου
+            self.assertNotIn(w, txt)
+        leaves.save_template('blood', 'ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΑΙΜΟΔΟΣΙΑΣ.docx', self.b64(type_doc()))
+        s = core.save_school({'name': '5ο Δημοτικό Σχολείο Λαμίας', 'name_gen': '5ου Δημοτικού Σχολείου Λαμίας', 'director': 'Παπαδοπούλου Ελένη',
+                              'region': 'ΠΕΡΙΦΕΡΕΙΑΚΗ Δ/ΝΣΗ\nΣΤΕΡΕΑΣ ΕΛΛΑΔΑΣ', 'directorate_head': 'Δ/ΝΣΗ Π.Ε. ΦΘΙΩΤΙΔΑΣ', 'address': 'Οδός 1', 'tk_city': '35100 Λαμία',
+                              'phone': '22310', 'email': 'a@sch.gr'})
+        t = core.save_teacher({'name': 'Νικολάου Ελένη', 'klados': 'ΠΕ70'})
+        e = leaves.clean({'type': 'blood', 'teacher_id': t['id'], 'from': '2026-12-18', 'to': '2026-12-18', 'req_date': '2026-12-11', 'dec_date': '2026-12-14',
+                          'extra': {'cert_date': '2026-12-17', 'hospital': 'Γ.Ν. Λαμίας'}}, s)
+        data, w = docgen.build(leaves.template('blood'), e, s, leaves.base_template())
+        self.assertEqual(w, [])
+        ts = [docgen.text_of(x).strip() for x in docgen.P_RE.findall(zipfile.ZipFile(io.BytesIO(data)).read('word/document.xml').decode())]
+        self.assertFalse([x for x in ts if '{{' in x])
+        for want in ('5ο Δημοτικό Σχολείο Λαμίας', 'ΠΕΡΙΦΕΡΕΙΑΚΗ Δ/ΝΣΗ', 'ΣΤΕΡΕΑΣ ΕΛΛΑΔΑΣ', 'Οδός 1', '14/12/2026', 'Η Διευθύντρια του Σχολείου', 'Παπαδοπούλου Ελένη',
+                     'Π.Μ. Υπαλλήλου', 'ΥΠΟΥΡΓΕΙΟ ΠΑΙΔΕΙΑΣ, ΘΡΗΣΚΕΥΜΑΤΩΝ ΚΑΙ ΑΘΛΗΤΙΣΜΟΥ'):
+            self.assertIn(want, ts)
+
     def test_doc_needs_word(self):
         with self.assertRaises(ValueError):
             leaves.read_word('ΥΠΟΔΕΙΓ.doc', self.b64(compose.OLE + b'x' * 100)) if os.name != 'nt' else (_ for _ in ()).throw(ValueError())

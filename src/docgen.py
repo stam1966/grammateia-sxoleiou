@@ -454,8 +454,14 @@ def build(template_path, e, school, base_path=None, logo=None):
     if miss:
         warnings.append('Το υπόδειγμα ζητά στοιχεία σχολείου που δεν έχετε συμπληρώσει (%s)· συμπληρώστε τα στα «Στοιχεία σχολείου» και ξαναφτιάξτε την απόφαση.'
                         % ', '.join(core.SCHOOL_FIELDS[k] for k in miss))
+    tokens = '{{' in xml                                    # προεπιλεγμένη βάση: η κεφαλίδα μπαίνει από τα πεδία της
+    xml, miss_t = compose.fill_tokens(xml, e, school)
+    if miss_t:
+        names = {**core.SCHOOL_FIELDS, **core.HEADER_FIELDS, 'director': 'Διευθυντής/ντρια'}
+        warnings.append('Λείπουν από τα «Στοιχεία σχολείου»: %s· συμπληρώστε τα και ξαναφτιάξτε την απόφαση.' % ', '.join(names.get(k, k) for k in miss_t))
     xml = fill_dates(xml, e['dec_date'])
-    xml = compose.apply_header(xml, school)
+    if not tokens:
+        xml = compose.apply_header(xml, school)
     left = text_of(xml)
     if PLACEHOLDER_DATE in left:
         warnings.append('Έμεινε κενό πεδίο ημερομηνίας· συμπληρώστε το στο Word.')

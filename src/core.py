@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.4'
+VERSION = '0.2.5'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -212,12 +212,12 @@ def number_words(n, gender='f'):
 SCHOOL_FIELDS = {
     'name': 'Επωνυμία (ονομαστική)', 'name_gen': 'Επωνυμία σε γενική', 'place': 'Τόπος έκδοσης εγγράφων', 'address': 'Ταχ. διεύθυνση',
     'tk_city': 'Τ.Κ. – Πόλη', 'phone': 'Τηλέφωνο', 'email': 'Ηλεκτρ. ταχυδρομείο', 'info': 'Πληροφορίες',
-    'directorate': 'Διεύθυνση Εκπαίδευσης', 'director': 'Διευθυντής/ντρια', 'director_formal': 'Όνομα Διευθυντή σε επίσημα έγγραφα',
+    'directorate': 'Διεύθυνση Εκπαίδευσης (σύντομα)', 'director': 'Διευθυντής/ντρια', 'director_formal': 'Όνομα Διευθυντή σε επίσημα έγγραφα',
     'deputy': 'Υποδιευθυντής/ντρια',
 }
-HEADER_FIELDS = {'ministry': 'Υπουργείο', 'region': 'Περιφερειακή Διεύθυνση', 'directorate_head': 'Διεύθυνση Εκπαίδευσης'}
+HEADER_FIELDS = {'ministry': 'Υπουργείο', 'region': 'Περιφερειακή Διεύθυνση', 'directorate_head': 'Διεύθυνση Εκπαίδευσης (όπως στην κεφαλίδα)'}
 SCHOOL_DEFAULTS = {k: '' for k in (*SCHOOL_FIELDS, *HEADER_FIELDS)}
-SCHOOL_DEFAULTS.update(protocol_year='calendar', copy_rows=9, copy_alert_days=7, protocol_on=False, local_holidays='')
+SCHOOL_DEFAULTS.update(ministry='ΥΠΟΥΡΓΕΙΟ ΠΑΙΔΕΙΑΣ, ΘΡΗΣΚΕΥΜΑΤΩΝ ΚΑΙ ΑΘΛΗΤΙΣΜΟΥ', protocol_year='calendar', copy_rows=9, copy_alert_days=7, protocol_on=False, local_holidays='')
 
 
 def school():
