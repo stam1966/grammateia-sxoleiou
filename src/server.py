@@ -499,6 +499,8 @@ class Handler(BaseHTTPRequestHandler):
             return nomothesia.search(str(req.get('q', ''))[:300], req.get('mode', 'all'), req.get('category', ''), req.get('order', 'date'))
         if a == '/api/law/catalog':
             return {'docs': nomothesia.catalog()}
+        if a == '/api/law/guess':
+            return {'found': nomothesia.guess()}
         if a == '/api/law/root':
             r = nomothesia.set_root(req.get('path', '')); log('law root', r['root']); return r
         if a == '/api/law/openfile':
@@ -572,13 +574,21 @@ def pick_folder(title, start=''):
     """Παράθυρο επιλογής φακέλου των Windows (PowerShell, χωρίς βιβλιοθήκες)."""
     if os.name != 'nt':
         raise ValueError('Η επιλογή φακέλου γίνεται μόνο στα Windows· γράψτε τη διαδρομή.')
-    ps = ("Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
-          "$o=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false};"
+    # Το παράθυρο έχει «ιδιοκτήτη» μια αόρατη φόρμα που εμφανίζεται πάνω από όλα και ενεργοποιείται·
+    # αλλιώς τα Windows το ανοίγουν πίσω από το παράθυρο της εφαρμογής και φαίνεται σαν να μη δουλεύει.
+    ps = ("Add-Type -AssemblyName System.Windows.Forms;Add-Type -AssemblyName System.Drawing;"
+          "[Console]::OutputEncoding=[Text.Encoding]::UTF8;[System.Windows.Forms.Application]::EnableVisualStyles();"
+          "$o=New-Object System.Windows.Forms.Form;$o.TopMost=$true;$o.ShowInTaskbar=$false;$o.FormBorderStyle='None';"
+          "$o.StartPosition='Manual';$o.Location=New-Object System.Drawing.Point(-32000,-32000);$o.Size=New-Object System.Drawing.Size(1,1);"
+          "$o.Show();$o.Activate();"
           "$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.Description=$env:GR_TITLE;$d.ShowNewFolderButton=$false;"
-          "if($env:GR_START -and (Test-Path $env:GR_START)){$d.SelectedPath=$env:GR_START};"
-          "if($d.ShowDialog($o) -eq 'OK'){$d.SelectedPath}")
-    r = subprocess.run(['powershell', '-NoProfile', '-STA', '-Command', ps], capture_output=True, timeout=600,
+          "if($env:GR_START -and (Test-Path -LiteralPath $env:GR_START)){$d.SelectedPath=$env:GR_START};"
+          "$r=$d.ShowDialog($o);$o.Close();if($r -eq 'OK'){$d.SelectedPath}")
+    r = subprocess.run(['powershell', '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-Command', ps], capture_output=True, timeout=600,
                        env={**os.environ, 'GR_TITLE': title, 'GR_START': str(start or '')}, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    if r.returncode != 0 and not r.stdout.strip():
+        log('folder picker failed', r.returncode, r.stderr.decode('utf-8', 'replace')[:300])
+        raise ValueError('Δεν άνοιξε το παράθυρο επιλογής φακέλου. Γράψτε τη διαδρομή του φακέλου και πατήστε «Αποθήκευση».')
     return r.stdout.decode('utf-8', 'replace').strip()
 
 

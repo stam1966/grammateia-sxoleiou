@@ -5,7 +5,7 @@
 αντικαταστήσει το αρχείο (στα Windows ένα ανοιχτό αρχείο δεν αντικαθίσταται).
 Ανεξάρτητη από τα δεδομένα της Γραμματείας· χωρίς προσωπικά δεδομένα.
 """
-import re, sqlite3
+import os, re, sqlite3
 from pathlib import Path, PureWindowsPath
 from urllib.parse import quote
 
@@ -25,23 +25,67 @@ def norm(s):
     return str(s or '').lower().translate(MAP)
 
 
+def _has_pdfs(d):
+    try:
+        return (d / 'ΦΕΚ_PDF').is_dir() or any(x.is_dir() for x in d.glob('Εγκύκλιοι_*'))
+    except OSError:
+        return False
+
+
+def locate(r):
+    """Ο φάκελος που διάλεξε ο χρήστης → (ρίζα της βιβλιοθήκης με τα PDF, legislation.db ή None).
+    Δέχεται και τη ρίζα (με τη βάση μέσα της ή σε υποφάκελο, π.χ. «Για_εφαρμογή_γραμματείας»)
+    και τον υποφάκελο της βάσης (τότε τα PDF είναι στον γονικό φάκελο)."""
+    r = Path(r)
+    if (r / DB_NAME).is_file():
+        return (r.parent if not _has_pdfs(r) and _has_pdfs(r.parent) else r), r / DB_NAME
+    try:
+        subs = sorted(x / DB_NAME for x in r.iterdir() if x.is_dir() and (x / DB_NAME).is_file())
+    except OSError:
+        subs = []
+    return r, (subs[0] if subs else None)
+
+
+def guess(home=None):
+    """Φάκελοι βιβλιοθήκης που βρίσκονται μόνοι τους: στην Επιφάνεια εργασίας, στα Έγγραφα και στο OneDrive."""
+    home = Path(home or os.environ.get('USERPROFILE') or Path.home())
+    bases = [home / 'Desktop', home / 'Documents', home]
+    try:
+        bases += [x / y for x in home.iterdir() if x.is_dir() and x.name.startswith('OneDrive') for y in ('Desktop', 'Επιφάνεια εργασίας', 'Documents', 'Έγγραφα')]
+    except OSError:
+        pass
+    found = []
+    for b in bases:
+        try:
+            kids = [x for x in sorted(b.iterdir())[:400] if x.is_dir()]
+        except OSError:
+            continue
+        for k in kids:
+            r, db = locate(k)
+            if db and str(r) not in found:
+                found.append(str(r))
+            if len(found) >= 5:
+                return found
+    return found
+
+
 def root():
     r = str(core.settings().get('law_root') or '').strip()
-    return Path(r) if r else None
+    return locate(r)[0] if r else None
 
 
 def db_path():
-    r = root()
-    return r / DB_NAME if r else None
+    r = str(core.settings().get('law_root') or '').strip()
+    return locate(r)[1] if r else None
 
 
 def connect():
     r = root()
     if not r:
         raise ValueError('Δεν έχει οριστεί ο φάκελος της νομοθεσίας (Ρυθμίσεις → Νομοθεσία).')
-    p = r / DB_NAME
-    if not p.exists():
-        raise ValueError('Δεν βρέθηκε το %s στον φάκελο «%s».' % (DB_NAME, r))
+    p = db_path()
+    if not p:
+        raise ValueError('Δεν βρέθηκε το %s στον φάκελο «%s» ούτε στους υποφακέλους του.' % (DB_NAME, r))
     con = sqlite3.connect('file:' + quote(p.resolve().as_posix(), safe='/:') + '?mode=ro', uri=True, timeout=5)
     con.row_factory = sqlite3.Row
     return con
