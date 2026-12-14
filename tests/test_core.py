@@ -183,7 +183,12 @@ class Teachers(Base):
     def test_school_and_backup(self):
         s = core.save_school({'name': '22ο Δημοτικό Σχολείο Λαμίας', 'copy_rows': 99, 'protocol_year': 'school'})
         self.assertEqual((s['copy_rows'], core.school()['protocol_year']), (30, 'school'))
+        tp = core.data_dir() / 'protypa' / 'adeies'; tp.mkdir(parents=True, exist_ok=True); (tp / 'regular.dotx').write_bytes(b'PK-test')
+        (core.data_dir() / 'eggrafa').mkdir(exist_ok=True); (core.data_dir() / 'eggrafa' / 'x.docx').write_bytes(b'PK')
         p = core.daily_backup(); self.assertTrue(p and p.exists())
+        import zipfile as _z
+        names = _z.ZipFile(p).namelist()
+        self.assertIn('protypa/adeies/regular.dotx', names); self.assertNotIn('eggrafa/x.docx', names)   # υποδείγματα ναι, έγγραφα όχι
         self.assertIsNone(core.daily_backup())
         self.assertEqual(len(core.backups()), 1)
 

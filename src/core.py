@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.13'
+VERSION = '0.2.14'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -363,7 +363,8 @@ def backup_dir():
 
 
 def daily_backup(force=False):
-    """Ένα αντίγραφο ανά ημέρα όλων των αρχείων JSON της Γραμματείας (όχι των επισυναπτόμενων εγγράφων)."""
+    """Ένα αντίγραφο ανά ημέρα: όλα τα αρχεία JSON της Γραμματείας και ο φάκελος «protypa»
+    (υποδείγματα αποφάσεων, βάση, λογότυπα προγραμμάτων). Όχι έγγραφα, αιτήσεις ή ο κωδικός του email."""
     if test_mode():
         return None                       # οι δοκιμές δεν χρειάζονται αντίγραφα
     folder = backup_dir(); folder.mkdir(parents=True, exist_ok=True)
@@ -371,6 +372,8 @@ def daily_backup(force=False):
     if path.exists() and not force:
         return None
     src = data_dir(); files = [p for p in src.rglob('*.json') if folder not in p.parents]
+    if (src / 'protypa').is_dir():
+        files += [p for p in (src / 'protypa').rglob('*') if p.is_file() and p.suffix.lower() != '.json']
     if not files:
         return None
     tmp = path.with_suffix('.tmp')

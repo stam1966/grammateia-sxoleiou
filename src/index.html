@@ -280,7 +280,7 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
  $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
  if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
-const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',teachers:'ekpaideftikoi',school:'sxoleio'};
+const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',teachers:'ekpaideftikoi',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
 function openManual(){window.open('/manual#'+(MANUAL_CH[page]||''),'_blank');}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
  $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':page==='home'?(new Date().getHours()<13?'Καλημέρα':'Καλησπέρα'):PAGES[page][0];
@@ -879,10 +879,10 @@ function pSettings(){const su=S.suite;
  <label><input type="checkbox" id="large" ${su.scale==='large'?'checked':''}> Μεγαλύτερα γράμματα</label></div></div>
  <div class="section"><h2>Δεδομένα</h2><p>${su.shared?`Κοινός φάκελος της σουίτας: <b>${esc(su.root)}</b> · ρόλος υπολογιστή: <b>${esc(su.role_label)}</b>`:'Ένας υπολογιστής (χωρίς κοινό φάκελο).'}</p>
  <p class="muted small">Φάκελος δεδομένων της Γραμματείας: ${esc(su.folder)}<br>Ο κοινός φάκελος και ο ρόλος ορίζονται από το Ωρολόγιο (Ρυθμίσεις εφαρμογής → Κοινή χρήση) ή από την εγκατάσταση της σουίτας.${su.cloud?'<br><b class="err">Ο φάκελος συγχρονίζεται από '+esc(su.cloud)+': προτιμήστε κοινόχρηστο φάκελο δικτύου.</b>':''}</p>
- <h3>Αντίγραφα ασφαλείας</h3><p class="muted small" style="margin-top:0">Ένα αντίγραφο κάθε ημέρα (κρατιούνται τα τελευταία 30), στον υποφάκελο «antigrafa».</p>
+ <h3>Αντίγραφα ασφαλείας</h3><p class="muted small" style="margin-top:0">Ένα αντίγραφο κάθε ημέρα των στοιχείων και των υποδειγμάτων (κρατιούνται τα τελευταία 30), στον υποφάκελο «antigrafa».</p>
  <div class="row"><button class="btn" id="bk">Αντίγραφο τώρα</button><button class="btn" id="bkf">Άνοιγμα φακέλου</button><span class="muted small">${S.backups.length?'Τελευταίο: '+esc(S.backups[0].date):'Κανένα ακόμη.'}</span></div></div>
  <div class="section" id="lawset"><h2>Νομοθεσία</h2><p class="muted small" style="margin-top:0">Ο φάκελος της βιβλιοθήκης ΦΕΚ και εγκυκλίων: εκεί που είναι το <b>legislation.db</b> και οι υποφάκελοι με τα PDF. Ορίζεται χωριστά σε κάθε υπολογιστή. Η εφαρμογή μόνο διαβάζει· η βάση ξαναχτίζεται με το build_search.py.</p>
- <div class="row"><input id="lr" style="flex:1 1 380px;min-width:220px" value="${esc(S.settings.law_root||'')}" placeholder="π.χ. C:\\Users\\User\\Desktop\\Nomoi kai Fek for Claude"><button class="btn" id="lrp">Επιλογή φακέλου…</button><button class="btn primary" id="lrs">Αποθήκευση</button></div><div id="lrst" class="small" style="margin-top:8px"></div><div id="lrg"></div></div>
+ <div class="row"><input id="lr" style="flex:1 1 380px;min-width:220px" value="${esc(S.settings.law_root||'')}" placeholder="π.χ. C:\\Users\\…\\Documents\\Νομοθεσία"><button class="btn" id="lrp">Επιλογή φακέλου…</button><button class="btn primary" id="lrs">Αποθήκευση</button></div><div id="lrst" class="small" style="margin-top:8px"></div><div id="lrg"></div></div>
  <div class="section"><h2>Βοηθητικό πρωτόκολλο (δοκιμαστικό)</h2><p class="muted small" style="margin-top:0">Ηλεκτρονικό αντίγραφο του χειρόγραφου βιβλίου πρωτοκόλλου, με φύλλο αντιγραφής. Είναι κρυφό· όπου χρειάζεται αριθμός πρωτοκόλλου (π.χ. στις άδειες) τον γράφετε από το βιβλίο.</p>
  <label><input type="checkbox" id="pon" ${P_ON()?'checked':''} ${isDir()?'':'disabled'}> Εμφάνιση του βοηθητικού πρωτοκόλλου</label></div>
  <div class="section" ${S.test?'style="border-color:var(--danger)"':''}><h2>Δοκιμαστική λειτουργία</h2><p class="muted small" style="margin-top:0">Για να δοκιμάσετε την εφαρμογή χωρίς να αγγίξετε το πραγματικό πρωτόκολλο. Όσο είναι ενεργή, όλα γράφονται σε χωριστό φάκελο δοκιμών σε αυτόν τον υπολογιστή, που ξεκινά με αντίγραφο των στοιχείων σχολείου και των εκπαιδευτικών. Οι εκτυπώσεις γράφουν «ΔΟΚΙΜΗ».</p>

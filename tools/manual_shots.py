@@ -112,7 +112,18 @@ def main(only):
             go('teachers'); shot('ekpaideftikoi')
             go('school'); shot('stoixeia_sxoleiou')
             go('students'); shot('mathites')
-            go('settings'); shot('rythmiseis')
+            law = os.environ.get('LAW_ROOT')                          # δημόσια νομοθεσία (legislation.db), αν δοθεί
+            if law:
+                api('/api/law/root', {'path': law}); pg.evaluate('ui.law=null')
+                go('law', 900); pg.fill('#lw-q', 'εφημερ'); pg.click('#lw-go'); pg.wait_for_timeout(1500); shot('nomothesia')
+                go('lawcat', 1200); shot('nomothesia_katalogos')
+            go('settings', 1200)
+            pg.evaluate(r"""document.querySelectorAll('#content p').forEach(p=>{p.innerHTML=p.innerHTML.replace(/Φάκελος δεδομένων της Γραμματείας: [^<]*/,'Φάκελος δεδομένων της Γραμματείας: C:\\Users\\Διεύθυνση\\AppData\\Local\\Programs\\GrammateiaSxoleiou\\data')})""")
+            pg.evaluate("document.querySelectorAll('.lrst,#lrst').forEach(e=>e.innerHTML=e.innerHTML)")
+            shot('rythmiseis')
+            pg.evaluate("document.querySelector('#lawset').scrollIntoView({block:'start'})"); pg.wait_for_timeout(300)
+            pg.evaluate(r"""(()=>{const i=document.querySelector('#lr');if(i)i.value='C:\\Users\\Διεύθυνση\\Documents\\Νομοθεσία'})()""")
+            shot('rythmiseis_2')
             b.close()
     finally:
         pr.terminate()
