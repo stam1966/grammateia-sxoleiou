@@ -58,6 +58,15 @@ class Days(unittest.TestCase):
         self.assertIn(dt.date(2027, 3, 15), h)            # Καθαρά Δευτέρα 2027
         self.assertEqual(h[dt.date(2027, 4, 23)], 'Αγίου Γεωργίου')
 
+    def test_child_certificate_text(self):
+        e = {'type': 'child_sick', 'days': 1, 'from': '2026-12-15', 'to': '2026-12-15', 'req_no': '7', 'req_date': '2026-12-14',
+             'teacher': {'acc': 'Παπαδόπουλο Γιώργο', 'gen': 'Παπαδόπουλου Γιώργου', 'gender': 'm', 'klados': 'ΠΕ70', 'am': ''},
+             'extra': {'cert_date': '2026-12-14', 'cert_no': '45'}}
+        self.assertEqual(docgen.texts(e, {})['child_cert'], 'Την αριθμ. 45/14-12-2026 ιατρική βεβαίωση.')
+        e['extra'] = {'cert_date': '2026-12-14'}
+        self.assertEqual(docgen.texts(e, {})['child_cert'], 'Την από 14/12/2026 ιατρική βεβαίωση.')
+        self.assertEqual(docgen.role_of('Την αριθμ.  …………..  ιατρική βεβαίωση.'), 'child_cert')
+
     def test_count(self):
         self.assertEqual(leaves.count_days('2026-11-20', '2026-11-25')[0], 4)      # χωρίς Σ/Κ
         self.assertEqual(leaves.count_days('2026-12-18', '2026-12-23')[0], 4)      # 24/12 αρχίζουν τα Χριστούγεννα

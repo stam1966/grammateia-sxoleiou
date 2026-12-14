@@ -165,10 +165,6 @@ html.dark .big.pri{background:#1F4F52;border-color:#2F7A7E}
 .lvgrid{display:grid;grid-template-columns:minmax(400px,1fr) minmax(440px,1.08fr);gap:22px;align-items:start;max-width:1500px}
 @media (max-width:1180px){.lvgrid{grid-template-columns:1fr}.pvwrap{position:static!important}}
 .lvform .section{max-width:none}
-.tchips{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}
-.tchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:13.5px;font-weight:600}
-.tchips button:hover{border-color:var(--slate)}.tchips button.on{background:var(--slate);border-color:var(--slate);color:#fff}
-.tchips button.nt{border-style:dashed;color:var(--muted);opacity:.6;cursor:default}
 .cal{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--paper)}
 .cal .ch{display:flex;align-items:center;gap:6px;margin-bottom:6px}.cal .ch b{font:500 16px var(--serif);margin-right:auto}
 .cal .cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
@@ -500,8 +496,8 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  ${ed?'':`<div class="drop" id="ef-drop" style="padding:12px 14px;margin:0 0 16px;text-align:left">${ic('inbox')} <b>Αίτηση από το e-Forms;</b> Σύρετε το PDF οπουδήποτε σε αυτή τη σελίδα, είτε το υπογεγραμμένο από το gov.gr είτε το αρχικό. Η φόρμα συμπληρώνεται μόνη της. <button class="btn link" id="ef-pick">Επιλογή αρχείου</button><input type="file" id="ef-file" hidden accept=".pdf,application/pdf"></div>`}
  ${imp?efBox(imp):''}
  ${!T.length?`<div class="note">Δεν υπάρχουν εκπαιδευτικοί. <button class="btn link" id="lv-goT">Προσθέστε τους</button> (ή φέρτε τους από το Ωρολόγιο).</div>`:''}
- <div><label class="field"><span>Εκπαιδευτικός <b>*</b></span><select id="lv-t"><option value="">— επιλογή —</option>${T.map(t=>`<option value="${t.id}" ${f.teacher_id===t.id?'selected':''}>${esc(t.name)}${t.klados?' · '+esc(t.klados):''}</option>`).join('')}</select></label>
- <div class="field"><span id="lv-typeL">Είδος άδειας <b>*</b></span><div class="tchips" id="lv-chips" role="radiogroup" aria-labelledby="lv-typeL"></div><select id="lv-type" hidden aria-hidden="true"><option value="">— επιλογή —</option>${S.leave_types.map(t=>`<option value="${t.id}" ${f.type===t.id?'selected':''} ${!t.has||t.pending?'disabled':''}>${esc(t.label)}${t.pending?' (αναμένεται διορθωμένο υπόδειγμα)':!t.has?' (λείπει υπόδειγμα)':''}</option>`).join('')}</select></div></div>
+ <div class="grid2"><label class="field"><span>Εκπαιδευτικός <b>*</b></span><select id="lv-t"><option value="">— επιλογή —</option>${T.map(t=>`<option value="${t.id}" ${f.teacher_id===t.id?'selected':''}>${esc(t.name)}${t.klados?' · '+esc(t.klados):''}</option>`).join('')}</select></label>
+ <label class="field"><span>Είδος άδειας <b>*</b></span><select id="lv-type"><option value="">Επιλέξτε είδος άδειας</option>${lvTypeOpts(f.type)}</select></label></div>
  <div id="lv-tnote"></div>
  <div class="grid2"><label class="field"><span id="lv-fromL">Από <b>*</b></span><input type="date" id="lv-from" value="${esc(f.from)}"></label>
  <label class="field" id="lv-toF"><span>Έως και <b>*</b></span><input type="date" id="lv-to" value="${esc(f.to)}"></label></div>
@@ -518,9 +514,7 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  <aside class="pvwrap" aria-labelledby="pv-h"><div class="pvhead"><h2 id="pv-h">Η απόφαση</h2><span id="pv-miss" class="miss" aria-live="polite"></span></div>
  <div class="pvbg"><div class="sheet" id="pv"><div class="blank">Η απόφαση θα γράφεται εδώ όσο συμπληρώνετε.</div></div></div>
  <p class="small muted" style="margin:8px 4px 0">Με μπλε όσα συμπλήρωσε η εφαρμογή. Η τελική μορφή, με το έμβλημα και τις γραμματοσειρές, είναι του Word.</p><div id="pv-warn"></div></aside></div>`;
- const chips=()=>{const v=$('#lv-type').value;$('#lv-chips').innerHTML=S.leave_types.map(t=>{const no=!t.has||t.pending;return `<button type="button" role="radio" aria-checked="${v===t.id}" data-ty="${t.id}" class="${v===t.id?'on':''} ${no?'nt':''}" ${no?'disabled':''} title="${esc(t.label)}${t.pending?': αναμένεται διορθωμένο υπόδειγμα':!t.has?': λείπει το υπόδειγμα':''}">${esc(shortT(t.id))}</button>`;}).join('');
-  $$('#lv-chips [data-ty]').forEach(b=>b.onclick=()=>{$('#lv-type').value=b.dataset.ty;$('#lv-type').dispatchEvent(new Event('change'));chips();});};
- chips();
+
  const extras=()=>{const t=lvType($('#lv-type').value);const ex=t?.extras||[];const single=t?.single;
   $('#lv-toF').style.display=single?'none':'';$('#lv-fromL').innerHTML=single?'Ημέρα <b>*</b>':'Από <b>*</b>';
   $('#lv-extra').innerHTML=ex.length?'<h3>Δικαιολογητικά</h3><div class="grid2">'+ex.map(x=>`<label class="field"><span>${esc(x.label)}${x.req?' <b>*</b>':''}</span>${Array.isArray(x.kind)?`<select data-x="${x.key}">${x.kind.map(o=>`<option ${(f.extra||{})[x.key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-x="${x.key}" ${x.kind==='date'?'type="date"':''} value="${esc((f.extra||{})[x.key])}">`}</label>`).join('')+'</div>':'';};
@@ -559,6 +553,10 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
   b.style.display='none';await run(()=>api('/api/leaves/open',{year:r.year,id:r.entry.id}));
  }finally{b.disabled=false;}});}
 
+const LV_FREQ=['regular','sick_short','sick','child_sick','blood'];
+function lvTypeOpts(v){const o=t=>{const no=!t.has||t.pending;return `<option value="${t.id}" ${v===t.id?'selected':''} ${no?'disabled':''} title="${esc(t.label)}">${esc(shortT(t.id))}${t.pending?' (αναμένεται διορθωμένο υπόδειγμα)':!t.has?' (λείπει υπόδειγμα)':''}</option>`;};
+ const fr=LV_FREQ.map(id=>S.leave_types.find(t=>t.id===id)).filter(Boolean),rest=S.leave_types.filter(t=>!LV_FREQ.includes(t.id)).sort((a,b)=>shortT(a.id).localeCompare(shortT(b.id),'el'));
+ return `<optgroup label="Συχνές">${fr.map(o).join('')}</optgroup><optgroup label="Άλλες">${rest.map(o).join('')}</optgroup>`;}
 function lvCal(){const el=$('#lv-cal');if(!el)return;const fr=$('#lv-from').value,single=lvType($('#lv-type').value)?.single,to=single?fr:($('#lv-to').value||fr);
  if(!ui.calM||(fr&&fr.slice(0,7)!==ui.calM&&(to||'').slice(0,7)!==ui.calM&&!ui.calNav))ui.calM=(fr||S.today).slice(0,7);
  const m=ui.calM,[y,mo]=m.split('-').map(Number),first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate();ui.hol=ui.hol||{};

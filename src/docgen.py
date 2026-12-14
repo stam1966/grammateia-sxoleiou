@@ -17,7 +17,7 @@ GAP = re.compile(r'…|\.{3,}|\[…\]|\[\.\.\]|' + re.escape(PLACEHOLDER_DATE) +
 ROLES = [  # (ρόλος, λέξεις-κλειδιά): η σειρά μετράει
     ('grant', ('Χορηγούμε',)), ('medical', ('ιατρική γνωμάτευση',)), ('death_cert', ('ληξιαρχική πράξη θανάτου',)),
     ('decl', ('υπεύθυνη δήλωση (εφόσον',)), ('blood_cert', ('αιμοδοσίας του',)), ('kepa', ('Κ.ΕΠ.Α', 'ΚΕΠΑ', 'Κ.Ε.Π.Α')),
-    ('approval', ('έγκριση της',)), ('school_cert', ('βεβαίωση του',)), ('request', ('αίτηση',)),
+    ('approval', ('έγκριση της',)), ('school_cert', ('βεβαίωση του',)), ('child_cert', ('ιατρική βεβαίωση',)), ('request', ('αίτηση',)),
 ]
 
 
@@ -117,6 +117,10 @@ def texts(e, school):
         out['blood_cert'] = 'Την από %s βεβαίωση του τμήματος αιμοδοσίας του %s.' % (fmt(x['cert_date']), x['hospital'])
     if 'kepa_no' in x:
         out['kepa'] = 'Το υπ΄ αριθμ. %s πιστοποιητικό από Κ.ΕΠ.Α.' % x['kepa_no']
+    if e['type'] == 'child_sick' and x.get('cert_date'):
+        no = (x.get('cert_no') or '').strip()
+        out['child_cert'] = ('Την αριθμ. %s ιατρική βεβαίωση.' % (no if '/' in no else '%s/%s' % (no, fmt_dash(x['cert_date'])))) if no \
+            else 'Την από %s ιατρική βεβαίωση.' % fmt(x['cert_date'])
     if 'child_school' in x:
         out['school_cert'] = 'Την από %s βεβαίωση του %s.' % (fmt(x['cert_date']), x['child_school'])
     if 'appr_body' in x:
