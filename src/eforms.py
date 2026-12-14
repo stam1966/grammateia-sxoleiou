@@ -156,7 +156,7 @@ def prepare(raw, name=''):
     d.mkdir(parents=True, exist_ok=True)
     for old in d.glob('*.pdf'):                                 # αιτήσεις που φορτώθηκαν αλλά δεν αποθηκεύτηκαν
         try:
-            if time.time() - old.stat().st_mtime > 14 * 86400:
+            if time.time() - old.stat().st_mtime > 2 * 86400:
                 old.unlink()
         except OSError:
             pass

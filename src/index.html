@@ -490,12 +490,12 @@ function lvCollect(){if(!$('#lv-t'))return ui.form||{};const o={teacher_id:$('#l
  $$('[data-x]').forEach(x=>o.extra[x.dataset.x]=x.value);return o;}
 function efBox(r){const p=r.person,t=S.teachers.find(x=>x.id===ui.form?.teacher_id);
  return `<div class="note" style="margin:-4px 0 14px"><div class="row" style="gap:6px 10px"><b>Από το e-Forms:</b> ${esc(p.surname+' '+p.name)}${p.klados?' · '+esc(p.klados):''}${p.am?' · Α.Μ. '+esc(p.am):''} · ${esc(r.type_label)}${r.requested_days?' · '+r.requested_days+(r.requested_days===1?' ημέρα':' ημέρες'):''}
-  ${r.signed?'<span class="tag done">✓ ψηφιακή βεβαίωση (gov.gr)</span>':'<span class="tag fix">χωρίς ψηφιακή υπογραφή — αρχικό PDF ή εκτύπωση</span>'}<span class="grow"></span><button class="btn link" id="ef-x">Αφαίρεση</button></div>
+  ${r.signed?'<span class="tag done">✓ ψηφιακή βεβαίωση (gov.gr)</span>':'<span class="tag fix">χωρίς ψηφιακή υπογραφή — αρχικό PDF ή εκτύπωση</span>'}<span class="grow"></span><button class="btn" id="ef-print" title="Η αίτηση τυπώνεται για το αρχείο του σχολείου· η εφαρμογή δεν κρατά αντίγραφο">Εκτύπωση αίτησης</button><button class="btn link" id="ef-x">Αφαίρεση</button></div>
   ${!r.form.teacher_id?`<div style="margin-top:6px"><b class="err">Ο/η εκπαιδευτικός δεν βρέθηκε στη λίστα.</b> <button class="btn small" id="ef-add">Προσθήκη «${esc(p.surname+' '+p.name)}»</button> ή διαλέξτε τον/την παρακάτω.</div>`:r.teacher_match==='likely'?`<div style="margin-top:6px">Επιλέχθηκε: <b>${esc(t?.name||'')}</b> — ελέγξτε ότι είναι το ίδιο πρόσωπο.</div>`:''}
   ${r.teacher_updated.length?`<div class="small" style="margin-top:4px">Συμπληρώθηκε στα στοιχεία του/της: ${r.teacher_updated.map(k=>({klados:'κλάδος',am:'Α.Μ.'})[k]).join(', ')}.</div>`:''}
   ${!r.type_ok?`<div style="margin-top:6px"><b class="err">Για «${esc(r.type_label)}» δεν εκδίδεται απόφαση εδώ</b> (π.χ. τη χορηγεί η Δ/νση). Διαλέξτε είδος αν ταιριάζει κάποιο.</div>`:''}
   ${r.attachments.length||r.att_other?`<div class="small" style="margin-top:4px">Συνημμένα που δηλώνει: ${esc([...r.attachments,r.att_other].filter(Boolean).join(' · '))}</div>`:''}
-  <div class="small muted" style="margin-top:4px">Γράψτε τον αριθμό πρωτοκόλλου της αίτησης από το βιβλίο. Το PDF της αίτησης θα φυλαχτεί δίπλα στην απόφαση.</div></div>`;}
+  <div class="small muted" style="margin-top:4px">Γράψτε τον αριθμό πρωτοκόλλου της αίτησης από το βιβλίο. Τυπώστε την αίτηση για το αρχείο του σχολείου· με την αποθήκευση η εφαρμογή σβήνει το αντίγραφό της.</div></div>`;}
 async function efImport(file){if(!file)return;if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){toast('Χρειάζεται το PDF της αίτησης.',true);return;}
  const r=await api('/api/leaves/eforms',{name:file.name,data:await b64(file)});S=await api('/api/state');renderSide();
  ui.imp=r;ui.form={dec_date:S.today,...r.form,req_no:'',dec_no:''};ui.daysEdited=!!r.form.days;if(r.form.days)ui.form.days=String(r.form.days);pLeave();setTimeout(()=>$('#lv-rno')?.focus(),50);}
@@ -543,6 +543,7 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  extras();tnote();count();
  if($('#ef-drop')){const dz=$('#ef-drop'),fi=$('#ef-file');$('#ef-pick').onclick=e=>{e.preventDefault();fi.click();};fi.onchange=()=>run(()=>efImport(fi.files[0]));
   dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');run(()=>efImport(e.dataTransfer.files[0]));};}
+ if($('#ef-print'))$('#ef-print').onclick=()=>window.open(`/api/leaves/reqpdf?t=${TOKEN}&h=${ui.imp.pdf}`,'_blank');
  if($('#ef-x'))$('#ef-x').onclick=()=>{ui.imp=null;ui.form=null;ui.daysEdited=false;pLeave();};
  if($('#ef-add'))$('#ef-add').onclick=()=>run(async()=>{const p=imp.person;const r=await api('/api/teachers/save',{name:p.surname+' '+p.name,klados:p.klados,am:p.am});
   S=await api('/api/state');renderSide();imp.form.teacher_id=r.teacher.id;ui.form={...lvCollect(),teacher_id:r.teacher.id};pLeave();toast('Προστέθηκε. Ελέγξτε φύλο και πτώσεις («Διόρθωση στοιχείων»).');});
@@ -556,10 +557,10 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  $$('#content input,#content select').forEach(x=>x.addEventListener('change',()=>{if(!ed)ui.form=lvCollect();}));
  if($('#lv-cx'))$('#lv-cx').onclick=()=>go('leavebook');
  if($('#lv-clear'))$('#lv-clear').onclick=()=>{ui.form=null;ui.imp=null;ui.daysEdited=false;pLeave();};
- $('#lv-ok').onclick=()=>run(async()=>{const b=$('#lv-ok');b.disabled=true;try{const body=lvCollect();if(!ui.daysEdited)delete body.days;if(ed)body.id=ed.id;if(!ed&&ui.imp)body.req_pdf=ui.imp.pdf;
-  const inb=!ed&&ui.imp&&ui.imp.inbox_id;const r=await api('/api/leaves/save',body);if(inb)await api('/api/inbox/status',{id:inb,status:'done',entry_id:r.entry.id}).catch(()=>{});ui.form=null;ui.daysEdited=false;ui.imp=null;
+ $('#lv-ok').onclick=()=>run(async()=>{const b=$('#lv-ok');b.disabled=true;try{const body=lvCollect();if(!ui.daysEdited)delete body.days;if(ed)body.id=ed.id;if(!ed&&ui.imp){body.req_pdf=ui.imp.pdf;if(ui.imp.inbox_id)body.inbox_id=ui.imp.inbox_id;}
+  const r=await api('/api/leaves/save',body);ui.form=null;ui.daysEdited=false;ui.imp=null;
   S=await api('/api/state');renderSide();
-  $('#lv-res').innerHTML=`<div class="note" style="margin-top:12px;background:var(--ok-soft);border-color:#BFDCC8"><b class="okc">✓ Η απόφαση είναι έτοιμη</b> — ${esc(r.file.split('/').pop())}
+  $('#lv-res').innerHTML=`<div class="note" style="margin-top:12px;background:var(--ok-soft);border-color:#BFDCC8"><b class="okc">✓ Η απόφαση είναι έτοιμη</b> — ${esc(r.file.split('/').pop())}<div class="small muted">Τυπώστε την για το αρχείο του σχολείου. Το αρχείο Word σβήνεται από την εφαρμογή μετά από μία ημέρα· ξαναφτιάχνεται όποτε το ζητήσετε από το Βιβλίο αδειών.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary" id="lv-open">Άνοιγμα στο Word</button><button class="btn" id="lv-new">Νέα απόφαση</button><button class="btn" id="lv-book">Βιβλίο αδειών</button></div>
    ${r.warnings.length?'<ul class="err small" style="margin:8px 0 0">'+r.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':''}</div>`;
   $('#lv-open').onclick=()=>run(()=>api('/api/leaves/open',{year:r.year,id:r.entry.id}));$('#lv-new').onclick=()=>go('leave');$('#lv-book').onclick=()=>go('leavebook');
@@ -621,11 +622,11 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
   <div class="ib-tags">${x.signed?'<span class="tag done">Υπογραφή gov.gr</span>':'<span class="tag todo">Χωρίς ψηφιακή υπογραφή</span>'}${t?'':'<span class="tag fix" title="Δεν βρέθηκε με αυτό το όνομα στους εκπαιδευτικούς">Νέο όνομα</span>'}${x.status==='done'?'<span class="tag done">Εκδόθηκε απόφαση</span>':x.status==='dismissed'?'<span class="tag off">Αρχειοθετήθηκε</span>':''}</div>
   <div class="small muted">Παραλαβή ${esc(x.received)}${x.code?'. Κωδικός '+esc(x.code):''}</div></div>
   <div class="ib-act">${x.status==='new'?`<button class="btn primary" data-take="${x.id}">${ic('leave')} Έγκριση: απόφαση</button>`:''}<button class="btn" data-pdf="${x.id}">${ic('minutes')} Αίτηση (PDF)</button>
-  ${x.status==='new'?`<button class="btn small" data-st="dismissed" data-id="${x.id}" title="Χωρίς απόφαση (π.χ. διπλή ή λάθος αποστολή)">Αρχειοθέτηση</button>`:`<button class="btn small" data-st="new" data-id="${x.id}">Επαναφορά στα νέα</button>`}</div></article>`;};
+  ${x.status==='new'?`<button class="btn small" data-st="dismissed" data-id="${x.id}" title="Χωρίς απόφαση (π.χ. διπλή ή λάθος αποστολή)">Αρχειοθέτηση</button>`:`<button class="btn small" data-st="new" data-id="${x.id}">Επαναφορά στα νέα</button>`}<button class="btn small danger" data-del="${x.id}" title="Σβήνει την αίτηση από την εφαρμογή· το email μένει">Διαγραφή</button></div></article>`;};
  $('#content').innerHTML=(!ready||ui.ibSetup?inboxSetup(c,d.windows):`<div class="ibbar"><div><b>${nNew?nNew+(nNew===1?' αίτηση περιμένει':' αιτήσεις περιμένουν')+' έγκριση':'Δεν περιμένει καμία αίτηση'}</b><div class="small muted">${esc(c.user)}@ ${esc(c.host)}. ${st.checking?'Γίνεται έλεγχος…':st.last?'Τελευταίος έλεγχος '+esc(st.last)+'.':'Ο πρώτος έλεγχος γίνεται σε λίγο.'} Αυτόματος έλεγχος κάθε 10 λεπτά.</div>${st.error?`<div class="err small">${esc(st.error)}</div>`:''}</div>
   <div class="row"><div class="seg"><button class="${ui.ibAll?'':'on'}" data-all="0">Νέες</button><button class="${ui.ibAll?'on':''}" data-all="1">Όλες</button></div><button class="btn" id="ib-check">${ic('search')} Έλεγχος τώρα</button><button class="btn" id="ib-set">Ρυθμίσεις email</button></div></div>
   <div class="iblist">${show.length?show.map(card).join(''):`<p class="empty">${ui.ibAll?'Δεν έχουν έρθει ακόμη αιτήσεις από το email.':'Όλες οι αιτήσεις έχουν διεκπεραιωθεί.'}</p>`}</div>
-  <p class="small muted" style="max-width:900px">Εμφανίζονται τα μηνύματα των τελευταίων 30 ημερών με θέμα «[e-Έντυπα]» και συνημμένη αίτηση άδειας του e-Forms. Η γνησιότητα της υπογραφής ελέγχεται στο gov.gr με τον κωδικό του εγγράφου.</p>`);
+  <p class="small muted" style="max-width:900px">Εμφανίζονται τα μηνύματα των τελευταίων 30 ημερών με θέμα «[e-Έντυπα]» και συνημμένη αίτηση άδειας του e-Forms. Όταν εκδοθεί απόφαση, η αίτηση σβήνεται από την εφαρμογή· το πρωτότυπο μένει στο email. Η γνησιότητα της υπογραφής ελέγχεται στο gov.gr με τον κωδικό του εγγράφου.</p>`);
  if($('#ib-save')){$('#ib-save').onclick=()=>run(async()=>{const b=$('#ib-save');b.disabled=true;b.textContent='Σύνδεση…';try{const pw=$('#ib-pw').value;
    const r=await api('/api/inbox/config',{on:true,test:true,host:$('#ib-host').value,port:$('#ib-port').value,user:$('#ib-user').value,...(pw?{password:pw}:{})});
    ui.ibSetup=false;toast(r.checked.found?`Βρέθηκαν ${r.checked.found} νέες αιτήσεις.`:'Η σύνδεση πέτυχε. Δεν βρέθηκαν νέες αιτήσεις.');S=await api('/api/state');renderSide();pInbox();}finally{if($('#ib-save')){b.disabled=false;b.textContent='Αποθήκευση και έλεγχος τώρα';}}});
@@ -636,6 +637,8 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
  $('#ib-check').onclick=()=>run(async()=>{const b=$('#ib-check');b.disabled=true;b.textContent='Έλεγχος…';try{const r=await api('/api/inbox/check');toast(r.checked.found?`Βρέθηκαν ${r.checked.found} νέες αιτήσεις.`:'Δεν βρέθηκαν νέες αιτήσεις.');S=await api('/api/state');renderSide();}finally{pInbox();}});
  $$('#content [data-pdf]').forEach(b=>b.onclick=()=>window.open(`/api/inbox/pdf?t=${TOKEN}&id=${b.dataset.pdf}`,'_blank'));
  $$('#content [data-st]').forEach(b=>b.onclick=()=>run(async()=>{await api('/api/inbox/status',{id:b.dataset.id,status:b.dataset.st});S=await api('/api/state');renderSide();pInbox();}));
+ $$('#content [data-del]').forEach(b=>b.onclick=()=>run(async()=>{if(!confirm('Να σβηστεί η αίτηση από την εφαρμογή;\nΔεν θα ξαναεμφανιστεί στα Εισερχόμενα. Το μήνυμα μένει στο email του σχολείου.'))return;
+  await api('/api/inbox/delete',{id:b.dataset.del});S=await api('/api/state');renderSide();toast('Η αίτηση σβήστηκε από την εφαρμογή.');pInbox();}));
  $$('#content [data-take]').forEach(b=>b.onclick=()=>run(async()=>{const r=await api('/api/inbox/take',{id:b.dataset.take});S=await api('/api/state');
   ui.imp=r;ui.form={dec_date:S.today,...r.form,req_no:'',dec_no:''};ui.daysEdited=!!r.form.days;if(r.form.days)ui.form.days=String(r.form.days);go('leave');setTimeout(()=>$('#lv-rno')?.focus(),80);}));}
 // ---------------------------------------------------------------- Μαθητές (από το myschool)
@@ -667,16 +670,15 @@ async function pLeaveBook(){ui.lvYear=ui.lvYear||S.sy;const yrs=[...new Set([S.s
  <div class="section" style="padding:0;max-width:none;overflow:auto">${L.entries.length?`<table class="tbl"><thead><tr><th>Εκπαιδευτικός</th><th>Είδος</th><th>Διάστημα</th><th>Ημέρες</th><th>Αίτηση</th><th>Απόφαση</th><th></th></tr></thead><tbody>
  ${L.entries.map(e=>`<tr><td><b>${esc(e.teacher.name)}</b></td><td>${esc(tl(e.type))}</td><td class="when">${e.from===e.to?fmt(e.from):fmt(e.from)+' – '+fmt(e.to)}</td><td style="text-align:center">${e.days}</td>
   <td class="when">${esc(e.req_no||'')}${e.req_no&&e.req_date?' / ':''}${fmt(e.req_date)}</td><td class="when">${e.dec_no?'αρ. '+esc(e.dec_no)+' / ':''}${fmt(e.dec_date)}</td>
-  <td style="white-space:nowrap">${e.has_req?`<button class="btn small" data-rq="${e.id}" title="Η αίτηση από το e-Forms (PDF)">Αίτηση</button> `:''}<button class="btn small" data-o="${e.id}" ${e.has_file?'':'disabled title="Το αρχείο δεν βρέθηκε· πατήστε Διόρθωση → Αποθήκευση"'}>Word</button> <button class="btn small" data-e="${e.id}">Διόρθωση</button> <button class="btn small danger" data-d="${e.id}" title="Διαγραφή">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Καμία άδεια για '+esc(ui.lvYear)+(ui.lvT?' για αυτόν/ήν τον/την εκπαιδευτικό':'')+'.</div>'}</div>
+  <td style="white-space:nowrap"><button class="btn small" data-o="${e.id}" title="Ανοίγει την απόφαση στο Word· αν έχει σβηστεί, ξαναφτιάχνεται από την καταγραφή">Απόφαση</button> <button class="btn small" data-e="${e.id}">Διόρθωση</button> <button class="btn small danger" data-d="${e.id}" title="Διαγραφή">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Καμία άδεια για '+esc(ui.lvYear)+(ui.lvT?' για αυτόν/ήν τον/την εκπαιδευτικό':'')+'.</div>'}</div>
  ${L.totals.length?`<div class="section" style="padding:0;max-width:none;overflow:auto"><table class="tbl"><thead><tr><th>Σύνολα ημερών ${esc(ui.lvYear)}</th>${used.map(u=>`<th>${esc(tl(u))}</th>`).join('')}<th>Σύνολο</th></tr></thead><tbody>
  ${L.totals.map(t=>`<tr><td><b>${esc(t.name)}</b></td>${used.map(u=>`<td style="text-align:center">${t.by_type[u]||''}</td>`).join('')}<td style="text-align:center"><b>${t.total}</b></td></tr>`).join('')}</tbody></table></div>
  <p class="muted small">Τα όρια ημερών κάθε είδους δεν ελέγχονται αυτόματα· ελέγξτε τα με την ισχύουσα νομοθεσία.</p>`:''}`;
  $('#lb-y').onchange=e=>{ui.lvYear=e.target.value;pLeaveBook();};$('#lb-t').onchange=e=>{ui.lvT=e.target.value;pLeaveBook();};
  $('#lb-p').onclick=()=>printLeaves(ui.lvYear,ui.lvT);$('#lb-n').onclick=()=>go('leave');$('#lb-f').onclick=()=>run(()=>api('/api/leaves/folder',{year:ui.lvYear}));
  $$('[data-o]').forEach(b=>b.onclick=()=>run(()=>api('/api/leaves/open',{year:ui.lvYear,id:b.dataset.o})));
- $$('[data-rq]').forEach(b=>b.onclick=()=>run(()=>api('/api/leaves/open',{year:ui.lvYear,id:b.dataset.rq,what:'req'})));
  $$('[data-e]').forEach(b=>b.onclick=()=>go('leave',{year:ui.lvYear,entry:L.entries.find(x=>x.id===b.dataset.e)}));
- $$('[data-d]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.d);if(!confirm(`Διαγραφή της άδειας «${tl(e.type)}» του/της ${e.teacher.name} (${fmt(e.from)});\nΣβήνεται και το αρχείο Word της απόφασης.`))return;
+ $$('[data-d]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.d);if(!confirm(`Διαγραφή της άδειας «${tl(e.type)}» του/της ${e.teacher.name} (${fmt(e.from)});\nΣβήνεται και το αρχείο Word της απόφασης, αν υπάρχει ακόμη.`))return;
   run(async()=>{await api('/api/leaves/delete',{year:ui.lvYear,id:e.id});S=await api('/api/state');renderSide();pLeaveBook();toast('Διαγράφηκε.');});});}
 
 // ---------------------------------------------------------------- Υποδείγματα αδειών

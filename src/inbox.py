@@ -116,11 +116,16 @@ def pdf_dir():
 
 
 def items():
+    """Όλες οι εγγραφές, μαζί με τα «σβησμένα» (μόνο κωδικός, για να μην ξαναφέρνει ο έλεγχος το ίδιο μήνυμα)."""
     return store.read(path(), {'items': []}).get('items', [])
 
 
+def visible():
+    return [x for x in items() if x.get('status') != 'deleted']
+
+
 def counts():
-    it = items()
+    it = visible()
     return {'new': sum(1 for x in it if x.get('status') == 'new'), 'all': len(it)}
 
 
@@ -206,6 +211,40 @@ def set_status(iid, status, entry_id=''):
                 return x
         raise ValueError('Δεν βρέθηκε το εισερχόμενο.')
     return store.update(path(), fn, {'items': []})[1]
+
+
+def forget(iid):
+    """Σβήνει από την εφαρμογή τα στοιχεία και το PDF μιας αίτησης. Το email μένει ανέγγιχτο.
+    Κρατά μόνο τον κωδικό (χωρίς όνομα ή άλλο στοιχείο), ώστε ο επόμενος έλεγχος να μην τη φέρει ξανά."""
+    if not re.fullmatch(r'[0-9a-f]{16}', str(iid or '')):
+        raise ValueError('Δεν βρέθηκε το εισερχόμενο.')
+
+    def fn(data):
+        for i, x in enumerate(data['items']):
+            if x['id'] == iid:
+                data['items'][i] = {'id': iid, 'status': 'deleted'}
+                return True
+        raise ValueError('Δεν βρέθηκε το εισερχόμενο.')
+    store.update(path(), fn, {'items': []})
+    try:
+        (pdf_dir() / (iid + '.pdf')).unlink()
+    except OSError:
+        pass
+
+
+def tidy():
+    """Αιτήσεις με απόφαση (από παλιότερες εκδόσεις) και ορφανά PDF φεύγουν· μένει μόνο ο κωδικός."""
+    for x in items():
+        if x.get('status') == 'done':
+            forget(x['id'])
+    keep = {x['id'] for x in items() if x.get('status') != 'deleted'}
+    if pdf_dir().is_dir():
+        for f in pdf_dir().glob('*.pdf'):
+            if f.stem not in keep:
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
 
 
 def item_pdf(iid):

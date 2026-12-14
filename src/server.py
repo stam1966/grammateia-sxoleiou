@@ -48,7 +48,7 @@ def program_name(pid):
 
 def inbox_state():
     c = inbox.config()
-    return {'items': inbox.items(), 'config': {'on': c['mail_on'], 'host': c['mail_host'], 'port': c['mail_port'], 'user': c['mail_user'],
+    return {'items': inbox.visible(), 'config': {'on': c['mail_on'], 'host': c['mail_host'], 'port': c['mail_port'], 'user': c['mail_user'],
             'has_password': inbox.has_password()}, 'status': dict(inbox.STATUS), 'windows': os.name == 'nt' or bool(os.environ.get('GRAMMATEIA_TEST_PLAIN_KEY'))}
 
 
@@ -65,7 +65,6 @@ def leaves_listing(req):
         es = [e for e in es if e['teacher_id'] == req['teacher_id']]
     for e in es:
         e['has_file'] = bool(e.get('file')) and (core.data_dir() / e['file']).exists()
-        e['has_req'] = bool(e.get('req_file')) and (core.data_dir() / e['req_file']).exists()
     return {'year': sy, 'entries': es, 'totals': leaves.totals(data['entries']), 'mtime': store.mtime(leaves.book_path(sy))}
 
 
@@ -85,6 +84,34 @@ def leaves_print(sy, entries, school):
             '<h2>Σύνολα ημερών ανά εκπαιδευτικό</h2><table><thead><tr><th>Εκπαιδευτικός</th><th>Ανά είδος</th><th>Σύνολο</th></tr></thead><tbody>%s</tbody></table>'
             '<p style="font-size:8.5pt;color:#444">Εκτύπωση %s</p></body></html>') % (
         e(sy), css, '<span class="t">ΔΟΚΙΜΗ</span>' if core.test_mode() else '', e(sy), e(school.get('name') or ''), rows, tot, core.date_gr(core.today()))
+
+
+def tidy_documents(now=None):
+    """Η εφαρμογή δεν κρατά αιτήσεις ούτε αποφάσεις: τυπώνονται και μπαίνουν στο έντυπο αρχείο του σχολείου.
+    Σβήνει τις αιτήσεις PDF (και των παλιότερων εκδόσεων) και τις αποφάσεις Word μετά από μία ημέρα·
+    η απόφαση ξαναφτιάχνεται από την καταγραφή όποτε ζητηθεί. Ένα αρχείο ανοιχτό στο Word μένει για την επόμενη φορά."""
+    now = now or time.time()
+    n = 0
+    root = core.data_dir() / 'eggrafa' / 'adeies'
+    if root.is_dir():
+        for f in root.rglob('*'):
+            if not f.is_file():
+                continue
+            if f.suffix.lower() == '.pdf' or (f.suffix.lower() == '.docx' and now - f.stat().st_mtime > 86400):
+                try:
+                    f.unlink(); n += 1
+                except OSError:
+                    pass
+    tmp = core.data_dir() / 'adeies' / 'aitiseis'
+    if tmp.is_dir():
+        for f in tmp.glob('*.pdf'):
+            if now - f.stat().st_mtime > 2 * 86400:
+                try:
+                    f.unlink(); n += 1
+                except OSError:
+                    pass
+    inbox.tidy()
+    return n
 
 
 def make_decision(sy, entry, school):
@@ -253,6 +280,12 @@ class Handler(BaseHTTPRequestHandler):
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
+                if u.path == '/api/leaves/reqpdf':                  # η αίτηση που φορτώθηκε, για εκτύπωση πριν την αποθήκευση
+                    leaves_only()
+                    f = eforms.pdf_path(q.get('h', [''])[0])
+                    if not f:
+                        return self.send(404, b'', 'text/plain')
+                    return self.send(200, f.read_bytes(), 'application/pdf')
                 if u.path == '/api/inbox/pdf':
                     leaves_only()
                     f = inbox.item_pdf(q.get('id', [''])[0])
@@ -362,6 +395,8 @@ class Handler(BaseHTTPRequestHandler):
                 return inbox.take(req['id'])
             if a == '/api/inbox/status':
                 inbox.set_status(req['id'], req['status'], req.get('entry_id', '')); return inbox_state()
+            if a == '/api/inbox/delete':
+                inbox.forget(req['id']); log('inbox item deleted'); return inbox_state()
         # ---- μαθητές
         if a == '/api/students/list':
             return students.state()
@@ -392,23 +427,15 @@ class Handler(BaseHTTPRequestHandler):
             rel, warnings = make_decision(sy, e, s)
             e['file'] = rel
             src = eforms.pdf_path(req.get('req_pdf'))
-            if src:                                              # η αίτηση (PDF του e-Forms) δίπλα στην απόφαση
-                dst = leaves.out_dir(sy) / docgen.file_name(e).replace('Απόφαση ', 'Αίτηση ', 1).rsplit('.', 1)[0]
-                dst = dst.with_name(dst.name + '.pdf'); base, k = dst, 2
-                while dst.exists() and (core.data_dir() / (e.get('req_file') or '-')) != dst:
-                    dst = base.with_name('%s (%d).pdf' % (base.stem, k)); k += 1
-                old = core.data_dir() / e['req_file'] if e.get('req_file') else None
-                shutil.copyfile(src, dst)
-                if old and old != dst and old.exists():
-                    try:
-                        old.unlink()
-                    except OSError:
-                        pass
-                e['req_file'] = dst.relative_to(core.data_dir()).as_posix()
-                leaves.set_file(sy, e['id'], e['req_file'], 'req_file')
+            if src:                                              # η αίτηση έχει τυπωθεί· δεν κρατάμε αντίγραφο
                 try:
                     src.unlink()
                 except OSError:
+                    pass
+            if req.get('inbox_id') and not req.get('id'):
+                try:
+                    inbox.forget(req['inbox_id'])
+                except ValueError:
                     pass
             log('leave saved', sy, e['type'], e['from'], 'edit' if req.get('id') else 'new')
             return {'year': sy, 'entry': e, 'file': rel, 'warnings': warnings}
@@ -419,12 +446,11 @@ class Handler(BaseHTTPRequestHandler):
             return eforms.prepare(raw, req.get('name', ''))
         if a == '/api/leaves/open':
             e = next((x for x in leaves.load(req['year'])['entries'] if x['id'] == req['id']), None)
-            if e and req.get('what') == 'req':
-                if not e.get('req_file') or not (core.data_dir() / e['req_file']).exists():
-                    raise ValueError('Δεν υπάρχει αποθηκευμένη αίτηση για αυτή την άδεια.')
-                protocol.open_file(core.data_dir() / e['req_file']); return {'ok': True}
-            if not e or not e.get('file') or not (core.data_dir() / e['file']).exists():
-                raise ValueError('Το αρχείο της απόφασης δεν βρέθηκε. Πατήστε «Διόρθωση» → «Αποθήκευση» για να ξαναφτιαχτεί.')
+            if not e:
+                raise ValueError('Η άδεια δεν βρέθηκε.')
+            if not e.get('file') or not (core.data_dir() / e['file']).exists():   # η απόφαση ξαναφτιάχνεται από την καταγραφή
+                rel, _w = make_decision(req['year'], e, core.school())
+                e['file'] = rel
             protocol.open_file(core.data_dir() / e['file']); return {'ok': True}
         if a == '/api/leaves/folder':
             d = leaves.out_dir(req.get('year') or core.school_year_of(core.today())); d.mkdir(parents=True, exist_ok=True)
@@ -694,6 +720,12 @@ def main():
 
     def housekeeping():
         while True:
+            try:
+                n = tidy_documents()
+                if n:
+                    log('documents tidied', n)
+            except Exception as ex:
+                log('tidy error', repr(ex)[:200])
             try:
                 s = core.settings()
                 if s['check_updates'] and s['last_update_check'] != core.today():

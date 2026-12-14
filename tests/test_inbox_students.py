@@ -101,6 +101,17 @@ class Inbox(Base):
         self.assertEqual((t['form']['type'], t['inbox_id']), ('regular', it['id']))
         inbox.set_status(it['id'], 'done', 'e1')
         self.assertEqual(inbox.counts()['new'], 0)
+        inbox.tidy()                                            # με απόφαση: φεύγουν στοιχεία και PDF, μένει μόνο ο κωδικός
+        self.assertEqual(inbox.items(), [{'id': it['id'], 'status': 'deleted'}])
+        self.assertIsNone(inbox.item_pdf(it['id'])); self.assertEqual(inbox.visible(), [])
+        self.assertEqual(inbox.check(connect=lambda c, pw: FakeIMAP([mail()]))['found'], 0)   # δεν ξαναέρχεται
+        inbox.check(connect=lambda c, pw: FakeIMAP([mail(mid='<a3@test>')]))
+        nid = inbox.visible()[0]['id']
+        inbox.forget(nid)                                       # «Διαγραφή»
+        self.assertEqual(inbox.counts(), {'new': 0, 'all': 0}); self.assertIsNone(inbox.item_pdf(nid))
+        self.assertNotIn('Παπαδοπούλου', inbox.path().read_text(encoding='utf-8'))
+        with self.assertRaises(ValueError):
+            inbox.forget('../../x')
         with self.assertRaises(ValueError):
             inbox.save_config({'on': True, 'host': 'κακό όνομα', 'user': 'x'})
 

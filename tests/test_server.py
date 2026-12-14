@@ -87,6 +87,20 @@ class Api(unittest.TestCase):
         st, r = self.post('/api/leaves/save', body); self.assertEqual(st, 200, r)
         self.assertTrue((core.data_dir() / r['entry']['file']).exists())
         st, L = self.post('/api/leaves/list', {'year': r['year']}); self.assertEqual(len(L['entries']), 1)
+        dec = core.data_dir() / r['entry']['file']
+        old_pdf = dec.with_name('Αίτηση παλιάς έκδοσης.pdf'); old_pdf.write_bytes(b'%PDF-1.4')
+        import time as _t
+        server.tidy_documents(now=_t.time() + 30)                 # η απόφαση της ημέρας μένει, η αίτηση φεύγει
+        self.assertTrue(dec.exists()); self.assertFalse(old_pdf.exists())
+        server.tidy_documents(now=_t.time() + 2 * 86400)          # μετά από μία ημέρα σβήνεται και η απόφαση
+        self.assertFalse(dec.exists())
+        opened, keep = [], server.protocol.open_file
+        server.protocol.open_file = opened.append
+        try:
+            st, o = self.post('/api/leaves/open', {'year': r['year'], 'id': r['entry']['id']}); self.assertEqual(st, 200, o)
+        finally:
+            server.protocol.open_file = keep
+        self.assertTrue(opened and opened[0].exists())            # ξαναφτιάχτηκε από την καταγραφή
         html = urllib.request.urlopen(self.base + '/api/leaves/print?t=%s&year=%s' % (server.TOKEN, r['year']), timeout=10).read().decode()
         self.assertIn('Νικολάου Ελένη', html)
         old = (server.suite.shared, server.role)                  # Υποδιευθυντής σε κοινό φάκελο: όχι άδειες
@@ -97,7 +111,7 @@ class Api(unittest.TestCase):
         finally:
             server.suite.shared, server.role = old
         st, _ = self.post('/api/leaves/delete', {'year': r['year'], 'id': r['entry']['id']}); self.assertEqual(st, 200)
-        self.assertFalse((core.data_dir() / r['entry']['file']).exists())
+        self.assertFalse(opened[0].exists())
 
     def test_base_template_and_programs(self):
         import base64, test_compose
