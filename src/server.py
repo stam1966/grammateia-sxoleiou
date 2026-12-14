@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, leaves, preview, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, inbox, leaves, preview, students, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -40,6 +40,12 @@ def director_only(what):
 def leaves_allowed():
     """Οι άδειες (και τα στοιχεία υγείας τους) φαίνονται μόνο στη Διεύθυνση."""
     return not suite.shared() or role() == 'director' or core.test_mode()
+
+
+def inbox_state():
+    c = inbox.config()
+    return {'items': inbox.items(), 'config': {'on': c['mail_on'], 'host': c['mail_host'], 'port': c['mail_port'], 'user': c['mail_user'],
+            'has_password': inbox.has_password()}, 'status': dict(inbox.STATUS), 'windows': os.name == 'nt' or bool(os.environ.get('GRAMMATEIA_TEST_PLAIN_KEY'))}
 
 
 def leaves_only():
@@ -168,6 +174,7 @@ def state():
             'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [],
             'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()),
             'leave_years': leaves.years() if leaves_allowed() else [],
+            'inbox_new': inbox.counts()['new'] if leaves_allowed() else 0, 'students_count': students.count(),
             'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0}
 
 
@@ -242,6 +249,12 @@ class Handler(BaseHTTPRequestHandler):
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
+                if u.path == '/api/inbox/pdf':
+                    leaves_only()
+                    f = inbox.item_pdf(q.get('id', [''])[0])
+                    if not f:
+                        return self.send(404, b'', 'text/plain')
+                    return self.send(200, f.read_bytes(), 'application/pdf')
                 if u.path == '/api/programs/logo':
                     raw, kind = compose.program_logo(q.get('id', [''])[0])
                     if not raw:
@@ -280,6 +293,14 @@ class Handler(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(n)); a = u.path
             if a == '/api/law/pick':                  # παράθυρο που περιμένει τον χρήστη: εκτός κλειδώματος
                 out = {'path': pick_folder('Φάκελος βιβλιοθήκης νομοθεσίας (εκεί που είναι το legislation.db)', req.get('start', ''))}
+            elif a in ('/api/inbox/check', '/api/inbox/config') and (a == '/api/inbox/check' or req.get('test')):   # σύνδεση στο δίκτυο: εκτός κλειδώματος
+                leaves_only()
+                if a == '/api/inbox/config':
+                    with LOCK:
+                        inbox.save_config(req)
+                r = inbox.check()
+                with LOCK:
+                    out = {**inbox_state(), 'checked': r}
             else:
                 with LOCK:
                     out = self.action(a, req)
@@ -325,6 +346,28 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/protocol/open':
             protocol.open_file(protocol.file_path(req['stored']))
             return {'ok': True}
+        # ---- εισερχόμενα (αιτήσεις αδειών από το email): μόνο στη Διεύθυνση
+        if a.startswith('/api/inbox/'):
+            leaves_only()
+            if a == '/api/inbox/list':
+                return inbox_state()
+            if a == '/api/inbox/config':
+                inbox.save_config(req)
+                return inbox_state()
+            if a == '/api/inbox/take':
+                return inbox.take(req['id'])
+            if a == '/api/inbox/status':
+                inbox.set_status(req['id'], req['status'], req.get('entry_id', '')); return inbox_state()
+        # ---- μαθητές
+        if a == '/api/students/list':
+            return students.state()
+        if a == '/api/students/import':
+            raw = base64.b64decode(str(req.get('data') or ''))
+            if len(raw) > 10_000_000:
+                raise ValueError('Το αρχείο είναι πολύ μεγάλο.')
+            return students.import_xlsx(raw)
+        if a == '/api/students/clear':
+            students.clear(req.get('section') or ''); return students.state()
         # ---- άδειες εκπαιδευτικών
         if a.startswith('/api/leaves/'):
             leaves_only()
@@ -653,6 +696,7 @@ def main():
                 log('daily backup error', repr(ex)[:200])
             time.sleep(3600)
     threading.Thread(target=housekeeping, daemon=True).start()
+    threading.Thread(target=inbox.poller, kwargs={'allowed': leaves_allowed}, daemon=True).start()   # email του σχολείου, κάθε 10 λεπτά
     if '--stay' not in sys.argv and '--no-browser' not in sys.argv:
         threading.Thread(target=watchdog, args=(server,), daemon=True).start()
     try:

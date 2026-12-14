@@ -161,6 +161,15 @@ html.large .nav button{padding:6px 10px}html.large .nav .grp{padding-top:10px}ht
 .big.pri{background:var(--deep);border-color:var(--deep);color:#fff}.big.pri small{color:#B9D0D1}.big.pri kbd{color:#D6E7E7;border-color:rgba(255,255,255,.35)}.big.pri:hover{background:#1D4D51}
 html.dark .big.pri{background:#1F4F52;border-color:#2F7A7E}
 .plogo{display:block;width:100%;padding:0;background:var(--surface);cursor:pointer;text-align:left;color:var(--ink)}
+/* εισερχόμενα */
+.ibbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;max-width:1100px;margin-bottom:14px}
+.iblist{display:flex;flex-direction:column;gap:10px;max-width:1100px;margin-bottom:14px}
+.ib{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pencil);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.ib.done{border-left-color:var(--ok)}.ib.dismissed{border-left-color:var(--line);opacity:.8}
+.ib-main{display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(150px,1fr);gap:4px 18px;flex:1;min-width:260px}
+.ib-who b,.ib-when b{display:block;font-size:15px}.ib-who span,.ib-when span{display:block;font-size:13px}
+.ib-tags{grid-column:1/-1}.ib-main>.small{grid-column:1/-1}
+.ib-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* νέα απόφαση */
 .lvgrid{display:grid;grid-template-columns:minmax(400px,1fr) minmax(440px,1.08fr);gap:22px;align-items:start;max-width:1500px}
 @media (max-width:1180px){.lvgrid{grid-template-columns:1fr}.pvwrap{position:static!important}}
@@ -217,6 +226,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I={badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4"/><path d="M14.5 10h4M14.5 13h3"/>',law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  left:'<path d="M15 6l-6 6 6 6"/>',right:'<path d="M9 6l6 6-6 6"/>',shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',power:'<path d="M12 3v8"/><path d="M6.4 7.5a7 7 0 1 0 11.2 0"/>',
+ cap:'<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c3 2.2 9 2.2 12 0v-4.5"/><path d="M22 9.5V15"/>',
  inbox:'<path d="M4 13l2.5-7h11L20 13"/><path d="M4 13v6h16v-6h-5l-1.5 2h-3L9 13z"/>',
  send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6M9 11h6"/>',
@@ -241,24 +251,24 @@ function applyLook(){document.documentElement.classList.toggle('dark',S.suite.th
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
 // ---------------------------------------------------------------- πλαίσιο
-const PAGES={home:['Αρχική','home'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές και ΕΣΠΑ','badge'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
+const PAGES={home:['Αρχική','home'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές και ΕΣΠΑ','badge'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
 const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις, PDF για υπογραφή στο gov.gr, τόμος 31/8.'],['Φάκελος εκδρομής','bus','0.4','Όλα τα έγγραφα μιας δράσης εκτός σχολείου.']];
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
 function go(p,arg){closeMenu();page=p;ui.list=null;ui.arg=arg||null;render();$('#content').scrollTop=0;}
 const SECT=()=>[['home','Αρχική','home',['home']],
- ...(S.leaves_ok?[['leaves','Άδειες','leave',['leave','leavebook','templates']],['programs','ΕΣΠΑ','badge',['programs'],'Αναπληρωτές και προγράμματα ΕΣΠΑ: λογότυπα για τις αποφάσεις']]:[]),
+ ...(S.leaves_ok?[['leaves','Άδειες','leave',['inbox','leave','leavebook','templates']],['programs','ΕΣΠΑ','badge',['programs'],'Αναπληρωτές και προγράμματα ΕΣΠΑ: λογότυπα για τις αποφάσεις']]:[]),
  ['law','Νομοθεσία','law',['law','lawcat']],
  ...(P_ON()?[['protocol','Πρωτόκολλο','book',['protocol','copy']]]:[]),
- ['teachers','Προσωπικό','users',['teachers'],'Εκπαιδευτικοί'],['school','Σχολείο','school',['school'],'Στοιχεία σχολείου']];
+ ['teachers','Προσωπικό','users',['teachers','students'],'Εκπαιδευτικοί'],['school','Σχολείο','school',['school'],'Στοιχεία σχολείου']];
 const TABL={leave:'Νέα απόφαση',leavebook:'Βιβλίο αδειών',templates:'Υποδείγματα',law:'Αναζήτηση',lawcat:'Κατάλογος',protocol:'Βιβλίο πρωτοκόλλου',copy:'Αντιγραφή στο βιβλίο'};
 function sectOf(p){return SECT().find(s=>s[3].includes(p))||['settings','Ρυθμίσεις','gear',['settings']];}
 function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  const bd=(n,bad,t)=>n?`<span class="bdg ${bad?'bad':''}" ${t?`title="${esc(t)}"`:''}>${n}</span>`:'';
  const it=(p,label,extra='')=>`<button data-page="${p}" class="${page===p?'on':''}" ${page===p?'aria-current="page"':''}>${ic(PAGES[p][1])}<span class="t">${label||PAGES[p][0]}</span>${extra}</button>`;
  let h=it('home');
- if(S.leaves_ok)h+='<div class="grp">Άδειες</div>'+it('leave','Νέα απόφαση')+it('leavebook','Βιβλίο αδειών',bd(S.leave_count))+it('templates','Υποδείγματα',TPL_OK()<S.leave_types.length?bd(TPL_OK()+'/'+S.leave_types.length,true,'Υποδείγματα που έχουν φορτωθεί'):'');
- h+='<div class="grp">Προσωπικό</div>'+it('teachers','Εκπαιδευτικοί',bd(S.teachers.length))+(S.leaves_ok?it('programs','Αναπληρωτές και ΕΣΠΑ',progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):''):'')+it('school','Στοιχεία σχολείου');
+ if(S.leaves_ok)h+='<div class="grp">Άδειες</div>'+it('inbox','Εισερχόμενα',bd(S.inbox_new,true,'Αιτήσεις που περιμένουν έγκριση'))+it('leave','Νέα απόφαση')+it('leavebook','Βιβλίο αδειών',bd(S.leave_count))+it('templates','Υποδείγματα',TPL_OK()<S.leave_types.length?bd(TPL_OK()+'/'+S.leave_types.length,true,'Υποδείγματα που έχουν φορτωθεί'):'');
+ h+='<div class="grp">Προσωπικό</div>'+it('teachers','Εκπαιδευτικοί',bd(S.teachers.length))+(S.leaves_ok?it('programs','Αναπληρωτές και ΕΣΠΑ',progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):''):'')+it('students','Μαθητές',bd(S.students_count))+it('school','Στοιχεία σχολείου');
  if(P_ON())h+='<div class="grp">Πρωτόκολλο</div>'+it('protocol','Βιβλίο πρωτοκόλλου',bd(sm.noreply))+it('copy','Αντιγραφή στο βιβλίο',bd(sm.pending,sm.old_pending>0));
  h+='<div class="grp">Νομοθεσία</div>'+it('law','Αναζήτηση')+it('lawcat','Κατάλογος');
  $('#side').innerHTML=`<div class="brand"><i class="logo" aria-hidden="true">Γ</i><small>Γραμματεία Σχολείου</small><b>${esc(S.school.name||'Σχολείο')}</b><span>${S.test?'Δοκιμή. ':''}Σχολικό έτος ${esc(S.sy)}${S.suite.shared?'. '+esc(S.suite.role_label):''}</span></div>
@@ -316,12 +326,12 @@ function openFind(){const d=$('#cmdk');if(d.open)return;closeMenu();
  $('#fq').oninput=()=>{sel=0;draw();};
  $('#fq').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();sel=Math.min(sel+1,items.length-1);mark();}else if(e.key==='ArrowUp'){e.preventDefault();sel=Math.max(sel-1,0);mark();}else if(e.key==='Enter'){e.preventDefault();pick(sel);}};
  d.onclick=e=>{if(e.target===d)d.close();};draw();d.showModal();$('#fq').focus();}
-function render(){if((['leave','leavebook','templates','programs'].includes(page)&&!S.leaves_ok)||(['protocol','copy'].includes(page)&&!P_ON()))page='home';
+function render(){if((['leave','leavebook','templates','programs','inbox'].includes(page)&&!S.leaves_ok)||(['protocol','copy'].includes(page)&&!P_ON()))page='home';
  renderRail();renderTop();
  $('#robanner').innerHTML=(S.test?`<div class="testbar"><b>ΔΟΚΙΜΗ</b><span>Δοκιμαστική λειτουργία: ό,τι καταχωρίζετε δεν μπαίνει στα πραγματικά δεδομένα.</span><span class="grow"></span><button class="btn small" data-t="clear">Καθαρισμός δοκιμών</button><button class="btn small" data-t="off">Τέλος δοκιμών</button></div>`:'')+(S.suite.shared&&S.suite.role!=='director'&&!S.test?'<div class="robanner">Υπολογιστής Υποδιευθυντή: οι άδειες, τα στοιχεία σχολείου και οι εκπαιδευτικοί είναι στον υπολογιστή της Διεύθυνσης.</div>':'');
  $$('#robanner [data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='clear'?testClear():testMode(false));
  $('#content').scrollTop=0;
- ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,law:pLaw,lawcat:pLawCat,programs:pPrograms,settings:pSettings})[page]();}
+ ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,law:pLaw,lawcat:pLawCat,programs:pPrograms,settings:pSettings,inbox:pInbox,students:pStudents})[page]();}
 
 // ---------------------------------------------------------------- Αρχική
 const MON=['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου'];
@@ -350,6 +360,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
  const notes=[];
  if(!s.name)notes.push(`Συμπληρώστε τα <button class="btn link" data-f="school">στοιχεία του σχολείου</button>${S.snapshot?' και φέρτε τους <button class="btn link" data-f="teachers">εκπαιδευτικούς από το Ωρολόγιο</button>':''}.`);
  if(S.leaves_ok&&ok<S.leave_types.length)notes.push(`${ok?'Έχουν φορτωθεί '+ok+' από '+S.leave_types.length:'Δεν έχουν φορτωθεί'} <button class="btn link" data-f="templates">υποδείγματα αδειών</button>.`);
+ if(S.inbox_new)notes.unshift(`<b>${S.inbox_new===1?'1 αίτηση άδειας':S.inbox_new+' αιτήσεις αδειών'}</b> από το email ${S.inbox_new===1?'περιμένει':'περιμένουν'} έγκριση. <button class="btn link" data-f="inbox">Εισερχόμενα</button>`);
  const nodec=live.filter(e=>!e.dec_no);
  if(nodec.length)notes.push(`<b>${nodec.length===1?'1 απόφαση περιμένει':nodec.length+' αποφάσεις περιμένουν'}</b> αριθμό πρωτοκόλλου: ${nodec.slice(0,3).map(e=>`<button class="btn link" data-e="${e.id}">${esc(e.teacher.name)}, ${esc(shortT(e.type).toLowerCase())}</button>`).join(', ')}${nodec.length>3?` και άλλες ${nodec.length-3}`:''}.`);
  if(S.leaves_ok&&progNoProg())notes.push(`<b>${progNoProg()} ${progNoProg()===1?'αναπληρωτής':'αναπληρωτές'}</b> χωρίς πρόγραμμα ΕΣΠΑ. <button class="btn link" data-f="programs">Ορισμός</button>`);
@@ -372,7 +383,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
   ${S.leaves_ok?`<h2 style="margin-top:26px">Αναπληρωτές και ΕΣΠΑ</h2>${P.length?`<div class="plogos">${P.slice(0,3).map(p=>`<button class="plogo" data-f="programs">${p.logo?logoBox(p):''}<div class="pl"><b>${esc(p.name)}</b><span class="muted">${members(p.id)} ${members(p.id)===1?'αναπληρωτής':'αναπληρωτές'}</span></div></button>`).join('')}</div>`
    :`<div class="callout">Δεν έχει οριστεί πρόγραμμα για το ${esc(S.sy)}. Το λογότυπό του μπαίνει στο υποσέλιδο των αποφάσεων των αναπληρωτών. <button class="btn link" data-f="programs">Προσθήκη προγράμματος</button></div>`}`:''}
   <p class="soonl">Έρχονται: ${SOON.map(([b,i,v])=>`${esc(b)} (${v})`).join(', ')}.</p></div></div>`;
- const F={leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),programs:()=>go('programs')};
+ const F={inbox:()=>go('inbox'),leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),programs:()=>go('programs')};
  $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});
  $$('#content [data-e]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.e);if(e)go('leave',{year:S.sy,entry:e});});
  if($('#wk-p')){$('#wk-p').onclick=()=>{ui.wk=(ui.wk||0)-1;pHome();};$('#wk-n').onclick=()=>{ui.wk=(ui.wk||0)+1;pHome();};if($('#wk-0'))$('#wk-0').onclick=()=>{ui.wk=0;pHome();};}}
@@ -544,7 +555,7 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  if($('#lv-cx'))$('#lv-cx').onclick=()=>go('leavebook');
  if($('#lv-clear'))$('#lv-clear').onclick=()=>{ui.form=null;ui.imp=null;ui.daysEdited=false;pLeave();};
  $('#lv-ok').onclick=()=>run(async()=>{const b=$('#lv-ok');b.disabled=true;try{const body=lvCollect();if(!ui.daysEdited)delete body.days;if(ed)body.id=ed.id;if(!ed&&ui.imp)body.req_pdf=ui.imp.pdf;
-  const r=await api('/api/leaves/save',body);ui.form=null;ui.daysEdited=false;ui.imp=null;
+  const inb=!ed&&ui.imp&&ui.imp.inbox_id;const r=await api('/api/leaves/save',body);if(inb)await api('/api/inbox/status',{id:inb,status:'done',entry_id:r.entry.id}).catch(()=>{});ui.form=null;ui.daysEdited=false;ui.imp=null;
   S=await api('/api/state');renderSide();
   $('#lv-res').innerHTML=`<div class="note" style="margin-top:12px;background:var(--ok-soft);border-color:#BFDCC8"><b class="okc">✓ Η απόφαση είναι έτοιμη</b> — ${esc(r.file.split('/').pop())}
    <div class="row" style="margin-top:8px"><button class="btn primary" id="lv-open">Άνοιγμα στο Word</button><button class="btn" id="lv-new">Νέα απόφαση</button><button class="btn" id="lv-book">Βιβλίο αδειών</button></div>
@@ -587,6 +598,60 @@ window.addEventListener('dragenter',e=>{if(dropOn()&&[...(e.dataTransfer?.types|
 window.addEventListener('dragleave',()=>{if(dragN&&--dragN<=0){dragN=0;$('#pagedrop').classList.remove('on');}});
 window.addEventListener('dragover',e=>{if(dropOn())e.preventDefault();});
 window.addEventListener('drop',e=>{if(!dropOn())return;const was=$('#pagedrop').classList.contains('on');dragN=0;$('#pagedrop').classList.remove('on');if(e.defaultPrevented)return;e.preventDefault();const f=e.dataTransfer.files[0];if(was&&f)run(()=>efImport(f));});
+
+// ---------------------------------------------------------------- Εισερχόμενα (αιτήσεις αδειών από το email)
+function inboxSetup(c,win){return `<section class="section" style="max-width:760px"><h2>Σύνδεση με το email του σχολείου</h2>
+ <p class="muted" style="margin:0 0 12px">Η εφαρμογή κοιτάζει κάθε 10 λεπτά το γραμματοκιβώτιο για αιτήσεις αδειών από το e-Forms. Μόνο διαβάζει: δεν σβήνει, δεν μετακινεί και δεν σημαδεύει μηνύματα ως αναγνωσμένα. Ο κωδικός φυλάγεται κρυπτογραφημένος σε αυτόν τον υπολογιστή.</p>
+ ${win?'':'<div class="note">Ο κωδικός μπορεί να φυλαχτεί μόνο στα Windows.</div>'}
+ <div class="grid2"><label class="field"><span>Διακομιστής εισερχομένων (IMAP)</span><input id="ib-host" value="${esc(c.host||'mail.sch.gr')}"></label>
+  <label class="field"><span>Θύρα</span><input id="ib-port" type="number" value="${esc(String(c.port||993))}"></label>
+  <label class="field"><span>Όνομα χρήστη</span><input id="ib-user" value="${esc(c.user||'')}" placeholder="π.χ. 22dimrodi" autocomplete="off"></label>
+  <label class="field"><span>Κωδικός${c.has_password?' (έχει αποθηκευτεί· γράψτε μόνο για αλλαγή)':''}</span><input id="ib-pw" type="password" autocomplete="new-password"></label></div>
+ <p class="small muted" style="margin:0 0 12px">Στο Thunderbird τα βλέπετε στις Ρυθμίσεις λογαριασμού, στις «Ρυθμίσεις διακομιστή». Για το sch.gr: mail.sch.gr, θύρα 993, SSL/TLS, όνομα χρήστη χωρίς το @sch.gr.</p>
+ <div class="row"><button class="btn primary" id="ib-save">Αποθήκευση και έλεγχος τώρα</button>${c.on?'<button class="btn" id="ib-off">Διακοπή ελέγχου</button>':''}${c.on?'<button class="btn" id="ib-cancel">Άκυρο</button>':''}</div></section>`;}
+async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')return;
+ const c=d.config,st=d.status,ready=c.on&&c.has_password,show=ui.ibAll?d.items:d.items.filter(x=>x.status==='new');
+ const nNew=d.items.filter(x=>x.status==='new').length;
+ const card=x=>{const t=S.teachers.find(t=>fold(t.name)===fold(x.person)||fold(t.name).split(' ').reverse().join(' ')===fold(x.person));
+  return `<article class="ib ${x.status}"><div class="ib-main"><div class="ib-who"><b>${esc(x.person)}</b><span class="muted">${esc([x.klados,x.type_label].filter(Boolean).join(', '))}</span></div>
+  <div class="ib-when"><b>${x.from?fmt(x.from):''}${x.to&&x.to!==x.from?' έως '+fmt(x.to):''}</b>${x.days?`<span class="muted">${esc(x.days)} ${x.days==='1'?'ημέρα':'ημέρες'}</span>`:''}</div>
+  <div class="ib-tags">${x.signed?'<span class="tag done">Υπογραφή gov.gr</span>':'<span class="tag todo">Χωρίς ψηφιακή υπογραφή</span>'}${t?'':'<span class="tag fix" title="Δεν βρέθηκε με αυτό το όνομα στους εκπαιδευτικούς">Νέο όνομα</span>'}${x.status==='done'?'<span class="tag done">Εκδόθηκε απόφαση</span>':x.status==='dismissed'?'<span class="tag off">Αρχειοθετήθηκε</span>':''}</div>
+  <div class="small muted">Παραλαβή ${esc(x.received)}${x.code?'. Κωδικός '+esc(x.code):''}</div></div>
+  <div class="ib-act">${x.status==='new'?`<button class="btn primary" data-take="${x.id}">${ic('leave')} Έγκριση: απόφαση</button>`:''}<button class="btn" data-pdf="${x.id}">${ic('minutes')} Αίτηση (PDF)</button>
+  ${x.status==='new'?`<button class="btn small" data-st="dismissed" data-id="${x.id}" title="Χωρίς απόφαση (π.χ. διπλή ή λάθος αποστολή)">Αρχειοθέτηση</button>`:`<button class="btn small" data-st="new" data-id="${x.id}">Επαναφορά στα νέα</button>`}</div></article>`;};
+ $('#content').innerHTML=(!ready||ui.ibSetup?inboxSetup(c,d.windows):`<div class="ibbar"><div><b>${nNew?nNew+(nNew===1?' αίτηση περιμένει':' αιτήσεις περιμένουν')+' έγκριση':'Δεν περιμένει καμία αίτηση'}</b><div class="small muted">${esc(c.user)}@ ${esc(c.host)}. ${st.checking?'Γίνεται έλεγχος…':st.last?'Τελευταίος έλεγχος '+esc(st.last)+'.':'Ο πρώτος έλεγχος γίνεται σε λίγο.'} Αυτόματος έλεγχος κάθε 10 λεπτά.</div>${st.error?`<div class="err small">${esc(st.error)}</div>`:''}</div>
+  <div class="row"><div class="seg"><button class="${ui.ibAll?'':'on'}" data-all="0">Νέες</button><button class="${ui.ibAll?'on':''}" data-all="1">Όλες</button></div><button class="btn" id="ib-check">${ic('search')} Έλεγχος τώρα</button><button class="btn" id="ib-set">Ρυθμίσεις email</button></div></div>
+  <div class="iblist">${show.length?show.map(card).join(''):`<p class="empty">${ui.ibAll?'Δεν έχουν έρθει ακόμη αιτήσεις από το email.':'Όλες οι αιτήσεις έχουν διεκπεραιωθεί.'}</p>`}</div>
+  <p class="small muted" style="max-width:900px">Εμφανίζονται τα μηνύματα των τελευταίων 30 ημερών με θέμα «[e-Έντυπα]» και συνημμένη αίτηση άδειας του e-Forms. Η γνησιότητα της υπογραφής ελέγχεται στο gov.gr με τον κωδικό του εγγράφου.</p>`);
+ if($('#ib-save')){$('#ib-save').onclick=()=>run(async()=>{const b=$('#ib-save');b.disabled=true;b.textContent='Σύνδεση…';try{const pw=$('#ib-pw').value;
+   const r=await api('/api/inbox/config',{on:true,test:true,host:$('#ib-host').value,port:$('#ib-port').value,user:$('#ib-user').value,...(pw?{password:pw}:{})});
+   ui.ibSetup=false;toast(r.checked.found?`Βρέθηκαν ${r.checked.found} νέες αιτήσεις.`:'Η σύνδεση πέτυχε. Δεν βρέθηκαν νέες αιτήσεις.');S=await api('/api/state');renderSide();pInbox();}finally{if($('#ib-save')){b.disabled=false;b.textContent='Αποθήκευση και έλεγχος τώρα';}}});
+  if($('#ib-off'))$('#ib-off').onclick=()=>run(async()=>{await api('/api/inbox/config',{on:false,host:c.host,port:c.port,user:c.user});ui.ibSetup=false;toast('Ο έλεγχος του email σταμάτησε.');pInbox();});
+  if($('#ib-cancel'))$('#ib-cancel').onclick=()=>{ui.ibSetup=false;pInbox();};return;}
+ $$('#content [data-all]').forEach(b=>b.onclick=()=>{ui.ibAll=b.dataset.all==='1';pInbox();});
+ $('#ib-set').onclick=()=>{ui.ibSetup=true;pInbox();};
+ $('#ib-check').onclick=()=>run(async()=>{const b=$('#ib-check');b.disabled=true;b.textContent='Έλεγχος…';try{const r=await api('/api/inbox/check');toast(r.checked.found?`Βρέθηκαν ${r.checked.found} νέες αιτήσεις.`:'Δεν βρέθηκαν νέες αιτήσεις.');S=await api('/api/state');renderSide();}finally{pInbox();}});
+ $$('#content [data-pdf]').forEach(b=>b.onclick=()=>window.open(`/api/inbox/pdf?t=${TOKEN}&id=${b.dataset.pdf}`,'_blank'));
+ $$('#content [data-st]').forEach(b=>b.onclick=()=>run(async()=>{await api('/api/inbox/status',{id:b.dataset.id,status:b.dataset.st});S=await api('/api/state');renderSide();pInbox();}));
+ $$('#content [data-take]').forEach(b=>b.onclick=()=>run(async()=>{const r=await api('/api/inbox/take',{id:b.dataset.take});S=await api('/api/state');
+  ui.imp=r;ui.form={dec_date:S.today,...r.form,req_no:'',dec_no:''};ui.daysEdited=!!r.form.days;if(r.form.days)ui.form.days=String(r.form.days);go('leave');setTimeout(()=>$('#lv-rno')?.focus(),80);}));}
+// ---------------------------------------------------------------- Μαθητές (από το myschool)
+async function pStudents(){const d=await api('/api/students/list');if(page!=='students')return;
+ if(!ui.stSec||!d.sections.includes(ui.stSec))ui.stSec=d.sections[0]||'';
+ const rows=d.students.filter(x=>x.section===ui.stSec);
+ $('#content').innerHTML=`<section class="section" style="max-width:1000px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2 style="margin:0">Μαθητές ανά τμήμα</h2><div class="small muted">${d.students.length?`${d.students.length} μαθητές σε ${d.sections.length} τμήματα${d.year?', σχολικό έτος '+esc(d.year):''}. Εισαγωγή ${esc(d.imported)}.`:'Δεν έχουν περαστεί μαθητές.'}</div></div>
+  <div class="row"><button class="btn primary" id="st-imp">${ic('inbox')} Εισαγωγή από myschool (.xlsx)</button>${d.students.length?'<button class="btn danger small" id="st-clear">Διαγραφή όλων</button>':''}</div></div>
+  <div class="drop" id="st-drop">Σύρετε εδώ την «Κατάσταση μαθητών» του myschool σε Excel: όλο το σχολείο (ένα φύλλο ανά τμήμα), ένα τμήμα ή μία τάξη. Τα τμήματα του αρχείου αντικαθίστανται, τα άλλα μένουν όπως είναι.</div>
+  ${d.sections.length?`<div class="seg" style="margin:14px 0 10px;flex-wrap:wrap">${d.sections.map(s=>`<button class="${s===ui.stSec?'on':''}" data-sec="${esc(s)}">${esc(s)} <span class="muted">${d.students.filter(x=>x.section===s).length}</span></button>`).join('')}</div>
+  <table class="tbl"><thead><tr><th style="width:50px">Α/Α</th><th>Επώνυμο</th><th>Όνομα</th><th>Όνομα πατέρα</th><th>Αρ. μητρώου</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.surname)}</td><td>${esc(x.name)}</td><td>${esc(x.father)}</td><td>${esc(x.am)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Το τμήμα δεν έχει μαθητές στο αρχείο.</td></tr>'}</tbody></table>`:''}
+  <p class="small muted" style="margin-top:12px">Τα στοιχεία των μαθητών μένουν μόνο σε αυτόν τον υπολογιστή (και στα αντίγραφα ασφαλείας του). Θα χρησιμοποιηθούν για τον έλεγχο των δηλώσεων συμμετοχής σε δράσεις και εκδρομές.</p></section>`;
+ const imp=f=>run(async()=>{if(!f)return;if(!/\.xlsx$/i.test(f.name)){toast('Χρειάζεται αρχείο Excel (.xlsx) από το myschool.',true);return;}
+  const r=await api('/api/students/import',{name:f.name,data:await b64(f)});S=await api('/api/state');renderSide();
+  toast('Περάστηκαν: '+r.report.map(x=>`${x.section} (${x.count})`).join(', ')+'.');ui.stSec=r.report[0]?.section||ui.stSec;pStudents();});
+ $('#st-imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.onchange=()=>imp(i.files[0]);i.click();};
+ const dz=$('#st-drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');imp(e.dataTransfer.files[0]);};
+ $$('#content [data-sec]').forEach(b=>b.onclick=()=>{ui.stSec=b.dataset.sec;pStudents();});
+ if($('#st-clear'))$('#st-clear').onclick=()=>{if(!confirm('Να διαγραφούν όλοι οι μαθητές από την εφαρμογή;'))return;run(async()=>{await api('/api/students/clear',{});S=await api('/api/state');renderSide();pStudents();});};}
 
 // ---------------------------------------------------------------- Βιβλίο αδειών
 function printLeaves(year,teacher){window.open(`/api/leaves/print?t=${TOKEN}&year=${encodeURIComponent(year||ui.lvYear||S.sy)}${teacher?'&teacher='+teacher:''}`,'_blank','width=1000,height=800');}
