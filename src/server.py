@@ -42,6 +42,10 @@ def leaves_allowed():
     return not suite.shared() or role() == 'director' or core.test_mode()
 
 
+def program_name(pid):
+    return next((p['name'] for p in compose.programs() if p['id'] == pid), 'πρόγραμμα')
+
+
 def inbox_state():
     c = inbox.config()
     return {'items': inbox.items(), 'config': {'on': c['mail_on'], 'host': c['mail_host'], 'port': c['mail_port'], 'user': c['mail_user'],
@@ -84,7 +88,7 @@ def leaves_print(sy, entries, school):
 
 
 def make_decision(sy, entry, school):
-    tpl, fallback = leaves.pick_template(entry['type'], entry['teacher'])
+    tpl, fallback = leaves.pick_template(entry['type'], entry['teacher'], entry.get('program', ''))
     if not tpl:
         raise ValueError('Λείπει το υπόδειγμα για «' + leaves.BY_ID[entry['type']]['label'] + '». Φορτώστε το στα «Υποδείγματα».')
     logo = compose.program_logo(entry.get('program')) if leaves.variant_of(entry['teacher']) else (None, None)
@@ -131,7 +135,7 @@ def leave_preview(req):
         e = leaves.clean(r, s)
     except ValueError as ex:
         return {'html': '', 'missing': missing, 'error': str(ex)}
-    tpl, fallback = leaves.pick_template(e['type'], e['teacher'])
+    tpl, fallback = leaves.pick_template(e['type'], e['teacher'], e.get('program', ''))
     if not tpl:
         return {'html': '', 'missing': missing, 'error': 'Λείπει το υπόδειγμα για «' + t['label'] + '». Φορτώστε το στα «Υποδείγματα».'}
     logo = compose.program_logo(e.get('program')) if leaves.variant_of(e['teacher']) else (None, None)
@@ -449,7 +453,7 @@ class Handler(BaseHTTPRequestHandler):
                         fill = {k: v for k, v in (rep.get('header') or {}).items() if v and not sc.get(k)}
                         if fill:
                             core.save_school(fill)
-                    label = 'Βάση (κεφαλίδα και υπογραφή)' if tid == leaves.BASE else leaves.BY_ID[tid]['label'] + (' — αναπληρωτές' if rep.get('variant') == 'a' else '')
+                    label = 'Βάση (κεφαλίδα και υπογραφή)' if tid == leaves.BASE else leaves.BY_ID[tid]['label'] + (' — αναπληρωτές' if rep.get('variant') == 'a' else ' — ' + program_name(rep['variant'][2:]) if str(rep.get('variant')).startswith('p:') else '')
                     done.append({'name': f.get('name'), 'type': tid, 'label': label, 'report': rep})
                 except ValueError as ex:
                     done.append({'name': f.get('name'), 'type': tid, 'error': str(ex)})
@@ -462,7 +466,7 @@ class Handler(BaseHTTPRequestHandler):
             p = compose.save_program(req); return {'program': p, 'programs': compose.programs()}
         if a == '/api/programs/delete':
             director_only('Τα προγράμματα')
-            compose.delete_program(req['id']); return {'programs': compose.programs()}
+            leaves.delete_program_templates(req['id']); compose.delete_program(req['id']); return {'programs': compose.programs()}
         # ---- σχολείο και εκπαιδευτικοί
         if a == '/api/school/save':
             director_only('Τα στοιχεία του σχολείου')

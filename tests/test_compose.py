@@ -135,6 +135,18 @@ class Compose(unittest.TestCase):
         self.assertEqual(rep['changes']['added'], ['Το άρθρο 47 του ν.5000/2026'])
         self.assertEqual(rep['changes']['removed'], ['Το άρθρο 47 του ν.4674/2020'])
         self.assertTrue(list((leaves.tpl_dir() / 'palia').glob('*_blood.docx')))
+        # υπόδειγμα ανά πρόγραμμα πρόσληψης: πρώτα του προγράμματος, μετά το κοινό των αναπληρωτών
+        pdx = compose.save_program({'name': 'ΠΔΕ'})
+        rep = leaves.save_template('blood', 'αιμοδοσία ΠΔΕ.dotx', self.b64(type_doc(True)), 'p:' + pdx['id'])
+        self.assertEqual(rep['variant'], 'p:' + pdx['id'])
+        self.assertEqual(leaves.pick_template('blood', e['teacher'], pdx['id'])[0].name, 'blood@p_%s.dotx' % pdx['id'])
+        self.assertEqual(leaves.pick_template('blood', e['teacher'], pr['id'])[0].name, 'blood@a.dotx')
+        info = next(t for t in leaves.templates_info() if t['id'] == 'blood')
+        self.assertEqual(list(info['p']), [pdx['id']])
+        with self.assertRaises(ValueError):
+            leaves.save_template('blood', 'x.dotx', self.b64(type_doc(True)), 'p:0000000000')
+        leaves.delete_program_templates(pdx['id'])
+        self.assertEqual(leaves.pick_template('blood', e['teacher'], pdx['id'])[0].name, 'blood@a.dotx')
 
     def test_default_base(self):
         self.assertEqual(leaves.base_template(), compose.DEFAULT_BASE)              # χωρίς ανέβασμα: η προεπιλογή της εφαρμογής

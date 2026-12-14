@@ -161,6 +161,7 @@ html.large .nav button{padding:6px 10px}html.large .nav .grp{padding-top:10px}ht
 .big.pri{background:var(--deep);border-color:var(--deep);color:#fff}.big.pri small{color:#B9D0D1}.big.pri kbd{color:#D6E7E7;border-color:rgba(255,255,255,.35)}.big.pri:hover{background:#1D4D51}
 html.dark .big.pri{background:#1F4F52;border-color:#2F7A7E}
 .plogo{display:block;width:100%;padding:0;background:var(--surface);cursor:pointer;text-align:left;color:var(--ink)}
+.ptpl{margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)}
 /* εισερχόμενα */
 .ibbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;max-width:1100px;margin-bottom:14px}
 .iblist{display:flex;flex-direction:column;gap:10px;max-width:1100px;margin-bottom:14px}
@@ -508,7 +509,7 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  ${imp?efBox(imp):''}
  ${!T.length?`<div class="note">Δεν υπάρχουν εκπαιδευτικοί. <button class="btn link" id="lv-goT">Προσθέστε τους</button> (ή φέρτε τους από το Ωρολόγιο).</div>`:''}
  <div class="grid2"><label class="field"><span>Εκπαιδευτικός <b>*</b></span><select id="lv-t"><option value="">— επιλογή —</option>${T.map(t=>`<option value="${t.id}" ${f.teacher_id===t.id?'selected':''}>${esc(t.name)}${t.klados?' · '+esc(t.klados):''}</option>`).join('')}</select></label>
- <label class="field"><span>Είδος άδειας <b>*</b></span><select id="lv-type"><option value="">Επιλέξτε είδος άδειας</option>${lvTypeOpts(f.type)}</select></label></div>
+ <label class="field"><span>Είδος άδειας <b>*</b></span><select id="lv-type"><option value="">Επιλέξτε είδος άδειας</option>${lvTypeOpts(f.type,f.teacher_id||'')}</select></label></div>
  <div id="lv-tnote"></div>
  <div class="grid2"><label class="field"><span id="lv-fromL">Από <b>*</b></span><input type="date" id="lv-from" value="${esc(f.from)}"></label>
  <label class="field" id="lv-toF"><span>Έως και <b>*</b></span><input type="date" id="lv-to" value="${esc(f.to)}"></label></div>
@@ -531,7 +532,7 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
   $('#lv-extra').innerHTML=ex.length?'<h3>Δικαιολογητικά</h3><div class="grid2">'+ex.map(x=>`<label class="field"><span>${esc(x.label)}${x.req?' <b>*</b>':''}</span>${Array.isArray(x.kind)?`<select data-x="${x.key}">${x.kind.map(o=>`<option ${(f.extra||{})[x.key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-x="${x.key}" ${x.kind==='date'?'type="date"':''} value="${esc((f.extra||{})[x.key])}">`}</label>`).join('')+'</div>':'';};
  const tnote=()=>{const t=S.teachers.find(x=>x.id===$('#lv-t').value);const miss=t?[!t.klados&&'κλάδος',!t.am&&'Α.Μ.'].filter(Boolean):[];
   $('#lv-tnote').innerHTML=t?`<div class="${miss.length?'note':'muted small'}" style="margin:-4px 0 10px">${miss.length?'Λείπει: <b>'+miss.join(', ')+'</b> — δεν θα γραφτεί στην απόφαση. ':''}Στην απόφαση: «${t.gender==='m'?'του':'της'} ${esc(t.gen)}» / «${t.gender==='m'?'στον':'στην'} ${esc(t.acc)}».${t.relation&&t.relation!=='μόνιμος'?(()=>{const pr=(S.programs||[]).find(p=>p.id===t.program);const ty=lvType($('#lv-type').value);
-   return ` <b>${esc(t.relation)}</b> · ${pr?esc(pr.name)+(pr.logo?' (λογότυπο στο υποσέλιδο)':''):'χωρίς πρόγραμμα/λογότυπο'}${ty&&ty.a&&!ty.a.has?' · <span class="err">δεν υπάρχει υπόδειγμα αναπληρωτή για αυτό το είδος· θα χρησιμοποιηθεί του μόνιμου</span>':''}.`;})():''} <button class="btn link" id="lv-et">Διόρθωση στοιχείων</button></div>`:'';
+   return ` <b>${esc(t.relation)}</b> · ${pr?esc(pr.name)+(pr.logo?' (λογότυπο στο υποσέλιδο)':''):'χωρίς πρόγραμμα/λογότυπο'}${ty&&pr&&ty.p&&ty.p[pr.id]?' · υπόδειγμα του προγράμματος':ty&&ty.a&&!ty.a.has?' · <span class="err">δεν υπάρχει υπόδειγμα αναπληρωτή για αυτό το είδος· θα χρησιμοποιηθεί του μόνιμου</span>':ty&&ty.a&&ty.a.has?' · κοινό υπόδειγμα αναπληρωτών':''}.`;})():''} <button class="btn link" id="lv-et">Διόρθωση στοιχείων</button></div>`:'';
   if($('#lv-et'))$('#lv-et').onclick=()=>{ui.form=lvCollect();editTeacher(t);};};
  let ct;const count=()=>{clearTimeout(ct);ct=setTimeout(async()=>{if(!$('#lv-type'))return;const ty=$('#lv-type').value,fr=$('#lv-from').value;const single=lvType(ty)?.single;let to=single?fr:($('#lv-to').value||fr);
   if(!fr){$('#lv-cnt').textContent='';lvCal();lvPreview();return;}if(!single&&!$('#lv-to').value){$('#lv-to').value=fr;to=fr;}
@@ -550,6 +551,7 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  ['#lv-from','#lv-to'].forEach(s=>$(s).onchange=()=>{count();ui.form=lvCollect();});
  $('#lv-days').oninput=()=>{ui.daysEdited=true;ui.form=lvCollect();lvPreview();};
  $('#lv-from').addEventListener('input',()=>{ui.calNav=false;});
+ $('#lv-t').addEventListener('change',()=>{const v=$('#lv-type').value;$('#lv-type').innerHTML='<option value="">Επιλέξτε είδος άδειας</option>'+lvTypeOpts(v,$('#lv-t').value);});
  $$('#content .lvform input,#content .lvform select').forEach(x=>x.addEventListener('input',lvPreview));
  $$('#content input,#content select').forEach(x=>x.addEventListener('change',()=>{if(!ed)ui.form=lvCollect();}));
  if($('#lv-cx'))$('#lv-cx').onclick=()=>go('leavebook');
@@ -565,7 +567,8 @@ function pLeave(){const ed=ui.arg?.entry,f=ed?{...ed,days:String(ed.days)}:(ui.f
  }finally{b.disabled=false;}});}
 
 const LV_FREQ=['regular','sick_short','sick','child_sick','blood'];
-function lvTypeOpts(v){const o=t=>{const no=!t.has||t.pending;return `<option value="${t.id}" ${v===t.id?'selected':''} ${no?'disabled':''} title="${esc(t.label)}">${esc(shortT(t.id))}${t.pending?' (αναμένεται διορθωμένο υπόδειγμα)':!t.has?' (λείπει υπόδειγμα)':''}</option>`;};
+function lvTypeOpts(v,tid){const tc=S.teachers.find(x=>x.id===(tid!==undefined?tid:(ui.form&&ui.form.teacher_id)))||{},sub=ANAPL(tc);
+ const o=t=>{const own=sub&&((t.a&&t.a.has)||(t.p&&tc.program&&t.p[tc.program])),no=!(t.has||own)||(t.pending&&!own);return `<option value="${t.id}" ${v===t.id?'selected':''} ${no?'disabled':''} title="${esc(t.label)}">${esc(shortT(t.id))}${no?(t.pending?' (αναμένεται διορθωμένο υπόδειγμα)':' (λείπει υπόδειγμα)'):''}</option>`;};
  const fr=LV_FREQ.map(id=>S.leave_types.find(t=>t.id===id)).filter(Boolean),rest=S.leave_types.filter(t=>!LV_FREQ.includes(t.id)).sort((a,b)=>shortT(a.id).localeCompare(shortT(b.id),'el'));
  return `<optgroup label="Συχνές">${fr.map(o).join('')}</optgroup><optgroup label="Άλλες">${rest.map(o).join('')}</optgroup>`;}
 function lvCal(){const el=$('#lv-cal');if(!el)return;const fr=$('#lv-from').value,single=lvType($('#lv-type').value)?.single,to=single?fr:($('#lv-to').value||fr);
@@ -681,6 +684,7 @@ function pTemplates(){const L=S.leave_types,B=S.leave_base||{},P=S.programs||[];
  const cell=(t,v)=>{const m=t[v]||{};const ch=m.changes&&(m.changes.added.length||m.changes.removed.length)?m.changes:null;
   return `<td style="min-width:180px">${m.has?`<span class="tag ${m.directorate?'':'done'}">${m.directorate?'Διεύθυνσης':'δικό σας'}</span> <span class="small" title="${esc(m.original)}">${esc(m.original.length>34?m.original.slice(0,32)+'…':m.original)}</span>`:(v==='a'?'<span class="muted small">— του μόνιμου</span>':(t.pending?'<span class="tag todo">αναμένεται</span>':'<span class="tag fix">λείπει</span>'))}
   ${ch?`<div class="small" style="margin-top:3px"><button class="btn link" data-ch="${t.id}|${v}">Σχετικά: ${ch.added.length?'+'+ch.added.length+' νέα':''}${ch.added.length&&ch.removed.length?', ':''}${ch.removed.length?'−'+ch.removed.length+' αφαιρέθηκαν':''}</button></div>`:''}
+  ${v==='a'&&Object.keys(t.p||{}).length?`<div class="small" style="margin-top:3px">Ανά πρόγραμμα: ${Object.keys(t.p).map(id=>esc((P.find(p=>p.id===id)||{}).name||'πρόγραμμα')).join(', ')}</div>`:''}
   <div class="row" style="gap:4px;margin-top:4px"><button class="btn small" data-tp="${t.id}|${v}">${m.has?'Αντικατάσταση…':'Αρχείο…'}</button>${m.has?`<button class="btn small" data-tx="${t.id}|${v}" title="Αφαίρεση">✕</button>`:''}</div></td>`;};
  $('#content').innerHTML=`<div class="section" style="max-width:1100px"><h2>1. Βάση: κεφαλίδα και υπογραφή</h2>
  <p style="margin-top:0">Από τη βάση παίρνονται πάντα το πάνω μέρος (έμβλημα, υπηρεσίες, σχολείο, ημερομηνία, αρ. πρωτ., στοιχεία επικοινωνίας), η υπογραφή και το ΚΟΙΝ, με τη μορφοποίησή σας. Υπουργείο, Περιφερειακή Διεύθυνση και Διεύθυνση Εκπαίδευσης αλλάζουν από τα <button class="btn link" id="tp-sch">Στοιχεία σχολείου</button>.</p>
@@ -689,9 +693,9 @@ function pTemplates(){const L=S.leave_types,B=S.leave_base||{},P=S.programs||[];
  <div class="section" style="max-width:1100px"><h2>2. Υποδείγματα ανά είδος άδειας</h2>
  <p style="margin-top:0">Από κάθε υπόδειγμα (της Διεύθυνσης ή δικό σας) παίρνεται το κείμενο <b>από το «ΑΠΟΦΑΣΗ» μέχρι πριν από την υπογραφή</b> — θέμα, σχετικά, «Χορηγούμε» — και γράφεται με τη μορφοποίηση της βάσης. Τα κενά συμπληρώνονται κρατώντας τη διατύπωση του υποδείγματος. Κάθε Σεπτέμβριο ανεβάζετε τα νέα· η εφαρμογή δείχνει τι άλλαξε στα σχετικά.</p>
  <div class="drop" id="drop" style="padding:14px">Σύρετε εδώ <b>όλα μαζί</b> τα αρχεία Word (.docx, .dotx ή .doc). Το είδος αναγνωρίζεται από το όνομα· «αναπληρωτή», «ΕΣΠΑ» ή «ΠΔΕ» στο όνομα ή στο θέμα → στήλη αναπληρωτών. <button class="btn link" id="pick">επιλογή αρχείων</button><input type="file" id="file" hidden multiple accept=".dotx,.docx,.doc"></div><div id="tp-res"></div></div>
- <div class="section" style="padding:0;max-width:1100px;overflow:auto"><table class="tbl"><thead><tr><th>Είδος άδειας</th><th>Μόνιμοι</th><th>Αναπληρωτές / ωρομίσθιοι</th></tr></thead><tbody>
+ <div class="section" style="padding:0;max-width:1100px;overflow:auto"><table class="tbl"><thead><tr><th>Είδος άδειας</th><th>Μόνιμοι</th><th>Αναπληρωτές / ωρομίσθιοι (κοινό)</th></tr></thead><tbody>
  ${L.map(t=>`<tr><td><b>${esc(t.label)}</b><div class="small muted">${t.single?'μία ημέρα':t.count==='work'?'εργάσιμες':'ημερολογιακές'}</div></td>${cell(t,'m')}${cell(t,'a')}</tr>`).join('')}</tbody></table></div>
- <div class="section" style="max-width:1100px"><div class="row"><span>${ic('badge')} <b>Λογότυπα αναπληρωτών (ΕΣΠΑ κ.λπ.)</b> — στη σελίδα «Αναπληρωτές & λογότυπα».</span><span class="grow"></span><button class="btn" id="tp-prog">Άνοιγμα</button></div></div>`;
+ <div class="section" style="max-width:1100px"><div class="row"><span>${ic('badge')} <b>Υποδείγματα και λογότυπα ανά πρόγραμμα πρόσληψης</b> (ΕΣΠΑ, ΠΔΕ κ.λπ.): στη σελίδα «Αναπληρωτές και ΕΣΠΑ». Εκεί ανεβάζετε τα υποδείγματα κάθε προγράμματος· η στήλη «κοινό» χρησιμοποιείται όταν ένα πρόγραμμα δεν έχει δικό του.</span><span class="grow"></span><button class="btn" id="tp-prog">Άνοιγμα</button></div></div>`;
  const up=async(list)=>{const files=[];for(const[f,type,variant]of list)files.push({name:f.name,type,variant,data:await b64(f)});
   const r=await api('/api/leaves/template',{files});S=await api('/api/state');
   const html=r.results.map(x=>`<div class="small ${x.error?'err':'okc'}">${x.error?'✗':'✓'} ${esc(x.name)}${x.label?' → '+esc(x.label):''}${x.error?' — '+esc(x.error):''}${x.report&&x.report.changes&&(x.report.changes.added.length||x.report.changes.removed.length)?' · <b>άλλαξαν τα σχετικά</b>':''}</div>`).join('');
@@ -763,7 +767,11 @@ function pPrograms(){const P=S.programs||[],sy=S.sy,T=S.teachers.filter(t=>t.act
    <span class="small muted">${m.length?m.length+(m.length===1?' αναπληρωτής':' αναπληρωτές'):'κανένας αναπληρωτής ακόμη'}</span></div>
    ${m.length?`<div class="chips" style="flex-wrap:wrap;margin-top:8px">${m.map(t=>`<span class="tag">${esc(t.name)}</span>`).join('')}</div>`:''}
    <div class="row" style="gap:6px;margin-top:10px"><button class="btn small" data-pl="${p.id}">${ic('school')} ${p.logo?'Αλλαγή λογότυπου':'Προσθήκη λογότυπου'}</button>${p.logo?`<button class="btn small" data-pr="${p.id}">Χωρίς λογότυπο</button>`:''}
-   <button class="btn small" data-pn="${p.id}">Μετονομασία</button><span class="grow"></span><button class="btn small danger" data-pd="${p.id}">Διαγραφή</button></div></div></article>`;};
+   <button class="btn small" data-pn="${p.id}">Μετονομασία</button><span class="grow"></span><button class="btn small danger" data-pd="${p.id}">Διαγραφή</button></div>
+   ${S.leaves_ok?(()=>{const own=(S.leave_types||[]).filter(t=>t.p&&t.p[p.id]);return `<div class="ptpl"><b class="small">Υποδείγματα αποφάσεων του προγράμματος</b>
+    ${own.length?`<div class="chips" style="flex-wrap:wrap;margin:6px 0">${own.map(t=>`<span class="tag done" title="${esc(t.p[p.id].original)}">${esc(shortT(t.id))}<button class="btn link" style="margin-left:4px;padding:0" data-ptd="${p.id}" data-ty="${t.id}" aria-label="Αφαίρεση υποδείγματος ${esc(t.label)}">×</button></span>`).join('')}</div>`:'<p class="small muted" style="margin:4px 0 6px">Δεν έχουν ανέβει ακόμη.</p>'}
+    <div class="drop" data-ptdrop="${p.id}" tabindex="0" role="button" style="margin-top:4px">Σύρετε εδώ τα υποδείγματα Word (.dotx, .docx, .doc) αυτού του προγράμματος ή πατήστε για επιλογή. Το είδος άδειας αναγνωρίζεται από το όνομα του αρχείου.</div>
+    <p class="small muted" style="margin:6px 0 0">Για όσα είδη δεν έχει δικό του υπόδειγμα, χρησιμοποιείται το κοινό υπόδειγμα των αναπληρωτών (Υποδείγματα, στήλη «Αναπληρωτές»).</p></div>`;})():''}</div></article>`;};
  const yrs=[sy,...new Set(P.map(p=>p.year).filter(Boolean))].filter((v,i,a)=>a.indexOf(v)===i);
  $('#content').innerHTML=`<p class="muted" style="margin:0 0 14px;max-width:900px">Στις αποφάσεις των <b>αναπληρωτών και ωρομισθίων</b> μπαίνει στο υποσέλιδο το λογότυπο του προγράμματος που τους χρηματοδοτεί (π.χ. ΕΣΠΑ). Για ΠΔΕ ή μόνιμους δεν μπαίνει λογότυπο. Τα λογότυπα αλλάζουν κάθε χρόνο: προσθέστε τα προγράμματα της νέας χρονιάς· τα παλιά μένουν για τις αποφάσεις τους.</p>
  ${P.length?`<div class="row" style="max-width:1100px;margin-bottom:4px"><h2 style="margin:0">Προγράμματα ${esc(sy)}</h2><span class="grow"></span><button class="btn primary" id="np-open" aria-expanded="${ui.npOpen?'true':'false'}">+ Νέο πρόγραμμα</button></div>`:''}
@@ -784,6 +792,15 @@ function pPrograms(){const P=S.programs||[],sy=S.sy,T=S.teachers.filter(t=>t.act
   ${T.map(t=>{const has=P.some(p=>p.id===t.program);return `<tr><td><input type="checkbox" data-sel="${t.id}" aria-label="Επιλογή ${esc(t.name)}"></td><td><b>${esc(t.name)}</b></td><td>${esc(t.klados)}</td><td>${esc(t.relation)}</td>
    <td><select data-as="${t.id}" aria-label="Πρόγραμμα του/της ${esc(t.name)}"><option value="">— χωρίς πρόγραμμα —</option>${P.map(p=>`<option value="${p.id}" ${t.program===p.id?'selected':''}>${esc(p.name)}${p.year?' · '+esc(p.year):''}</option>`).join('')}</select>${has?'':' <span class="tag todo">χωρίς πρόγραμμα</span>'}</td></tr>`;}).join('')}</tbody></table></div>`
   :`<div class="empty">Δεν υπάρχουν αναπληρωτές ή ωρομίσθιοι. Ορίστε τη «Σχέση εργασίας» στους <button class="btn link" id="as-t2">Εκπαιδευτικούς</button>.</div>`}</section>`;
+ const ptUp=(pid,files)=>run(async()=>{files=[...files].filter(f=>/\.(dotx|docx|doc)$/i.test(f.name));if(!files.length){toast('Χρειάζονται αρχεία Word (.dotx, .docx ή .doc).',true);return;}
+  const r=await api('/api/leaves/template',{files:await Promise.all(files.map(async f=>({name:f.name,data:await b64(f),variant:'p:'+pid})))});S.leave_types=r.types;
+  const ok=r.results.filter(x=>!x.error),bad=r.results.filter(x=>x.error);
+  toast((ok.length?'Ανέβηκαν: '+ok.map(x=>x.label).join(', ')+'.':'')+(bad.length?' Δεν ανέβηκαν: '+bad.map(x=>x.name+' ('+x.error+')').join('; '):''),bad.length>0&&!ok.length);pPrograms();});
+ $$('#content [data-ptdrop]').forEach(dz=>{const pid=dz.dataset.ptdrop,pick=()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.dotx,.docx,.doc';i.onchange=()=>ptUp(pid,i.files);i.click();};
+  dz.onclick=pick;dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');ptUp(pid,e.dataTransfer.files);};});
+ $$('#content [data-ptd]').forEach(b=>b.onclick=()=>{const t=lvType(b.dataset.ty);if(!confirm(`Να αφαιρεθεί το υπόδειγμα «${t.label}» αυτού του προγράμματος;`))return;
+  run(async()=>{const r=await api('/api/leaves/template/delete',{type:b.dataset.ty,variant:'p:'+b.dataset.ptd});S.leave_types=r.types;pPrograms();});});
  if($('#np-open'))$('#np-open').onclick=()=>{ui.npOpen=!ui.npOpen;pPrograms();if(ui.npOpen)$('#np-name').focus();};
  if($('#np-cx'))$('#np-cx').onclick=()=>{ui.npOpen=false;ui.npLogo=null;pPrograms();};
  const pickImg=cb=>{const i=document.createElement('input');i.type='file';i.accept='.png,.jpg,.jpeg,image/png,image/jpeg';i.onchange=()=>i.files[0]&&cb(i.files[0]);i.click();};

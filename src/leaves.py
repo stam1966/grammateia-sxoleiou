@@ -127,12 +127,29 @@ def tpl_dir():
     return core.data_dir() / 'protypa' / 'adeies'
 
 
-VARIANTS = ('', 'a')                 # '' μόνιμοι, 'a' αναπληρωτές (και ωρομίσθιοι)
+VARIANTS = ('', 'a')                 # '' μόνιμοι, 'a' αναπληρωτές (κοινό), 'p:<id>' αναπληρωτές ενός προγράμματος
 BASE = '_base'
 
 
+def check_variant(variant):
+    v = str(variant or '')
+    if v in VARIANTS:
+        return v
+    m = re.fullmatch(r'p:([0-9a-f]{6,20})', v)
+    if m:
+        import compose
+        if any(p['id'] == m.group(1) for p in compose.programs()):
+            return v
+        raise ValueError('Το πρόγραμμα δεν βρέθηκε.')
+    raise ValueError('Άγνωστη ομάδα υποδείγματος.')
+
+
 def slot(tid, variant=''):
-    return tid + ('@a' if variant == 'a' else '')
+    if variant == 'a':
+        return tid + '@a'
+    if str(variant).startswith('p:'):
+        return tid + '@p_' + variant[2:]
+    return tid
 
 
 def template(tid, variant=''):
@@ -147,11 +164,19 @@ def variant_of(teacher):
     return 'a' if (teacher or {}).get('relation') in ('αναπληρωτής', 'ωρομίσθιος') else ''
 
 
-def pick_template(tid, teacher):
-    """Το υπόδειγμα για τον εκπαιδευτικό: του αναπληρωτή αν υπάρχει, αλλιώς του μόνιμου. (path, χρησιμοποιήθηκε_του_μόνιμου)"""
+def pick_template(tid, teacher, program=None):
+    """Το υπόδειγμα για τον εκπαιδευτικό: του προγράμματος πρόσληψής του, αλλιώς το κοινό των αναπληρωτών,
+    αλλιώς του μόνιμου. → (path, χρησιμοποιήθηκε_του_μόνιμου)"""
     v = variant_of(teacher)
-    p = template(tid, v)
-    if p or not v:
+    if not v:
+        return template(tid, ''), False
+    prog = program if program is not None else (teacher or {}).get('program', '')
+    if prog and re.fullmatch(r'[0-9a-f]{6,20}', str(prog)):
+        p = template(tid, 'p:' + prog)
+        if p:
+            return p, False
+    p = template(tid, 'a')
+    if p:
         return p, False
     return template(tid, ''), True
 
@@ -218,6 +243,8 @@ def save_template(tid, name, b64, variant=None):
         report['header'] = compose.header_values(raw)
     elif variant is None:
         variant = guess_variant(name, raw)
+    else:
+        variant = check_variant(variant)
     key = slot(tid, variant)
     d = tpl_dir(); d.mkdir(parents=True, exist_ok=True)
     meta = {'original': Path(str(name)).name, 'added': core.now(), 'variant': variant}
@@ -246,7 +273,7 @@ def save_template(tid, name, b64, variant=None):
 
 
 def delete_template(tid, variant=''):
-    d = tpl_dir(); key = slot(tid, variant)
+    d = tpl_dir(); key = slot(tid, check_variant(variant))
     for o in (d / (key + '.dotx'), d / (key + '.docx'), d / (key + '.json')):
         if o.exists():
             o.unlink()
@@ -277,10 +304,33 @@ def templates_info():
     out = []
     for t in TYPES:
         m, a = _meta(t['id']), _meta(t['id'], 'a')
+        progs = {p['id']: _meta(t['id'], 'p:' + p['id']) for p in _programs()}
         out.append({'id': t['id'], 'label': t['label'], 'has': m['has'], 'original': m['original'], 'added': m['added'], 'm': m, 'a': a,
+                    'p': {k: v for k, v in progs.items() if v['has']},
                     'pending': bool(t.get('pending')) and not _child_ok(t['id']), 'count': t['count'],
                     'single': bool(t.get('single')), 'extras': [{'key': k, 'label': l, 'kind': kd, 'req': rq} for k, l, kd, rq in t.get('extras', [])]})
     return out
+
+
+def delete_program_templates(pid):
+    """Όταν διαγράφεται ένα πρόγραμμα, φεύγουν και τα δικά του υποδείγματα (μένουν στο «palia»)."""
+    if not re.fullmatch(r'[0-9a-f]{6,20}', str(pid or '')):
+        return
+    d = tpl_dir()
+    for f in d.glob('*@p_%s.*' % pid) if d.exists() else []:
+        if f.suffix == '.json':
+            f.unlink()
+        else:
+            arch = d / 'palia'; arch.mkdir(exist_ok=True)
+            f.replace(arch / ('%s_%s' % (core.now()[:10].replace('-', ''), f.name)))
+
+
+def _programs():
+    import compose
+    try:
+        return compose.programs()
+    except Exception:
+        return []
 
 
 def base_info():
