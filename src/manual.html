@@ -1,0 +1,199 @@
+<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Γραμματεία Σχολείου: οδηγός χρήσης</title>
+<style>
+@font-face{font-family:Literata;src:url(/fonts/literata.ttf) format('truetype');font-weight:300 800}
+@font-face{font-family:Manrope;src:url(/fonts/manrope.ttf) format('truetype');font-weight:300 800}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#F3F5F4;color:#1E2A2B;font:16px/1.62 Manrope,"Segoe UI",Arial,sans-serif}
+main{max-width:880px;margin:0 auto;background:#fff;padding:28px 42px 60px;min-height:100vh}
+.cover{background:#1F4A4D;color:#fff;margin:-28px -42px 24px;padding:38px 42px 30px;display:flex;gap:18px;align-items:center}
+.cover .mark{flex:none;width:54px;height:54px;border-radius:12px;background:#D4A017;color:#1F4A4D;font:700 30px/54px Literata,serif;text-align:center}
+.cover h1{margin:0;font:600 30px/1.2 Literata,Georgia,serif}.cover p{margin:4px 0 0;color:#D5E5E4}.cover small{color:#A9C4C5}
+h2{font:600 23px/1.3 Literata,Georgia,serif;margin:38px 0 8px;padding-bottom:6px;border-bottom:2px solid #D4A017;scroll-margin-top:70px}
+h3{font-size:17px;margin:24px 0 6px;scroll-margin-top:70px}
+p{margin:8px 0}ul,ol{padding-left:24px}li{margin:3px 0}
+figure{margin:14px 0 20px}figure img{width:100%;border:1px solid #D6DDD8;border-radius:8px;display:block}
+figcaption{font-size:13.5px;color:#5B6B6C;margin-top:5px}
+b.ui{background:#EEF4F3;border:1px solid #CFE0DE;border-radius:5px;padding:0 5px;font-weight:600;white-space:nowrap}
+kbd{font:600 12.5px Manrope,sans-serif;background:#F3F5F4;border:1px solid #C9D3D1;border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.tip{background:#FBF3DA;border:1px solid #E8D48F;border-radius:8px;padding:10px 14px;margin:14px 0}
+.safe{background:#E7F2EF;border:1px solid #BFDAD3;border-radius:8px;padding:10px 14px;margin:14px 0}
+.quick{background:#EEF4F3;border:1px solid #CFE0DE;border-radius:8px;padding:12px 18px;margin:16px 0}.quick ol{margin:6px 0 0}
+.toc{background:#F7F9F8;border:1px solid #DCE3E1;border-radius:8px;padding:10px 18px}.toc ol{margin:6px 0 0;columns:2}.toc a{color:#1F4A4D}
+.toc .later{color:#7A8A8B;font-size:14px;margin:8px 0 2px}
+a{color:#2F6F73}
+.searchbar{position:sticky;top:0;z-index:5;background:#fff;padding:10px 0 8px;margin:0 0 6px;border-bottom:1px solid #E6EBE7;display:flex;gap:10px;align-items:center}
+.searchbar input{flex:1;font:inherit;padding:7px 10px;border:1px solid #C9D3D1;border-radius:8px}.searchbar span{font-size:13px;color:#5B6B6C;white-space:nowrap}
+mark{background:#F4DC8A;color:inherit;border-radius:2px}.hidden{display:none}
+dl{margin:8px 0}dt{font-weight:600;margin-top:10px}dd{margin:2px 0 0 0;color:#3C4A4B}
+#totop{position:fixed;right:18px;bottom:18px;background:#1F4A4D;color:#fff;border:0;border-radius:20px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px;display:none}
+@media(min-width:1460px){.toc{position:fixed;left:calc(50% - 440px - 260px);top:20px;width:240px;max-height:calc(100vh - 40px);overflow:auto;font-size:13.5px}.toc ol{columns:1;padding-left:20px}}
+@media print{.searchbar,#totop{display:none}.toc{position:static;width:auto}body{background:#fff}main{padding:0;max-width:none}.cover{margin:0 0 20px}h2{break-after:avoid}figure{break-inside:avoid}@page{size:A4;margin:14mm}}
+</style>
+<main>
+<header class="cover"><div class="mark">Γ</div><div><h1>Γραμματεία Σχολείου</h1><p>Οδηγός χρήσης</p><small>Ιδέα και σχεδιασμός: Σ. Κοκολόγος, ΠΕ70. Οι εικόνες έχουν ψεύτικα ονόματα.</small></div></header>
+
+<nav class="toc"><b>Περιεχόμενα</b><ol>
+<li><a href="#arxi">Τι κάνει η εφαρμογή</a></li>
+<li><a href="#egkatastasi">Εγκατάσταση και ενημερώσεις</a></li>
+<li><a href="#arxiki">Η αρχική οθόνη</a></li>
+<li><a href="#sxoleio">Στοιχεία σχολείου</a></li>
+<li><a href="#ekpaideftikoi">Εκπαιδευτικοί</a></li>
+<li><a href="#ypodeigmata">Υποδείγματα αποφάσεων</a></li>
+<li><a href="#eiserxomena">Εισερχόμενα από το email</a></li>
+<li><a href="#apofasi">Νέα απόφαση άδειας</a></li>
+<li><a href="#vivlio">Βιβλίο αδειών</a></li>
+<li><a href="#anaplirotes">Αναπληρωτές και ΕΣΠΑ</a></li>
+<li><a href="#dedomena">Πού μένουν τα στοιχεία</a></li></ol>
+<p class="later">Ετοιμάζονται: Μαθητές, Πρωτόκολλο, Νομοθεσία, Ρυθμίσεις και αντίγραφα ασφαλείας.</p></nav>
+
+<div class="searchbar"><input type="search" id="q" placeholder="Αναζήτηση στον οδηγό (π.χ. υπόδειγμα, αργίες, κωδικός)"><span id="qn"></span></div>
+
+<div class="quick"><b>Από την αίτηση στην υπογραφή, με λίγα λόγια</b><ol>
+<li>Μία φορά: <a href="#sxoleio">στοιχεία σχολείου</a>, <a href="#ekpaideftikoi">εκπαιδευτικοί</a> και <a href="#ypodeigmata">υποδείγματα</a> της Διεύθυνσης.</li>
+<li>Η αίτηση από το e-Forms φτάνει στα <a href="#eiserxomena">Εισερχόμενα</a>. Πατάτε <b class="ui">Έγκριση: απόφαση</b>.</li>
+<li>Συμπληρώνετε τους αριθμούς πρωτοκόλλου και βλέπετε την απόφαση να γεμίζει δίπλα. Τυπώνετε την αίτηση.</li>
+<li><b class="ui">Αποθήκευση</b>: η απόφαση ανοίγει στο Word. Την τυπώνετε, την υπογράφετε, μπαίνει στο αρχείο μαζί με την αίτηση.</li></ol></div>
+
+<h2 id="arxi">1. Τι κάνει η εφαρμογή</h2>
+<p>Η Γραμματεία Σχολείου βοηθά τη Διεύθυνση στη δουλειά γραφείου: αποφάσεις αδειών εκπαιδευτικών, βιβλίο αδειών, κατάλογος μαθητών, αναζήτηση στη νομοθεσία και βοηθητικό πρωτόκολλο. Είναι μέρος της σουίτας μαζί με το Ωρολόγιο και τις Εφημερίες. Αν είναι εγκατεστημένες, περνάτε σε αυτές με τα κουμπιά στην κορυφή της πλαϊνής στήλης.</p>
+<p>Όλα δουλεύουν τοπικά, στον υπολογιστή του σχολείου. Δεν ανεβαίνει τίποτα στο διαδίκτυο. Η εφαρμογή συνδέεται μόνο στο email του σχολείου, αν το ζητήσετε, και στο GitHub για να ελέγξει αν υπάρχει νέα έκδοση.</p>
+<h3>Πώς κινείστε</h3>
+<ul><li><b>Πλαϊνή στήλη:</b> οι ενότητες ομαδοποιημένες (Άδειες, Προσωπικό, Νομοθεσία). Οι αριθμοί δίπλα δείχνουν πόσα στοιχεία έχει κάθε ενότητα. Με κίτρινο σημειώνεται κάτι που θέλει την προσοχή σας.</li>
+<li><b>Αναζήτηση</b> πάνω δεξιά, ή <kbd>Ctrl</kbd>+<kbd>K</kbd>: γράψτε όνομα εκπαιδευτικού, είδος άδειας ή ενέργεια και πατήστε <kbd>Enter</kbd>.</li>
+<li><b>Κουμπί «…»</b> δίπλα στην αναζήτηση: όλο το μενού (Αρχείο, Άδειες, Νομοθεσία, Προβολή, Βοήθεια).</li>
+<li><b>Συντομεύσεις:</b> <kbd>Ctrl</kbd>+<kbd>N</kbd> νέα απόφαση άδειας, <kbd>Ctrl</kbd>+<kbd>L</kbd> αναζήτηση νομοθεσίας.</li>
+<li><b>Μεγαλύτερα γράμματα</b> και σκοτεινή εμφάνιση: μενού «…» → Προβολή.</li></ul>
+
+<h2 id="egkatastasi">2. Εγκατάσταση και ενημερώσεις</h2>
+<p><b>Εγκατάσταση:</b> τρέξτε το <code>Grammateia_Sxoleiou_Setup.exe</code>. Για παλιούς υπολογιστές με Windows 32-bit υπάρχει το <code>Grammateia_Sxoleiou_Setup_x86.exe</code>. Η εφαρμογή εγκαθίσταται μόνο με το δικό της Setup και φτιάχνει εικονίδιο «Γραμματεία Σχολείου» στην επιφάνεια εργασίας.</p>
+<p><b>Άνοιγμα:</b> από το εικονίδιο. Ανοίγει σε δικό της παράθυρο. Για να την κλείσετε, πατήστε <b class="ui">Έξοδος</b> κάτω αριστερά.</p>
+<p><b>Ενημερώσεις:</b> μία φορά την ημέρα η εφαρμογή ελέγχει αν υπάρχει νέα έκδοση. Όταν υπάρχει, εμφανίζεται κάτω αριστερά το κουμπί <b class="ui">Υπάρχει νέα έκδοση</b>. Η ενημέρωση γίνεται από τις Ρυθμίσεις. Τα δεδομένα σας δεν αγγίζονται.</p>
+<div class="tip"><b>Αν δεν ανοίγει:</b> στον φάκελο της εφαρμογής υπάρχει το <code>START_KONSOLA.cmd</code>. Δείχνει τι συμβαίνει στην εκκίνηση και γράφει το αρχείο <code>data\diagnostics.txt</code>, που βοηθά στην επίλυση.</div>
+
+<h2 id="arxiki">3. Η αρχική οθόνη</h2>
+<figure><img src="/manual/arxiki.jpg" alt="Η αρχική οθόνη" loading="lazy"><figcaption>Η αρχική: ποιοι λείπουν, ειδοποιήσεις και γρήγορες ενέργειες.</figcaption></figure>
+<ul><li><b>Ποιοι λείπουν αυτή την εβδομάδα:</b> οι εκπαιδευτικοί με άδεια, με το είδος και τις ημέρες. Με τα βελάκια πηγαίνετε στην προηγούμενη ή στην επόμενη εβδομάδα.</li>
+<li><b>Ειδοποιήσεις</b> κάτω από τη λίστα: π.χ. αιτήσεις που περιμένουν έγκριση ή υποδείγματα που λείπουν. Ο σύνδεσμος σας πηγαίνει εκεί που χρειάζεται.</li>
+<li><b>Γρήγορα:</b> νέα απόφαση άδειας, αναζήτηση νομοθεσίας, βιβλίο αδειών.</li>
+<li><b>Αναπληρωτές και ΕΣΠΑ:</b> αν λείπει πρόγραμμα πρόσληψης ή λογότυπο για τη χρονιά.</li></ul>
+
+<h2 id="sxoleio">4. Στοιχεία σχολείου</h2>
+<figure><img src="/manual/stoixeia_sxoleiou.jpg" alt="Στοιχεία σχολείου" loading="lazy"><figcaption>Τα στοιχεία που μπαίνουν στην κεφαλίδα και στην υπογραφή κάθε απόφασης.</figcaption></figure>
+<p>Συμπληρώστε τα μία φορά. Μπαίνουν σε κάθε απόφαση: ονομασία του σχολείου (και σε γενική, π.χ. «του 5ου Δημοτικού Σχολείου»), τόπος έκδοσης, διεύθυνση, τηλέφωνο, email, πληροφορίες, Διεύθυνση Εκπαίδευσης, Διευθυντής ή Διευθύντρια.</p>
+<p>Στην ενότητα <b>Κεφαλίδα αποφάσεων</b> γράφετε τις γραμμές κάτω από το «ΕΛΛΗΝΙΚΗ ΔΗΜΟΚΡΑΤΙΑ»: Υπουργείο, Περιφερειακή Διεύθυνση, Διεύθυνση Εκπαίδευσης. Αν αλλάξει η ονομασία ενός φορέα, τη διορθώνετε εδώ και ισχύει για όλες τις επόμενες αποφάσεις.</p>
+
+<h2 id="ekpaideftikoi">5. Εκπαιδευτικοί</h2>
+<figure><img src="/manual/ekpaideftikoi.jpg" alt="Εκπαιδευτικοί" loading="lazy"><figcaption>Ο κατάλογος εκπαιδευτικών. Στις στήλες δεξιά φαίνεται πώς θα γραφτεί το όνομα στην απόφαση.</figcaption></figure>
+<p>Για κάθε εκπαιδευτικό κρατούνται όσα χρειάζεται η απόφαση: ονοματεπώνυμο, κλάδος, Α.Μ. και σχέση εργασίας (μόνιμος, αναπληρωτής ή ωρομίσθιος). Η εφαρμογή γράφει μόνη της το όνομα σε γενική («της Αθανασίου Ελένης») και σε αιτιατική («στην Αθανασίου Ελένη»). Αν κάποια μορφή δεν βγει σωστή, ανοίξτε τον εκπαιδευτικό και διορθώστε τη.</p>
+<ul><li><b class="ui">+ Εκπαιδευτικός</b> για νέο πρόσωπο.</li>
+<li><b class="ui">Από το Ωρολόγιο</b>: φέρνει τους εκπαιδευτικούς από το Ωρολόγιο Σχολείου, αν το χρησιμοποιείτε.</li>
+<li>Όταν φορτώνετε αίτηση e-Forms, η εφαρμογή συμπληρώνει από την αίτηση τον κλάδο και τον Α.Μ., αν λείπουν. Αν ο εκπαιδευτικός δεν βρεθεί στον κατάλογο, προτείνει κουμπί <b class="ui">Προσθήκη</b> με το όνομα της αίτησης.</li></ul>
+
+<h2 id="ypodeigmata">6. Υποδείγματα αποφάσεων</h2>
+<figure><img src="/manual/ypodeigmata.jpg" alt="Υποδείγματα αδειών" loading="lazy"><figcaption>Η βάση (κεφαλίδα και υπογραφή) και τα υποδείγματα ανά είδος άδειας.</figcaption></figure>
+<p>Κάθε απόφαση φτιάχνεται από δύο κομμάτια:</p>
+<dl><dt>1. Βάση: κεφαλίδα και υπογραφή</dt>
+<dd>Το πάνω μέρος (έμβλημα, υπηρεσίες, σχολείο, ημερομηνία, αριθμός πρωτοκόλλου) και η υπογραφή. Η εφαρμογή έχει έτοιμη βάση, οπότε συνήθως δεν χρειάζεται να κάνετε τίποτα. Τα στοιχεία έρχονται από τα <a href="#sxoleio">Στοιχεία σχολείου</a>.</dd>
+<dt>2. Υποδείγματα ανά είδος άδειας</dt>
+<dd>Το κείμενο της απόφασης, από το «ΑΠΟΦΑΣΗ» μέχρι πριν την υπογραφή: θέμα, σχετικά, «Χορηγούμε». Είναι τα υποδείγματα που στέλνει η Διεύθυνση Εκπαίδευσης, ή δικά σας. Τα κενά τους συμπληρώνονται αυτόματα.</dd></dl>
+<h3>Πώς φορτώνετε υποδείγματα</h3>
+<ol><li>Σύρετε στο πλαίσιο <b>όλα μαζί</b> τα αρχεία Word (.docx, .dotx ή .doc), ή πατήστε «επιλογή αρχείων».</li>
+<li>Το είδος άδειας αναγνωρίζεται από το όνομα του αρχείου, π.χ. «Απόφαση κανονικής άδειας.dotx».</li>
+<li>Αν το όνομα έχει «αναπληρωτ», «ΕΣΠΑ» ή «ΠΔΕ», το υπόδειγμα μπαίνει στη στήλη των αναπληρωτών.</li></ol>
+<p>Ο πίνακας δείχνει για κάθε είδος αν υπάρχει υπόδειγμα για μόνιμους και για αναπληρωτές. Ο μετρητής στην πλαϊνή στήλη (π.χ. 3/14) λέει πόσα είδη έχουν υπόδειγμα. Όταν φορτώσετε νεότερο υπόδειγμα, το παλιό φυλάγεται στα παλιά.</p>
+<div class="tip"><b>Κάθε Σεπτέμβριο</b> η Διεύθυνση στέλνει συχνά νέα υποδείγματα με ενημερωμένα σχετικά. Ανεβάστε τα ξανά όλα μαζί· αντικαθιστούν τα προηγούμενα.</div>
+
+<h2 id="eiserxomena">7. Εισερχόμενα από το email</h2>
+<p>Οι αιτήσεις αδειών που υποβάλλουν οι εκπαιδευτικοί στο e-Forms του σχολείου φτάνουν στο email του σχολείου. Η εφαρμογή μπορεί να κοιτάζει το γραμματοκιβώτιο και να τις φέρνει μόνη της εδώ, έτοιμες για απόφαση.</p>
+<h3>Σύνδεση με το email (μία φορά)</h3>
+<figure><img src="/manual/eiserxomena_rythmisi.jpg" alt="Σύνδεση με το email" loading="lazy"><figcaption>Τα στοιχεία του email του σχολείου.</figcaption></figure>
+<ul><li><b>Διακομιστής:</b> <code>mail.sch.gr</code>, <b>θύρα:</b> <code>993</code>.</li>
+<li><b>Όνομα χρήστη:</b> το όνομα του λογαριασμού χωρίς το <code>@sch.gr</code>.</li>
+<li><b>Κωδικός:</b> ο κωδικός του email. Τον γράφετε μόνο εσείς, εδώ.</li></ul>
+<p>Πατήστε <b class="ui">Αποθήκευση και έλεγχος τώρα</b>. Αν η σύνδεση πετύχει, βλέπετε πόσες αιτήσεις βρέθηκαν.</p>
+<div class="safe"><b>Ασφάλεια.</b> Η εφαρμογή μόνο διαβάζει το email: δεν σβήνει, δεν μετακινεί και δεν σημαδεύει μηνύματα ως αναγνωσμένα. Ο κωδικός φυλάγεται κρυπτογραφημένος από τα Windows και μόνο σε αυτόν τον υπολογιστή. Ο έλεγχος γίνεται μόνο στον υπολογιστή της Διεύθυνσης.</div>
+<h3>Η λίστα των αιτήσεων</h3>
+<figure><img src="/manual/eiserxomena.jpg" alt="Εισερχόμενα" loading="lazy"><figcaption>Μια αίτηση που περιμένει έγκριση.</figcaption></figure>
+<p>Η εφαρμογή ελέγχει το email κάθε 10 λεπτά, ή αμέσως με <b class="ui">Έλεγχος τώρα</b>. Φέρνει μηνύματα των τελευταίων 30 ημερών με θέμα «[e-Έντυπα]» και συνημμένη αίτηση άδειας. Ο αριθμός δίπλα στα «Εισερχόμενα», στην πλαϊνή στήλη, δείχνει πόσες περιμένουν.</p>
+<p>Κάθε κάρτα δείχνει ποιος ζητά άδεια, τι είδος, για ποιες ημέρες και αν η αίτηση έχει ψηφιακή υπογραφή gov.gr. Η ένδειξη <b>Νέο όνομα</b> σημαίνει ότι το όνομα δεν βρέθηκε στους εκπαιδευτικούς.</p>
+<dl><dt>Έγκριση: απόφαση</dt><dd>Ανοίγει τη <a href="#apofasi">Νέα απόφαση</a> συμπληρωμένη από την αίτηση.</dd>
+<dt>Αίτηση (PDF)</dt><dd>Ανοίγει την αίτηση για να τη δείτε.</dd>
+<dt>Αρχειοθέτηση</dt><dd>Βγάζει την αίτηση από τις νέες χωρίς απόφαση, π.χ. αν στάλθηκε δύο φορές. Τη βρίσκετε στο «Όλες» και μπορείτε να την επαναφέρετε.</dd>
+<dt>Διαγραφή</dt><dd>Σβήνει την αίτηση από την εφαρμογή, μετά από επιβεβαίωση, και δεν την ξαναφέρνει. Το μήνυμα μένει στο email.</dd></dl>
+<p>Όταν εκδοθεί η απόφαση, η αίτηση σβήνεται αυτόματα από την εφαρμογή. Το πρωτότυπο μένει στο email του σχολείου.</p>
+
+<h2 id="apofasi">8. Νέα απόφαση άδειας</h2>
+<figure><img src="/manual/nea_apofasi.jpg" alt="Νέα απόφαση άδειας" loading="lazy"><figcaption>Αριστερά τα στοιχεία, δεξιά η απόφαση όπως γεμίζει.</figcaption></figure>
+<h3>Τρεις τρόποι να ξεκινήσετε</h3>
+<ul><li>Από τα <a href="#eiserxomena">Εισερχόμενα</a>, με <b class="ui">Έγκριση: απόφαση</b>.</li>
+<li>Σύροντας το PDF μιας αίτησης e-Forms οπουδήποτε στη σελίδα, είτε το αρχικό είτε αυτό που υπογράφηκε στο gov.gr.</li>
+<li>Με το χέρι: <b class="ui">Νέα απόφαση</b> στην πλαϊνή στήλη ή <kbd>Ctrl</kbd>+<kbd>N</kbd>.</li></ul>
+<h3>Όταν η απόφαση έρχεται από αίτηση</h3>
+<figure><img src="/manual/apofasi_apo_aitisi.jpg" alt="Απόφαση από αίτηση e-Forms" loading="lazy"><figcaption>Το κίτρινο πλαίσιο δείχνει τι ήρθε από την αίτηση.</figcaption></figure>
+<p>Το κίτρινο πλαίσιο δείχνει τα στοιχεία της αίτησης και αν έχει ψηφιακή υπογραφή. Πατήστε <b class="ui">Εκτύπωση αίτησης</b> για να την τυπώσετε για το αρχείο: με την αποθήκευση της απόφασης η εφαρμογή σβήνει το αντίγραφό της. Το <b class="ui">Αφαίρεση</b> καθαρίζει τη φόρμα.</p>
+<h3>Συμπλήρωση</h3>
+<ol><li><b>Εκπαιδευτικός</b> και <b>Είδος άδειας</b>. Στη λίστα, πρώτα τα συχνά είδη και μετά τα άλλα. Ένα είδος χωρίς υπόδειγμα φαίνεται «λείπει υπόδειγμα» και δεν επιλέγεται.</li>
+<li>Αν λείπει κάτι από τον εκπαιδευτικό (π.χ. Α.Μ.), εμφανίζεται κίτρινη σημείωση με σύνδεσμο <b class="ui">Διόρθωση στοιχείων</b>.</li>
+<li><b>Ημερομηνίες:</b> στο ημερολόγιο πατήστε την πρώτη ημέρα και μετά την τελευταία. Οι αργίες φαίνονται με κόκκινο. Για άδειες μιας ημέρας αρκεί ένα κλικ.</li>
+<li><b>Ημέρες στην απόφαση:</b> υπολογίζονται μόνες τους, εργάσιμες ή ημερολογιακές ανάλογα με το είδος. Αν χρειάζεται, τις αλλάζετε.</li>
+<li><b>Αίτηση:</b> αριθμός πρωτοκόλλου από το βιβλίο πρωτοκόλλου και ημερομηνία.</li>
+<li><b>Απόφαση:</b> αριθμός πρωτοκόλλου και ημερομηνία.</li>
+<li><b>Ειδικά στοιχεία</b> κάποιων ειδών, π.χ. η ημερομηνία της ιατρικής βεβαίωσης για την άδεια ασθένειας τέκνου.</li></ol>
+<h3>Η απόφαση δίπλα</h3>
+<figure><img src="/manual/apofasi_proepiskopisi.jpg" alt="Προεπισκόπηση απόφασης" loading="lazy"><figcaption>Με μπλε όσα συμπλήρωσε η εφαρμογή. Πάνω δεξιά, τι λείπει ακόμη.</figcaption></figure>
+<p>Καθώς γράφετε, η απόφαση γεμίζει στα δεξιά. Με μπλε φαίνονται όσα συμπλήρωσε η εφαρμογή. Πάνω δεξιά γράφει τι λείπει ακόμη. Όταν είναι όλα έτοιμα, εμφανίζεται η σφραγίδα «ΕΤΟΙΜΗ ΓΙΑ ΥΠΟΓΡΑΦΗ». Κόκκινες σημειώσεις κάτω από την απόφαση ζητούν να ελέγξετε κάτι στο Word. Η τελική μορφή, με το έμβλημα και τις γραμματοσειρές, είναι του Word.</p>
+<h3>Αποθήκευση και εκτύπωση</h3>
+<p>Πατήστε <b class="ui">Αποθήκευση</b>. Η άδεια γράφεται στο <a href="#vivlio">Βιβλίο αδειών</a> και η απόφαση ανοίγει στο Word. Ελέγξτε τη, τυπώστε τη και υπογράψτε. Η απόφαση και η αίτηση μπαίνουν στο έντυπο αρχείο του σχολείου.</p>
+<div class="tip"><b>Το αρχείο Word σβήνεται από την εφαρμογή μετά από μία ημέρα.</b> Αν το χρειαστείτε ξανά, το κουμπί <b class="ui">Απόφαση</b> στο Βιβλίο αδειών το ξαναφτιάχνει από την καταγραφή. Αν διορθώσετε κάτι με το χέρι στο Word, τυπώστε την ίδια μέρα. Για μόνιμη διόρθωση χρησιμοποιήστε τη <b class="ui">Διόρθωση</b> στο Βιβλίο αδειών.</div>
+
+<h2 id="vivlio">9. Βιβλίο αδειών</h2>
+<figure><img src="/manual/vivlio_adeion.jpg" alt="Βιβλίο αδειών" loading="lazy"><figcaption>Οι άδειες της χρονιάς και, από κάτω, τα σύνολα ημερών.</figcaption></figure>
+<p>Εδώ καταγράφεται κάθε άδεια: εκπαιδευτικός, είδος, διάστημα, ημέρες, αριθμός και ημερομηνία αίτησης και απόφασης. Η εφαρμογή δεν κρατά αντίγραφα των εγγράφων: τα υπογεγραμμένα είναι στο έντυπο αρχείο.</p>
+<ul><li>Πάνω επιλέγετε <b>σχολικό έτος</b> και, αν θέλετε, <b>έναν εκπαιδευτικό</b>.</li>
+<li><b class="ui">Απόφαση</b>: ανοίγει την απόφαση στο Word. Αν έχει σβηστεί, ξαναφτιάχνεται από την καταγραφή.</li>
+<li><b class="ui">Διόρθωση</b>: ανοίγει την άδεια στη φόρμα. Με την αποθήκευση ξαναφτιάχνεται η απόφαση.</li>
+<li><b class="ui">✕</b>: διαγραφή της καταγραφής, μετά από επιβεβαίωση.</li>
+<li><b class="ui">Εκτύπωση</b>: το βιβλίο αδειών της χρονιάς με τα σύνολα, για το αρχείο.</li>
+<li><b>Σύνολα ημερών:</b> για κάθε εκπαιδευτικό, ημέρες ανά είδος άδειας.</li></ul>
+<div class="tip">Η εφαρμογή δεν ελέγχει τα όρια ημερών κάθε είδους άδειας. Ελέγξτε τα με την ισχύουσα νομοθεσία.</div>
+
+<h2 id="anaplirotes">10. Αναπληρωτές και ΕΣΠΑ</h2>
+<figure><img src="/manual/anaplirotes.jpg" alt="Αναπληρωτές και ΕΣΠΑ" loading="lazy"><figcaption>Τα προγράμματα πρόσληψης της χρονιάς.</figcaption></figure>
+<p>Οι αποφάσεις των αναπληρωτών διαφέρουν ανάλογα με το πρόγραμμα που τους χρηματοδοτεί. Για κάθε πρόγραμμα (π.χ. ΕΣΠΑ ή ΠΔΕ) δηλώνετε:</p>
+<ul><li><b>Όνομα</b> και <b>σχολικό έτος</b>.</li>
+<li><b>Λογότυπο υποσέλιδου</b> (PNG ή JPG), που μπαίνει στο κάτω μέρος των αποφάσεων. Για το ΠΔΕ αφήστε το κενό. Τα λογότυπα αλλάζουν κάθε χρόνο, γι' αυτό το πρόγραμμα δηλώνεται για κάθε σχολικό έτος.</li>
+<li><b>Υποδείγματα αποφάσεων του προγράμματος</b>, αν διαφέρουν από τα κοινά των αναπληρωτών. Τα σύρετε στην κάρτα του προγράμματος.</li></ul>
+<p>Στον πίνακα από κάτω ορίζετε σε ποιο πρόγραμμα ανήκει κάθε αναπληρωτής ή ωρομίσθιος. Για την απόφαση ενός αναπληρωτή η εφαρμογή χρησιμοποιεί:</p>
+<ol><li>το υπόδειγμα του προγράμματός του, αν υπάρχει·</li>
+<li>αλλιώς το κοινό υπόδειγμα των αναπληρωτών·</li>
+<li>αλλιώς του μόνιμου, με ειδοποίηση να ελέγξετε τα σχετικά.</li></ol>
+
+<h2 id="dedomena">11. Πού μένουν τα στοιχεία</h2>
+<ul><li>Τα στοιχεία μένουν στον φάκελο δεδομένων της εφαρμογής, ή στον κοινό φάκελο της σουίτας αν τον χρησιμοποιείτε. Δεν σβήνονται με ενημέρωση ή απεγκατάσταση.</li>
+<li>Κάθε ημέρα φτιάχνεται αυτόματα αντίγραφο ασφαλείας.</li>
+<li>Οι άδειες διαχειρίζονται μόνο από τον υπολογιστή της Διεύθυνσης.</li>
+<li>Αιτήσεις και αποφάσεις δεν κρατιούνται: τυπώνονται και μπαίνουν στο έντυπο αρχείο. Στο Βιβλίο αδειών μένει η καταγραφή.</li>
+<li>Δεν αποθηκεύεται διάγνωση ή άλλο στοιχείο υγείας. Η εφαρμογή δεν στέλνει τις άδειες στο Ωρολόγιο ή στις Εφημερίες.</li></ul>
+</main>
+<button id="totop" onclick="scrollTo(0,0)">↑ Αρχή</button>
+<script>
+const q=document.getElementById('q'),qn=document.getElementById('qn'),main=document.querySelector('main');
+const blocks=[...main.querySelectorAll('h2,h3,p,li,dt,dd,figure,.tip,.safe')].filter(e=>!e.closest('.toc,.quick,.cover'));
+const orig=new Map(blocks.map(b=>[b,b.innerHTML]));
+const fold=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+q.addEventListener('input',()=>{const t=fold(q.value.trim());let n=0;
+ blocks.forEach(b=>{b.innerHTML=orig.get(b);b.classList.remove('hidden');});
+ if(!t){qn.textContent='';return;}
+ blocks.forEach(b=>{if(b.tagName==='H2'||b.tagName==='H3')return;const hit=fold(b.textContent).includes(t);if(!hit&&!b.querySelector('img'))b.classList.add('hidden');else if(hit){n++;
+  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(x=>{const f=fold(x.data),i=f.indexOf(t);if(i<0)return;const m=document.createElement('mark');const r=document.createRange();r.setStart(x,i);r.setEnd(x,i+t.length);try{r.surroundContents(m);}catch(e){}});}});
+ blocks.filter(b=>b.tagName==='FIGURE').forEach(b=>{if(!fold(b.textContent).includes(t))b.classList.add('hidden');});
+ const hs=blocks.filter(b=>b.tagName==='H2'||b.tagName==='H3');           // επικεφαλίδες χωρίς αποτέλεσμα κρύβονται
+ hs.forEach((h,i)=>{let any=fold(h.textContent).includes(t);const lvl=h.tagName;
+  for(let e=h.nextElementSibling;e&&!(e.tagName==='H2'||(lvl==='H3'&&e.tagName==='H3'));e=e.nextElementSibling)
+   if(!e.classList.contains('hidden')&&(e.querySelector('mark')||e.tagName==='MARK'||fold(e.textContent).includes(t)))any=true;
+  if(!any)h.classList.add('hidden');});
+ qn.textContent=n?n+(n===1?' αποτέλεσμα':' αποτελέσματα'):'Τίποτα';});
+addEventListener('scroll',()=>{document.getElementById('totop').style.display=scrollY>600?'block':'none';});
+</script>
+</html>

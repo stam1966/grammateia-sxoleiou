@@ -84,6 +84,13 @@ class Api(unittest.TestCase):
         self.assertIn('αρ. πρωτ. απόφασης', p['missing']); self.assertIn('αρ. πρωτ. ή ημερομηνία αίτησης', p['missing'])
         self.assertEqual(self.post('/api/leaves/preview', {'type': 'regular'})[1]['html'], '')
         raw = urllib.request.urlopen(self.base + '/fonts/manrope.ttf', timeout=10).read(); self.assertGreater(len(raw), 10000)
+        man = urllib.request.urlopen(self.base + '/manual', timeout=10).read().decode()
+        self.assertIn('Οδηγός χρήσης', man)
+        import re as _re
+        for img in set(_re.findall(r'src="(/manual/[a-z0-9_]+\.jpg)"', man)):   # όλες οι εικόνες υπάρχουν
+            self.assertGreater(len(urllib.request.urlopen(self.base + img, timeout=10).read()), 5000, img)
+        with self.assertRaises(Exception):
+            urllib.request.urlopen(self.base + '/manual/../server.py', timeout=10)
         st, r = self.post('/api/leaves/save', body); self.assertEqual(st, 200, r)
         self.assertTrue((core.data_dir() / r['entry']['file']).exists())
         st, L = self.post('/api/leaves/list', {'year': r['year']}); self.assertEqual(len(L['entries']), 1)

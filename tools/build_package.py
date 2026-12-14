@@ -15,7 +15,7 @@ PY_VERSION = '3.12.10'
 X86 = '--arch' in sys.argv and sys.argv[sys.argv.index('--arch') + 1] == 'x86'
 EMBED_URL = 'https://www.python.org/ftp/python/%s/python-%s-embed-%s.zip' % (PY_VERSION, PY_VERSION, 'win32' if X86 else 'amd64')
 APP = 'Grammateia_Sxoleiou'
-SRC_FILES = ['core.py', 'store.py', 'protocol.py', 'sheet.py', 'leaves.py', 'docgen.py', 'eforms.py', 'nomothesia.py', 'compose.py', 'preview.py', 'inbox.py', 'students.py', 'server.py', 'suite.py', 'updater.py', 'preflight.py', 'index.html', 'app.ico', 'assets/vasi_apofasis.dotx', 'assets/fonts/Literata.ttf', 'assets/fonts/Manrope.ttf', 'assets/fonts/OFL_Literata.txt', 'assets/fonts/OFL_Manrope.txt']
+SRC_FILES = ['core.py', 'store.py', 'protocol.py', 'sheet.py', 'leaves.py', 'docgen.py', 'eforms.py', 'nomothesia.py', 'compose.py', 'preview.py', 'inbox.py', 'students.py', 'server.py', 'suite.py', 'updater.py', 'preflight.py', 'index.html', 'manual.html', 'app.ico', 'assets/vasi_apofasis.dotx', 'assets/fonts/Literata.ttf', 'assets/fonts/Manrope.ttf', 'assets/fonts/OFL_Literata.txt', 'assets/fonts/OFL_Manrope.txt']
 TOP_FILES = ['START.cmd', 'START_KONSOLA.cmd', 'CHECK.cmd', 'README_EL.txt', 'CHANGELOG.txt']
 REPO = 'https://github.com/stam1966/grammateia-sxoleiou'
 
@@ -28,6 +28,8 @@ def app_files():
     files = {}
     for n in SRC_FILES:
         files['src/' + n] = (ROOT / 'src' / n).read_bytes()
+    for p in sorted((ROOT / 'src' / 'assets' / 'manual').glob('*.jpg')):   # εικόνες του οδηγού χρήσης
+        files['src/assets/manual/' + p.name] = p.read_bytes()
     for p in sorted((ROOT / 'tests').glob('test_*.py')):
         files['tests/' + p.name] = p.read_bytes()
     for n in TOP_FILES:

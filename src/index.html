@@ -275,11 +275,13 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  $('#side').innerHTML=`<div class="brand"><i class="logo" aria-hidden="true">Γ</i><small>Γραμματεία Σχολείου</small><b>${esc(S.school.name||'Σχολείο')}</b><span>${S.test?'Δοκιμή. ':''}Σχολικό έτος ${esc(S.sy)}${S.suite.shared?'. '+esc(S.suite.role_label):''}</span></div>
   <div class="suitesw">${sib.orologio||sib.efimeries?`<button class="cur" title="Είστε στη Γραμματεία Σχολείου">Γραμματεία</button>${sib.orologio?'<button data-app="orologio" title="Άνοιγμα του Ωρολογίου Σχολείου">Ωρολόγιο</button>':''}${sib.efimeries?'<button data-app="efimeries" title="Άνοιγμα των Εφημεριών Εκπαιδευτικών">Εφημερίες</button>':''}`:''}</div>
   <nav class="nav">${h}</nav>
-  <div class="sidefoot"><nav class="nav" style="flex:none">${it('settings')}</nav>${S.update?'<button class="btn small newver" id="newver">Υπάρχει νέα έκδοση</button>':''}
+  <div class="sidefoot"><nav class="nav" style="flex:none">${it('settings')}<button id="manualbtn" title="Οδηγός χρήσης με εικόνες (F1)">${ic('book')}<span class="t">Οδηγός χρήσης</span></button></nav>${S.update?'<button class="btn small newver" id="newver">Υπάρχει νέα έκδοση</button>':''}
    <div class="credit2">Σχεδιασμός: Σ. Κοκολόγος, ΠΕ70</div><div class="row" style="padding:0 2px 0 8px"><span class="ver">έκδοση ${esc(S.version)}</span><button class="btn small" id="exit">${ic('power')} Έξοδος</button></div></div>`;
  $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
  $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
- if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;}
+ if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
+const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',teachers:'ekpaideftikoi',school:'sxoleio'};
+function openManual(){window.open('/manual#'+(MANUAL_CH[page]||''),'_blank');}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
  $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':page==='home'?(new Date().getHours()<13?'Καλημέρα':'Καλησπέρα'):PAGES[page][0];
  $('#sub').textContent=page==='home'?[S.school.name||'Γραμματεία Σχολείου','σχολικό έτος '+S.sy].join(', ')+(S.suite.shared?'. '+S.suite.role_label+', κοινός φάκελος':''):'';
@@ -296,7 +298,7 @@ const MENUS=()=>[['Αρχείο',[['Δοκιμαστική λειτουργία'
  ...(P_ON()?[['Πρωτόκολλο',[['Νέο εισερχόμενο','Ctrl+I',()=>newEntry('in')],['Νέο εξερχόμενο','Ctrl+E',()=>newEntry('out')],null,['Βιβλίο πρωτοκόλλου',()=>go('protocol')],['Φύλλο αντιγραφής',()=>go('copy')],['Κατάλογος έτους (εκτύπωση)',printRegister]]]]:[]),
  ['Νομοθεσία',[['Αναζήτηση νομοθεσίας','Ctrl+L',()=>go('law')],['Κατάλογος',()=>go('lawcat')],null,['Ρυθμίσεις νομοθεσίας',()=>go('settings')]]],
  ['Προβολή',[['Φωτεινή εμφάνιση',()=>setLook('theme','light'),S.suite.theme==='light'],['Σκοτεινή εμφάνιση',()=>setLook('theme','dark'),S.suite.theme==='dark'],['Όπως τα Windows',()=>setLook('theme','auto'),S.suite.theme==='auto'],null,['Μεγαλύτερα γράμματα',()=>setLook('scale',S.suite.scale==='large'?'normal':'large'),S.suite.scale==='large']]],
- ['Βοήθεια',[['Γρήγορη αναζήτηση','Ctrl+K',openFind],['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
+ ['Βοήθεια',[['Οδηγός χρήσης','F1',openManual],['Γρήγορη αναζήτηση','Ctrl+K',openFind],['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
 function openMenu(btn,items){closeMenu();btn.classList.add('open');const r=btn.getBoundingClientRect(),m=document.createElement('div');m.className='popmenu';m.id='popmenu';m.setAttribute('role','menu');
  m.innerHTML=items.map((x,i)=>typeof x==='string'?`<div class="ph">${esc(x)}</div>`:x?`<button role="menuitem" data-i="${i}">${x.length===3&&typeof x[2]==='boolean'?(x[2]?'✓ ':'&nbsp;&nbsp; ')+esc(x[0]):esc(x[0])}${typeof x[1]==='string'?`<kbd>${x[1]}</kbd>`:''}</button>`:'<hr>').join('');
  m.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];closeMenu();(typeof x[1]==='function'?x[1]:x[2])();};document.body.append(m);
@@ -913,7 +915,7 @@ function backupNow(){run(async()=>{const r=await api('/api/backup/now');S.backup
 function about(){alert('Γραμματεία Σχολείου '+S.version+'\n\n'+S.credit+'\n\nΆδεια χρήσης GPL-3.0');}
 function quit(){if(!confirm('Κλείσιμο της Γραμματείας;'))return;api('/api/shutdown').catch(()=>{});setTimeout(()=>window.close(),300);}
 $('#find').onclick=openFind;$('#more').onclick=e=>{e.stopPropagation();if($('#popmenu')){closeMenu();return;}$('#more').classList.add('open');openMenu($('#more'),allMenu());};
-document.addEventListener('keydown',e=>{if(!S||$('#dlg').open||$('#cmdk').open)return;const k=e.key.toLowerCase();if(e.ctrlKey&&!e.shiftKey&&(k==='k'||k==='κ')){e.preventDefault();openFind();return;}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='i'||k==='ι')){e.preventDefault();newEntry('in');}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='e'||k==='ε')){e.preventDefault();newEntry('out');}if(e.ctrlKey&&!e.shiftKey&&S.leaves_ok&&(k==='n'||k==='ν')){e.preventDefault();go('leave');}if(e.ctrlKey&&!e.shiftKey&&(k==='l'||k==='λ')){e.preventDefault();go('law');}});
+document.addEventListener('keydown',e=>{if(!S||$('#dlg').open||$('#cmdk').open)return;const k=e.key.toLowerCase();if(e.key==='F1'){e.preventDefault();openManual();return;}if(e.ctrlKey&&!e.shiftKey&&(k==='k'||k==='κ')){e.preventDefault();openFind();return;}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='i'||k==='ι')){e.preventDefault();newEntry('in');}if(e.ctrlKey&&!e.shiftKey&&P_ON()&&(k==='e'||k==='ε')){e.preventDefault();newEntry('out');}if(e.ctrlKey&&!e.shiftKey&&S.leaves_ok&&(k==='n'||k==='ν')){e.preventDefault();go('leave');}if(e.ctrlKey&&!e.shiftKey&&(k==='l'||k==='λ')){e.preventDefault();go('law');}});
 window.addEventListener('pagehide',()=>navigator.sendBeacon('/api/bye?t='+TOKEN,'{}'));
 // αλλαγές από τον άλλον υπολογιστή (κοινός φάκελος)
 setInterval(async()=>{if(!S||$('#dlg').open)return;try{const m=await api('/api/poll',{year:ui.year});const key=JSON.stringify(m);if(ui.mt.key&&ui.mt.key!==key){S=await api('/api/state');if(page==='protocol'||page==='copy')await fetchList();if(page!=='leave'&&page!=='templates')render();else renderSide();}ui.mt.key=key;}catch(e){}},8000);

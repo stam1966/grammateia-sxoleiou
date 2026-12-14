@@ -1,5 +1,5 @@
 """Τοπική υπηρεσία της «Γραμματεία Σχολείου»: API και παράθυρο εφαρμογής (Edge σε λειτουργία εφαρμογής)."""
-import base64, json, os, secrets, shutil, socket, subprocess, sys, threading, time, webbrowser
+import base64, json, os, re, secrets, shutil, socket, subprocess, sys, threading, time, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -268,6 +268,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page, 'text/html; charset=utf-8')
         if u.path in FONTS:                         # γραμματοσειρές της εφαρμογής (OFL), χωρίς κλειδί
             return self.send(200, (Path(__file__).resolve().parent / 'assets' / 'fonts' / FONTS[u.path]).read_bytes(), 'font/ttf')
+        if u.path == '/manual':                     # οδηγός χρήσης (μόνο εικόνες με ψεύτικα στοιχεία)
+            return self.send(200, (Path(__file__).resolve().parent / 'manual.html').read_bytes(), 'text/html; charset=utf-8')
+        if re.fullmatch(r'/manual/[a-z0-9_]+\.jpg', u.path):
+            f = Path(__file__).resolve().parent / 'assets' / 'manual' / u.path.rsplit('/', 1)[1]
+            return self.send(200, f.read_bytes(), 'image/jpeg') if f.is_file() else self.send(404, b'', 'text/plain')
         if q.get('t', [''])[0] != TOKEN:          # εκτυπώσεις σε νέο παράθυρο: το κλειδί στη διεύθυνση
             return self.send(403, '{}')
         self.seen()
