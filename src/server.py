@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -285,6 +285,12 @@ class Handler(BaseHTTPRequestHandler):
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
+                if u.path == '/api/transfer/export':               # μεταφορά σε άλλον υπολογιστή (χωρίς νομοθεσία)
+                    leaves_only()
+                    with LOCK:
+                        name, raw = metafora.export(q.get('students', ['0'])[0] == '1')
+                    log('transfer export', len(raw))
+                    return self.send(200, raw, 'application/zip', download=name)
                 if u.path == '/api/leaves/reqpdf':                  # η αίτηση που φορτώθηκε, για εκτύπωση πριν την αποθήκευση
                     leaves_only()
                     f = eforms.pdf_path(q.get('h', [''])[0])
@@ -388,6 +394,11 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/protocol/open':
             protocol.open_file(protocol.file_path(req['stored']))
             return {'ok': True}
+        # ---- μεταφορά σε άλλον υπολογιστή: μόνο στη Διεύθυνση
+        if a == '/api/transfer/inspect':
+            leaves_only(); return metafora.inspect(base64.b64decode(req.get('data') or ''))
+        if a == '/api/transfer/import':
+            leaves_only(); r = metafora.apply(base64.b64decode(req.get('data') or '')); log('transfer import', r['files']); return r
         # ---- εισερχόμενα (αιτήσεις αδειών από το email): μόνο στη Διεύθυνση
         if a.startswith('/api/inbox/'):
             leaves_only()

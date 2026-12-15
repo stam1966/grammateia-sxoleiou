@@ -24,8 +24,9 @@ import core, leaves, inbox, compose, students
 import test_leaves, test_eforms, test_inbox_students as T
 core.save_school({'name': 'Δημοτικό Σχολείο Παραδείγματος', 'city': 'Λαμία', 'director': 'Ιωάννου Μαρία'})
 ids = {}
-for n, k in %r:
-    ids[n] = core.save_teacher({'name': n, 'klados': k})['id']
+for i, (n, k) in enumerate(%r):
+    rel = 'αναπληρωτής' if k == 'ΠΕ79.01' else 'μόνιμος'
+    ids[n] = core.save_teacher({'name': n, 'klados': k, 'am': str(600100 + i * 137), 'relation': rel})['id']
 core.save_teacher({'name': 'Παπαδοπούλου Μαρία', 'klados': 'ΠΕ06'})
 tpl = base64.b64encode(test_leaves.dipe_template()).decode()
 for tid in ('regular', 'sick_short', 'sick', 'child_sick'):
@@ -121,6 +122,8 @@ def main(only):
             pg.evaluate(r"""document.querySelectorAll('#content p').forEach(p=>{p.innerHTML=p.innerHTML.replace(/Φάκελος δεδομένων της Γραμματείας: [^<]*/,'Φάκελος δεδομένων της Γραμματείας: C:\\Users\\Διεύθυνση\\AppData\\Local\\Programs\\GrammateiaSxoleiou\\data')})""")
             pg.evaluate("document.querySelectorAll('.lrst,#lrst').forEach(e=>e.innerHTML=e.innerHTML)")
             shot('rythmiseis')
+            pg.evaluate("document.querySelector('#xfer').scrollIntoView({block:'start'})"); pg.wait_for_timeout(300)
+            shot('metafora')
             pg.evaluate("document.querySelector('#lawset').scrollIntoView({block:'start'})"); pg.wait_for_timeout(300)
             pg.evaluate(r"""(()=>{const i=document.querySelector('#lr');if(i)i.value='C:\\Users\\Διεύθυνση\\Documents\\Νομοθεσία'})()""")
             shot('rythmiseis_2')

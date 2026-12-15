@@ -128,7 +128,7 @@ def prepare(raw, name=''):
         ch = {}
         if klados and not teacher.get('klados'):
             ch['klados'] = klados
-        if am and not teacher.get('am'):
+        if am and not teacher.get('am') and teacher.get('relation', 'μόνιμος') == 'μόνιμος':
             ch['am'] = am
         if ch:
             teacher = core.save_teacher({**teacher, **ch})

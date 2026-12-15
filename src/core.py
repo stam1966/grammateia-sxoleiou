@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.14'
+VERSION = '0.2.15'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -274,6 +274,8 @@ def _clean_teacher(t, old=None):
     t['active'] = t.get('active', True) is not False
     t['notes'] = str(t.get('notes') or '').strip()[:500]
     t['program'] = str(t.get('program') or '')[:40] if t['relation'] != 'μόνιμος' else ''
+    if t['relation'] != 'μόνιμος':
+        t['am'] = ''                     # οι αναπληρωτές και οι ωρομίσθιοι δεν έχουν αριθμό μητρώου
     return t
 
 
