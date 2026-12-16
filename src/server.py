@@ -12,6 +12,8 @@ TOKEN = secrets.token_urlsafe(32)
 LOCK = threading.RLock()
 STATE = {'update': None}
 LAST_SEEN = [time.time()]
+SEEN_ANY = [False]
+STARTED = time.time()
 BYE = [0.0]
 
 
@@ -256,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get('Host') == '127.0.0.1:' + str(self.server.server_port)
 
     def seen(self):
-        LAST_SEEN[0] = time.time(); BYE[0] = 0.0
+        LAST_SEEN[0] = time.time(); BYE[0] = 0.0; SEEN_ANY[0] = True
 
     def do_GET(self):
         if not self.valid_host():
@@ -670,8 +672,12 @@ def watchdog(server):
         time.sleep(2)
         if BYE[0] and time.time() - BYE[0] > 25 and LAST_SEEN[0] < BYE[0]:
             log('window closed: exiting'); server.shutdown(); return
-        if time.time() - LAST_SEEN[0] > 900:
-            log('no window for 15 minutes: exiting'); server.shutdown(); return
+        # Ο Edge «παγώνει» ένα ελαχιστοποιημένο ή κρυμμένο παράθυρο (εξοικονόμηση ενέργειας) και σταματούν τα μηνύματά του:
+        # δεν είναι κλείσιμο. Κλείνουμε μόνο αν δεν άνοιξε ποτέ παράθυρο ή αν δεν φάνηκε τίποτα για 12 ώρες.
+        if not SEEN_ANY[0] and time.time() - STARTED > 600:
+            log('no window for 10 minutes: exiting'); server.shutdown(); return
+        if time.time() - LAST_SEEN[0] > 12 * 3600:
+            log('no window for 12 hours: exiting'); server.shutdown(); return
 
 
 def message_box(text):
