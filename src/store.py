@@ -24,7 +24,12 @@ def read(path, default=None):
         raise ValueError('Το αρχείο «' + Path(path).name + '» είναι κατεστραμμένο. Επαναφέρετε το τελευταίο αντίγραφο ασφαλείας.')
 
 
+GUARD = None        # έλεγχος πριν από κάθε εγγραφή (π.χ. στοιχεία στο cloud, «μόνο για ανάγνωση»)
+
+
 def write(path, data):
+    if GUARD:
+        GUARD(path)
     path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.' + path.stem + '_', suffix='.tmp')
     try:

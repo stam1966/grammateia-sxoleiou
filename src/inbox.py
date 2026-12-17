@@ -108,11 +108,11 @@ def save_config(req):
 
 # ---------------------------------------------------------------- αποθήκη εισερχομένων
 def path():
-    return core.data_dir() / INBOX_FILE
+    return core.machine_dir() / INBOX_FILE
 
 
 def pdf_dir():
-    return core.data_dir() / 'eiserxomena'
+    return core.machine_dir() / 'eiserxomena'
 
 
 def items():

@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -95,7 +95,7 @@ def tidy_documents(now=None):
     now = now or time.time()
     n = 0
     root = core.data_dir() / 'eggrafa' / 'adeies'
-    if root.is_dir():
+    if root.is_dir() and not cloud.STATE['ro']:          # στο cloud «μόνο για ανάγνωση»: δεν σβήνουμε τίποτα εκεί
         for f in root.rglob('*'):
             if not f.is_file():
                 continue
@@ -104,7 +104,7 @@ def tidy_documents(now=None):
                     f.unlink(); n += 1
                 except OSError:
                     pass
-    tmp = core.data_dir() / 'adeies' / 'aitiseis'
+    tmp = core.machine_dir() / 'adeies' / 'aitiseis'
     if tmp.is_dir():
         for f in tmp.glob('*.pdf'):
             if now - f.stat().st_mtime > 2 * 86400:
@@ -208,7 +208,8 @@ def state():
             'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()),
             'leave_years': leaves.years() if leaves_allowed() else [],
             'inbox_new': inbox.counts()['new'] if leaves_allowed() else 0, 'students_count': students.count(),
-            'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0}
+            'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0,
+            'cloud': cloud.status()}
 
 
 def poll(year):
@@ -341,7 +342,11 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= 25_000_000:
                 raise ValueError('Μη αποδεκτό μέγεθος αιτήματος.')
             req = json.loads(self.rfile.read(n)); a = u.path
-            if a == '/api/law/pick':                  # παράθυρο που περιμένει τον χρήστη: εκτός κλειδώματος
+            if cloud.STATE['ro'] and a in cloud.WRITES:        # στοιχεία στο cloud, ανοιχτά για επεξεργασία σε άλλον υπολογιστή
+                raise ValueError(cloud.STATE['ro'])
+            if a == '/api/cloud/pick':
+                out = {'path': pick_folder('Φάκελος για τα στοιχεία της Γραμματείας (μέσα στον φάκελο του grafis)', req.get('start', ''))}
+            elif a == '/api/law/pick':                  # παράθυρο που περιμένει τον χρήστη: εκτός κλειδώματος
                 out = {'path': pick_folder('Φάκελος βιβλιοθήκης νομοθεσίας (εκεί που είναι το legislation.db)', req.get('start', ''))}
             elif a in ('/api/inbox/check', '/api/inbox/config') and (a == '/api/inbox/check' or req.get('test')):   # σύνδεση στο δίκτυο: εκτός κλειδώματος
                 leaves_only()
@@ -368,7 +373,18 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/state':
             return state()
         if a == '/api/poll':
-            return poll(req.get('year'))
+            if cloud.active() and time.time() - cloud.STATE['checked'] > (60 if cloud.STATE['ro'] else cloud.BEAT):
+                cloud.check()                           # ελεύθερο πια; ανανέωση του κλειδώματος
+            return {**poll(req.get('year')), 'cloud_ro': bool(cloud.STATE['ro'])}
+        # ---- στοιχεία σε φάκελο συγχρονισμού (grafis): μόνο στη Διεύθυνση
+        if a == '/api/cloud/status':
+            return cloud.check()
+        if a == '/api/cloud/setup':
+            leaves_only(); r = cloud.setup(req.get('path'), req.get('mode')); log('cloud setup', req.get('mode'), r['files']); return r
+        if a == '/api/cloud/take':
+            leaves_only(); r = cloud.check(take=True); log('cloud lock taken over'); return r
+        if a == '/api/cloud/off':
+            leaves_only(); r = cloud.off(bool(req.get('copy_back', True))); log('cloud off', r['files']); return r
         # ---- πρωτόκολλο
         if a == '/api/protocol/list':
             return listing(req)
@@ -763,6 +779,21 @@ def main():
             except Exception as ex:
                 log('daily backup error', repr(ex)[:200])
             time.sleep(3600)
+    store.GUARD = cloud.guard
+    try:
+        cloud.check()
+    except Exception as ex:
+        log('cloud check error', repr(ex)[:200])
+
+    def cloud_beat():                               # ανανέωση του κλειδώματος, ώστε ο άλλος υπολογιστής να ξέρει ότι είμαστε εδώ
+        while True:
+            time.sleep(cloud.BEAT)
+            try:
+                if cloud.active() and not cloud.STATE['ro']:
+                    cloud.check()
+            except Exception as ex:
+                log('cloud beat error', repr(ex)[:200])
+    threading.Thread(target=cloud_beat, daemon=True).start()
     threading.Thread(target=housekeeping, daemon=True).start()
     threading.Thread(target=inbox.poller, kwargs={'allowed': leaves_allowed}, daemon=True).start()   # email του σχολείου, κάθε 10 λεπτά
     if '--stay' not in sys.argv and '--no-browser' not in sys.argv:
@@ -773,6 +804,7 @@ def main():
         pass
     finally:
         server.server_close()
+        cloud.release()
         try:
             urlfile.unlink()
         except OSError:

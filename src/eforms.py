@@ -152,7 +152,7 @@ def prepare(raw, name=''):
         if auto != days:
             form['days'] = days                                 # κρατάμε ό,τι ζήτησε· η φόρμα δείχνει τη διαφορά
     h = hashlib.sha1(raw).hexdigest()[:12]
-    d = core.data_dir() / 'adeies' / 'aitiseis'
+    d = core.machine_dir() / 'adeies' / 'aitiseis'
     d.mkdir(parents=True, exist_ok=True)
     for old in d.glob('*.pdf'):                                 # αιτήσεις που φορτώθηκαν αλλά δεν αποθηκεύτηκαν
         try:
@@ -172,5 +172,5 @@ def prepare(raw, name=''):
 def pdf_path(h):
     if not re.fullmatch(r'[0-9a-f]{12}', str(h or '')):
         return None
-    p = core.data_dir() / 'adeies' / 'aitiseis' / (h + '.pdf')
+    p = core.machine_dir() / 'adeies' / 'aitiseis' / (h + '.pdf')
     return p if p.exists() else None

@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.17'
+VERSION = '0.2.18'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,10 +12,31 @@ SCHOOL_FILE = 'sxoleio.json'
 TEACHERS_FILE = 'ekpaideftikoi.json'
 
 
-def real_data_dir():
-    """Ο πραγματικός φάκελος δεδομένων: της σουίτας (κοινός) ή ο τοπικός data\\ της εφαρμογής."""
+def local_data_dir():
+    """Ο φάκελος δεδομένων του υπολογιστή: της σουίτας (κοινός) ή ο τοπικός data\\ της εφαρμογής."""
     d = suite.data_dir(ROOT); d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def cloud_dir():
+    """Φάκελος συγχρονισμού (π.χ. grafis.sch.gr) μόνο για τη Γραμματεία, αν έχει οριστεί σε αυτόν τον υπολογιστή."""
+    c = str((store.read(settings_path(), {}) or {}).get('cloud_dir') or '').strip()
+    return Path(c) if c else None
+
+
+def real_data_dir():
+    """Ο πραγματικός φάκελος δεδομένων: ο φάκελος συγχρονισμού αν έχει οριστεί, αλλιώς του υπολογιστή."""
+    c = cloud_dir()
+    if c:
+        if c.parent.is_dir():
+            c.mkdir(exist_ok=True)
+        return c
+    return local_data_dir()
+
+
+def machine_dir():
+    """Ό,τι αφορά μόνο αυτόν τον υπολογιστή (Εισερχόμενα email, αιτήσεις σε επεξεργασία): ποτέ στο cloud."""
+    return test_dir() if test_mode() else local_data_dir()
 
 
 def test_dir():
@@ -348,6 +369,7 @@ def settings():
     return {'check_updates': d.get('check_updates', True) is not False, 'last_update_check': d.get('last_update_check', ''),
             'last_backup': d.get('last_backup', ''), 'test_mode': bool(d.get('test_mode')),
             'law_root': str(d.get('law_root') or ''),
+            'cloud_dir': str(d.get('cloud_dir') or ''),
             **{k: d[k] for k in ('mail_on', 'mail_host', 'mail_port', 'mail_user', 'mail_days') if k in d}}
 
 
@@ -361,6 +383,8 @@ BACKUP_KEEP = 30
 
 
 def backup_dir():
+    if cloud_dir() and not test_mode():          # τα αντίγραφα των στοιχείων του cloud μένουν στον υπολογιστή
+        return local_data_dir() / 'antigrafa_grafis'
     return data_dir() / 'antigrafa'
 
 
