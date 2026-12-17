@@ -119,8 +119,10 @@ jobs:
           name: Γραμματεία Σχολείου ${{ steps.ver.outputs.tag }}
           make_latest: true
           body_path: dist/RELEASE_NOTES.md
+          # χωρίς επικαλύψεις: το «Setup_*.exe» έπιανε και το Setup_x86.exe και το ανέβαζε δύο φορές (σφάλμα στην 0.2.27)
           files: |
-            dist/Grammateia_Sxoleiou_Setup_*.exe
+            dist/Grammateia_Sxoleiou_Setup_[0-9]*.exe
+            dist/Grammateia_Sxoleiou_Setup_x86_[0-9]*.exe
             dist/Grammateia_Sxoleiou_Setup.exe
             dist/Grammateia_Sxoleiou_Setup_x86.exe
             dist/Grammateia_Enimerosi.zip
