@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.environ['GRAMMATEIA_TEST_PLAIN_KEY'] = '1'
 import core, inbox, students
-from test_eforms import plain_pdf, FIELDS
+from test_eforms import plain_pdf, payload, FIELDS
 
 
 def mail(subject='[e-Έντυπα] Αίτηση άδειας εκπαιδευτικού – Αίτηση κανονικής άδειας – ΠΑΠΑΔΟΠΟΥΛΟΥ ΜΑΡΙΑ · EF-1213-XASR',
@@ -90,7 +90,7 @@ class Inbox(Base):
         inbox.save_config({'on': True, 'host': 'mail.sch.gr', 'port': 993, 'user': '22dimrodi', 'password': 'μυστικό'})
         self.assertEqual(inbox.password(), 'μυστικό')
         other = mail(subject='Καλημέρα', mid='<x@test>')
-        fake = FakeIMAP([other, mail(), mail(mid='<a2@test>', subject='[e-Έντυπα] Συμμετοχή σε δράση – Δήλωση')])
+        fake = FakeIMAP([other, mail(), mail(mid='<a2@test>', subject='[e-Έντυπα] Βεβαίωση φοίτησης')])
         r = inbox.check(connect=lambda c, pw: fake)
         self.assertEqual(r['found'], 1); self.assertTrue(fake.readonly)
         self.assertEqual(inbox.check(connect=lambda c, pw: FakeIMAP([mail()]))['found'], 0)   # ήδη γνωστό
@@ -114,6 +114,37 @@ class Inbox(Base):
             inbox.forget('../../x')
         with self.assertRaises(ValueError):
             inbox.save_config({'on': True, 'host': 'κακό όνομα', 'user': 'x'})
+
+
+    def test_parent_forms(self):
+        import oloimero, symmetoxes
+        pdf = lambda form, f: b'%PDF-1.4\n1 0 obj\n<< /SEFData (' + payload(f, form) + b') >>\nendobj\n%%EOF\n'
+        allday = {'student': 'Αλεξίου Νίκος', 'student_gender': 'Ο μαθητής', 'student_gender_label': 'Ο μαθητής', 'class': 'Β', 'section': 'Β1',
+                  'leave_time': '16:00', 'zone_0': '1', 'zone_0_label': 'Πρόωρη υποδοχή 7:00–8:00', 'zone_1': '1', 'zone_1_label': '1η ζώνη',
+                  'surname': 'Αλεξίου', 'name': 'Μαρία', 'tel': '6900000000', 'street': 'Οδός', 'no': '3', 'city': 'Λαμία', 'tk': '35100',
+                  'adt': 'ΑΒ123456', 'notes': 'αλλεργία'}
+        part = {'drasi': 'a7', 'activity': 'Μουσείο', 'activity_date': '2027-03-10', 'consent': 'yes', 'student': 'Αλεξίου Νίκος',
+                'class': 'Β', 'section': 'Β1', 'surname': 'Αλεξίου', 'name': 'Μαρία', 'date': '2027-03-01'}
+        p = inbox.parse_message(mail(subject='[e-Έντυπα] Εγγραφή στο Ολοήμερο – Αλεξίου', mid='<o1@t>', pdf=pdf('allday', allday)))
+        self.assertEqual((p['form'], p['person'], p['klados']), ('allday', 'Αλεξίου Νίκος', 'Β Β1'))
+        self.assertNotIn('adt', p['data']); self.assertNotIn('notes', p['data'])                 # ούτε ΑΔΤ ούτε υγεία
+        k = oloimero.eforms_kid(p['data'])
+        self.assertEqual((k['cls'], k['exit'], k['early'], k['gender'], k['address']), ('Β', '16:00', True, 'Α', 'Οδός 3, 35100 Λαμία'))
+        inbox.save_config({'on': True, 'host': 'mail.sch.gr', 'port': 993, 'user': 'u', 'password': 'p'})
+        msgs = [mail(subject='[e-Έντυπα] Δήλωση συμμετοχής – Μουσείο', mid='<s%d@t>' % i, pdf=pdf('participation', dict(part, consent=c)))
+                for i, c in enumerate(('no', 'yes'))]
+        self.assertEqual(inbox.check(connect=lambda c, pw: FakeIMAP(msgs))['found'], 2)
+        self.assertEqual(inbox.counts()['new'], 0)                                                # καταχωρίστηκαν μόνες τους
+        st = symmetoxes.state('2026-2027')
+        self.assertEqual([(a['title'], a['yes'], a['no'], len(a['rows'])) for a in st['acts']], [('Μουσείο', 1, 0, 1)])   # η νεότερη μένει
+        self.assertIn('ΝΑΙ', symmetoxes.print_html('2026-2027', 'a7'))
+        oloimero.save_kid('2026-2027', {'name': 'Αλεξίου Νίκος', 'cls': 'Β', 'exit': '15:00'})
+        upd = {'kids': '2', 'p_name': 'Μαρία Αλεξίου', 'c1_name': 'Νίκος Αλεξίου', 'c1_class': 'Β', 'c1_time': '16:00', 'c1_pick': 'alone',
+               'c2_name': 'Ελένη Αλεξίου', 'c2_class': 'Δ', 'c2_time': '15:00'}
+        rows = oloimero.update_rows('2026-2027', upd)
+        self.assertTrue(rows[0]['match']); self.assertIsNone(rows[1]['match'])
+        r = oloimero.apply_update('2026-2027', upd)
+        self.assertEqual(sorted((x['name'], x['exit']) for x in r['kids']), [('Αλεξίου Νίκος', '16:00'), ('Ελένη Αλεξίου', '15:00')])
 
 
 class Students(Base):

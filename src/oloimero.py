@@ -526,3 +526,70 @@ def print_month(sy, ym, group='all'):
     if not pages:
         raise ValueError('Καμία ομάδα δεν έχει παιδιά αυτόν τον μήνα.')
     return _doc('Παρουσιολόγια ολοήμερου %s' % ym, pages)
+
+
+# ---------------------------------------------------------------- από το School e-Forms (Εισερχόμενα)
+def _safe_time(v):
+    try:
+        return _time(v)
+    except ValueError:
+        return ''
+
+
+def _canon(name):
+    """Όνομα από αίτηση γονέα («Νίκος Αλεξίου») → όπως στους Μαθητές («Αλεξίου Νίκος»), αν βρεθεί."""
+    try:
+        import students
+        k = _key(name)
+        for s in students.load()['students']:
+            if k in (_key(s.get('surname', '') + s.get('name', '')), _key(s.get('name', '') + s.get('surname', ''))):
+                return ' '.join(x for x in (s.get('surname'), s.get('name')) if x)
+    except Exception:
+        pass
+    return ' '.join(str(name or '').split())
+
+
+def eforms_kid(f):
+    """Αίτηση εγγραφής στο Ολοήμερο (e-Forms «allday») → στοιχεία παιδιού για επιβεβαίωση από τον χρήστη."""
+    zones = ' '.join(str(f.get('zone_%d_label' % i, '')) for i in range(6) if f.get('zone_%d' % i))
+    zl = upper(zones)
+    g = upper(f.get('student_gender_label') or f.get('student_gender'))
+    addr = ' '.join(x for x in (f.get('street'), f.get('no')) if x)
+    tail = ' '.join(x for x in (f.get('tk'), f.get('city')) if x)
+    return {'name': _canon(f.get('student', '')), 'cls': _cls(f.get('class_label') or f.get('class')),
+            'exit': _safe_time(f.get('leave_time_label') or f.get('leave_time')),
+            'early': bool(re.search(r'ΠΡΟΩΡ|ΠΡΩΙΝ|7[:.]00', zl)), 'gender': 'Κ' if 'ΜΑΘΗΤΡΙΑ' in g else 'Α' if 'ΜΑΘΗΤΗΣ' in g else '',
+            'address': ', '.join(x for x in (addr, tail) if x), 'phone': f.get('tel', ''), 'zones': zones}
+
+
+def update_rows(sy, f):
+    """Επικαιροποίηση (e-Forms «allday_update»): τα παιδιά της αίτησης και ποιο παιδί του Ολοημέρου είναι το καθένα."""
+    kids = load(sy)['kids']
+    out = []
+    for i in range(1, 5):
+        name = f.get('c%d_name' % i, '')
+        if not name:
+            continue
+        m = next((k for k in kids if _key(k['name']) == _key(name) or _key(' '.join(reversed(name.split()))) == _key(k['name'])), None)
+        out.append({'name': name, 'cls': _cls(f.get('c%d_class_label' % i) or f.get('c%d_class' % i)), 'exit': _safe_time(f.get('c%d_time' % i)),
+                    'alone': f.get('c%d_pick' % i) == 'alone', 'match': {'id': m['id'], 'name': m['name'], 'exit': m['exit']} if m else None})
+    return out
+
+
+def apply_update(sy, f):
+    rows = update_rows(sy, f)
+
+    def fn(d):
+        kids = d.setdefault('kids', [])
+        for r in rows:
+            if r['match']:
+                k = next(k for k in kids if k['id'] == r['match']['id'])
+                if r['exit']:
+                    k['exit'] = r['exit']
+                if r['cls']:
+                    k['cls'] = r['cls']
+            elif r['cls'] and r['exit']:
+                kids.append({'id': core.uid(), 'name': _canon(r['name']), 'cls': r['cls'], 'exit': r['exit'], 'early': False, 'gender': '',
+                             'address': '', 'phone': '', 'section': '', 'start': '', 'end': ''})
+    store.update(path(sy), fn, {})
+    return {**state(sy), 'applied': len(rows)}

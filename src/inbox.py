@@ -24,6 +24,13 @@ import core, eforms, store
 INBOX_FILE = 'eiserxomena.json'
 DEFAULTS = {'mail_on': False, 'mail_host': 'mail.sch.gr', 'mail_port': 993, 'mail_user': '', 'mail_days': 30}
 SUBJECT_MARK = '[e-Έντυπα]'
+# Έντυπα γονέων που διαβάζει η Γραμματεία (e-Forms 0.9.21+) και τα πεδία που κρατιούνται (όχι ΑΔΤ, όχι στοιχεία υγείας)
+PARENT_FORMS = {'allday': 'Εγγραφή στο Ολοήμερο', 'allday_update': 'Επικαιροποίηση Ολοημέρου',
+                'participation': 'Δήλωση συμμετοχής σε δράση', 'trip_multi': 'Δήλωση συμμετοχής σε πολυήμερη εκδρομή'}
+PARENT_FIELDS = {'student', 'student_gender', 'student_gender_label', 'class', 'class_label', 'section', 'section_label', 'surname', 'name',
+                 'tel', 'date', 'leave_time', 'leave_time_label', 'street', 'no', 'city', 'tk', 'kids', 'p_name', 'drasi', 'drasi_label', 'activity',
+                 'activity_date', 'activity_date_to', 'activity_place', 'consent'} | {'zone_%d%s' % (i, s) for i in range(6) for s in ('', '_label')} \
+    | {'c%d_%s' % (i, k) for i in range(1, 5) for k in ('name', 'class', 'class_label', 'time', 'pick')}
 LOCK = threading.Lock()
 STATUS = {'checking': False, 'last': '', 'error': '', 'found': 0}
 
@@ -166,11 +173,25 @@ def parse_message(raw):
         data = eforms.extract(pdf[1])
     except ValueError:
         return None
-    if not data or (data.get('form') not in ('teacher_leave', None)) or not (data.get('fields') or {}).get('leave_type'):
+    if not data:
         return None
     f = data['fields']
     mid = (m.get('Message-ID') or '').strip() or hashlib.sha1(raw).hexdigest()
     code = _body_line(text, 'Κωδικός αποστολής') or (re.search(r'EF-[0-9]{4}-[A-Z0-9]{4}', subject) or [''])[0]
+    base = {'id': hashlib.sha1(mid.encode('utf-8', 'replace')).hexdigest()[:16], 'code': code[:40], 'subject': subject[:300],
+            'received': _body_line(text, 'Ημερομηνία παραλαβής')[:40] or _dec(m.get('Date'))[:60],
+            'sender': (_body_line(text, 'Αποστολέας') or '')[:120], 'sender_email': (_body_line(text, 'Email αποστολέα') or '')[:200],
+            'signed': eforms.signed(pdf[1]), 'pdf_name': pdf[0][:120], '_pdf': pdf[1]}
+    if data.get('form') in PARENT_FORMS:
+        keep = {k: ' '.join(str(v).split())[:160] for k, v in f.items() if k in PARENT_FIELDS and isinstance(v, (str, int, float))}
+        if not (keep.get('student') or keep.get('c1_name')):
+            return None
+        who = keep.get('student') or ', '.join(keep.get('c%d_name' % i) for i in range(1, 5) if keep.get('c%d_name' % i))
+        cls = ' '.join(x for x in (keep.get('class_label') or keep.get('class', ''), keep.get('section_label') or keep.get('section', '')) if x)
+        return {**base, 'form': data['form'], 'type_label': PARENT_FORMS[data['form']], 'person': who[:160], 'klados': cls[:40],
+                'from': '', 'to': '', 'days': '', 'data': keep}
+    if data.get('form') not in ('teacher_leave', None) or not f.get('leave_type'):
+        return None
     return {
         'id': hashlib.sha1(mid.encode('utf-8', 'replace')).hexdigest()[:16],
         'code': code[:40], 'subject': subject[:300],
@@ -180,7 +201,7 @@ def parse_message(raw):
         'klados': ' '.join(str(f.get('branch') or '').split())[:40],
         'type_label': str(f.get('leave_type_label') or f.get('leave_type') or '')[:80],
         'from': str(f.get('from') or '')[:10], 'to': str(f.get('to') or '')[:10], 'days': str(f.get('days') or '')[:4],
-        'signed': eforms.signed(pdf[1]), 'pdf_name': pdf[0][:120], '_pdf': pdf[1],
+        'signed': eforms.signed(pdf[1]), 'pdf_name': pdf[0][:120], '_pdf': pdf[1], 'form': 'teacher_leave',
     }
 
 
@@ -304,7 +325,8 @@ def check(connect=None):
                     continue
                 h = email.message_from_bytes(hd[0][1], policy=email.policy.default)
                 subject = _dec(h.get('Subject'))
-                if SUBJECT_MARK not in subject or 'άδει' not in subject.lower():
+                low = subject.lower()
+                if SUBJECT_MARK not in subject or not any(w in low for w in ('άδει', 'ολοήμερ', 'συμμετοχ', 'εκδρομ')):
                     continue
                 mid = (h.get('Message-ID') or '').strip()
                 if mid and hashlib.sha1(mid.encode('utf-8', 'replace')).hexdigest()[:16] in known:
@@ -316,6 +338,13 @@ def check(connect=None):
                 p = parse_message(body[0][1])
                 if p and add(p):
                     found += 1
+                    if p.get('form') in ('participation', 'trip_multi'):           # δηλώσεις συμμετοχής: κατευθείαν στο βιβλίο
+                        try:
+                            import symmetoxes
+                            symmetoxes.register(p)
+                            set_status(p['id'], 'done')
+                        except Exception:
+                            pass
         finally:
             try:
                 conn.logout()

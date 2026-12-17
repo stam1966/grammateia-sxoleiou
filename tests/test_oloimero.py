@@ -57,7 +57,7 @@ class OloimeroTest(unittest.TestCase):
         self.assertIn('ΔΕΛΤΑ ΔΗΜΗΤΡΑ', m); self.assertIn('1, 4–7: Χριστούγεννα', m); self.assertIn('ΙΑΝΟΥΑΡΙΟΣ 2027', m)
         days = O.month_days('2026-11')
         self.assertTrue(days[16]['off'])                                                   # 17 Νοεμβρίου: χωρίς ολοήμερο
-        self.assertEqual(O.month_days('2029-01')[29]['holiday'], 'Τριών Ιεραρχών')                 # Τρίτη 30/1/2029
+        self.assertFalse(O.month_days('2029-01')[29]['off'])                                       # 30/1: εργάσιμη (απόφαση χρήστη)
         O.delete_kid(SY, k['Δέλτα Δήμητρα']['id']); self.assertEqual(O.state(SY)['totals']['early'], 1)
 
     def test_times(self):

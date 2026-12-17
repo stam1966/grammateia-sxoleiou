@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -320,6 +320,8 @@ class Handler(BaseHTTPRequestHandler):
                     html = (oloimero.print_list(g('sy'), g('kind', 'all'), g('on') or None) if u.path == '/print/oloimero'
                             else oloimero.print_month(g('sy'), g('ym'), g('group', 'all')))
                     return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
+                if u.path == '/print/symmetoxes':
+                    return self.send(200, symmetoxes.print_html(q.get('sy', [''])[0], q.get('key', [''])[0]).encode('utf-8'), 'text/html; charset=utf-8')
                 if u.path in ('/print/students', '/export/students'):  # αναφορές μαθητών: εκτύπωση / Excel
                     rid, sec = q.get('rid', [''])[0], q.get('sec', [''])[0]
                     if u.path == '/print/students':
@@ -490,7 +492,18 @@ class Handler(BaseHTTPRequestHandler):
             if a == '/api/olo/cfg':
                 return oloimero.save_cfg(sy, req)
             if a == '/api/olo/kid':
-                return oloimero.save_kid(sy, req)
+                r = oloimero.save_kid(sy, req)
+                if req.get('inbox_id'):
+                    inbox.set_status(str(req['inbox_id']), 'done')
+                return r
+            if a in ('/api/olo/from_inbox', '/api/olo/update_apply'):     # αιτήσεις γονέων από το e-Forms
+                it = next((x for x in inbox.items() if x['id'] == str(req.get('id') or '') and x.get('data')), None)
+                if not it:
+                    raise ValueError('Δεν βρέθηκε η αίτηση στα Εισερχόμενα.')
+                if a == '/api/olo/update_apply':
+                    r = oloimero.apply_update(sy, it['data']); inbox.set_status(it['id'], 'done'); return r
+                return {'form': it.get('form'), 'kid': oloimero.eforms_kid(it['data']) if it.get('form') == 'allday' else None,
+                        'rows': oloimero.update_rows(sy, it['data']) if it.get('form') == 'allday_update' else [], 'state': oloimero.state(sy)}
             if a == '/api/olo/delete':
                 return oloimero.delete_kid(sy, str(req.get('id') or ''))
             if a == '/api/olo/students':
@@ -510,6 +523,14 @@ class Handler(BaseHTTPRequestHandler):
                 return students.preview(raw)
             f = req.get('fields')
             return students.import_xlsx(raw, [str(x) for x in f] if isinstance(f, list) else None, bool(req.get('remove_missing')))
+        if a.startswith('/api/sym/'):                               # δηλώσεις συμμετοχής σε δράσεις
+            sy = str(req.get('sy') or '')
+            if a == '/api/sym/list':
+                return symmetoxes.state(sy)
+            if a == '/api/sym/delete_act':
+                return symmetoxes.delete_act(sy, str(req.get('key') or ''))
+            if a == '/api/sym/delete':
+                return symmetoxes.delete_decl(sy, str(req.get('id') or ''))
         if a == '/api/students/drop':
             return students.drop_field(str(req.get('key') or ''))
         if a == '/api/reports/list':
