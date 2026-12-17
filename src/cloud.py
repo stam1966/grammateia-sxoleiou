@@ -18,7 +18,8 @@ WRITES = {'/api/leaves/save', '/api/leaves/delete', '/api/leaves/template', '/ap
           '/api/programs/save', '/api/programs/delete', '/api/school/save', '/api/students/clear', '/api/students/import',
           '/api/teachers/assign', '/api/teachers/delete', '/api/teachers/import', '/api/teachers/save', '/api/teachers/cases',
           '/api/protocol/add', '/api/protocol/attach', '/api/protocol/cancel', '/api/protocol/clear_out', '/api/protocol/copied',
-          '/api/protocol/side', '/api/protocol/start', '/api/transfer/import', '/api/leaves/open'}
+          '/api/protocol/side', '/api/protocol/start', '/api/transfer/import', '/api/leaves/open',
+          '/api/espa/program', '/api/espa/teacher', '/api/espa/mark'}
 SKIP = {'antigrafa', 'antigrafa_grafis', 'dokimes', 'eiserxomena', 'updates', 'palia_ekdosi'}
 SKIP_FILES = {'settings.json', 'eiserxomena.json', 'app.url', 'app.lock', 'app.log', 'diagnostics.txt', 'mail.key', LOCK_NAME}
 CONFLICT = re.compile(r'conflict|διένεξ', re.I)

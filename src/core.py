@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.18'
+VERSION = '0.2.19'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -234,7 +234,7 @@ SCHOOL_FIELDS = {
     'name': 'Επωνυμία (ονομαστική)', 'name_gen': 'Επωνυμία σε γενική', 'place': 'Τόπος έκδοσης εγγράφων', 'address': 'Ταχ. διεύθυνση',
     'tk_city': 'Τ.Κ. – Πόλη', 'phone': 'Τηλέφωνο', 'email': 'Ηλεκτρ. ταχυδρομείο', 'info': 'Πληροφορίες',
     'directorate': 'Διεύθυνση Εκπαίδευσης (σύντομα)', 'director': 'Διευθυντής/ντρια', 'director_formal': 'Όνομα Διευθυντή σε επίσημα έγγραφα',
-    'deputy': 'Υποδιευθυντής/ντρια',
+    'deputy': 'Υποδιευθυντής/ντρια', 'code': 'Κωδικός σχολείου (ΥΠΑΙΘ)', 'fax': 'FAX',
 }
 HEADER_FIELDS = {'ministry': 'Υπουργείο', 'region': 'Περιφερειακή Διεύθυνση', 'directorate_head': 'Διεύθυνση Εκπαίδευσης (όπως στην κεφαλίδα)'}
 SCHOOL_DEFAULTS = {k: '' for k in (*SCHOOL_FIELDS, *HEADER_FIELDS)}

@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -306,6 +306,10 @@ class Handler(BaseHTTPRequestHandler):
                     if not f:
                         return self.send(404, b'', 'text/plain')
                     return self.send(200, f.read_bytes(), 'application/pdf')
+                if u.path == '/print/espa':                     # παρουσιολόγια ΕΣΠΑ για εκτύπωση / PDF
+                    leaves_only()
+                    html = parousiologio.print_html(q.get('ym', [''])[0], q.get('tid', [''])[0], TOKEN)
+                    return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
                 if u.path == '/api/programs/logo':
                     raw, kind = compose.program_logo(q.get('id', [''])[0])
                     if not raw:
@@ -412,6 +416,16 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/protocol/open':
             protocol.open_file(protocol.file_path(req['stored']))
             return {'ok': True}
+        # ---- παρουσιολόγια ΕΣΠΑ: μόνο στη Διεύθυνση
+        if a == '/api/espa/month':
+            leaves_only(); return parousiologio.month_state(req.get('ym'))
+        if a == '/api/espa/program':
+            leaves_only(); parousiologio.save_program(req); return parousiologio.month_state(req.get('ym'))
+        if a == '/api/espa/teacher':
+            leaves_only(); parousiologio.save_teacher(req); return parousiologio.month_state(req.get('ym'))
+        if a == '/api/espa/mark':
+            leaves_only(); parousiologio.set_mark(req.get('ym'), req.get('tid'), req.get('day'), req.get('reason'), req.get('hours'), req.get('note'))
+            return parousiologio.month_state(req.get('ym'))
         # ---- μεταφορά σε άλλον υπολογιστή: μόνο στη Διεύθυνση
         if a == '/api/transfer/inspect':
             leaves_only(); return metafora.inspect(base64.b64decode(req.get('data') or ''))
