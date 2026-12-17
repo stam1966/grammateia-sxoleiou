@@ -240,11 +240,11 @@ def print_html(ym, tid='', token=''):
 <tr><td colspan="4">Ονοματεπώνυμο Διευθυντή του Σχολείου: %(dir)s</td></tr>
 <tr><td colspan="2">Ονοματεπώνυμο αναπληρωτή/τριας: <b>%(name)s</b></td><td>Ειδικότητα: %(klados)s</td><td>ΑΦΜ: %(afm)s</td></tr>
 <tr><td colspan="2"><b>ΕΤΟΣ : %(year)s</b></td><td colspan="2"><b>ΜΗΝΑΣ: %(month)s</b></td></tr></table>
-<table class="days"><thead><tr><th style="width:9%%">ΗΜΕΡΑ</th><th style="width:15%%">ΗΜΕΡΟΜΗΝΙΑ</th><th style="width:15%%">%(htitle)s</th>
-<th style="width:33%%">ΑΙΤΙΟΛΟΓΙΑ<br><small>(ΕΙΔΟΣ ΑΔΕΙΑΣ / ΑΠΕΡΓΙΑ / ΣΤΑΣΗ ΕΡΓΑΣΙΑΣ / ΑΠΟΥΣΙΑ)</small></th><th>ΔΙΕΥΚΡΙΝΙΣΕΙΣ</th></tr></thead>
+<table class="days"><thead><tr><th class="y" style="width:9%%">ΗΜΕΡΑ</th><th class="y" style="width:15%%">ΗΜΕΡΟΜΗΝΙΑ</th><th class="y" style="width:15%%">%(htitle)s</th>
+<th class="y" style="width:33%%">ΑΙΤΙΟΛΟΓΙΑ<br><small>(ΕΙΔΟΣ ΑΔΕΙΑΣ / ΑΠΕΡΓΙΑ / ΣΤΑΣΗ ΕΡΓΑΣΙΑΣ / ΑΠΟΥΣΙΑ)</small></th><th class="g">ΔΙΕΥΚΡΙΝΙΣΕΙΣ</th></tr></thead>
 <tbody>%(rows)s</tbody></table>
-<table class="sign"><tr><td>%(who)s<div class="sp"></div>(Υπογραφή)</td>
-<td>%(cert)s<br><b>Ο ΔΙΕΥΘΥΝΤΗΣ</b><div class="sp"></div>%(dir)s</td></tr></table>%(logo)s</section>''' % {
+<table class="sign"><tr><td>%(who)s<br><small>(Υπογραφή)</small><div class="nm"><b>%(name)s</b></div></td>
+<td>%(cert)s<br><b>Ο ΔΙΕΥΘΥΝΤΗΣ</b><div class="sp"></div><div class="nm">%(dir)s</div></td></tr></table>%(logo)s</section>''' % {
             'praxi': _e(s['praxi']), 'foreas': _e(s['foreas']), 'school': _e(upper(school.get('name'))), 'code': _e(school.get('code')),
             'addr': _e(upper(school.get('address'))), 'tel': _e(school.get('phone')),
             'fax': (' · FAX: ' + _e(school.get('fax'))) if school.get('fax') else '', 'mail': _e(school.get('email')),
@@ -256,13 +256,15 @@ body{margin:0;font:10.5px/1.25 Arial,Helvetica,sans-serif;color:#000;background:
 .page{background:#fff;width:190mm;margin:10px auto;padding:6mm;box-sizing:border-box;break-after:page;position:relative}
 table{border-collapse:collapse;width:100%%}td,th{border:1px solid #000;padding:2px 4px;vertical-align:middle}
 .head td{font-size:10px}.praxi{text-align:center;font-weight:bold}
-.days{margin-top:4px}.days th{font-size:9.5px;background:#f2f2f2}.days td{height:15px}.days td.c{text-align:center}
+.days{margin-top:4px}.days th{font-size:9.5px;background:#f2f2f2}.days th.y{background:#ffff00}.days th.g{background:#98fb98}body.bw .days th.y,body.bw .days th.g{background:#f2f2f2}body.bw .logo{filter:grayscale(1)}.days td{height:15px}.days td.c{text-align:center}
 .days td:nth-child(1),.days td:nth-child(2){text-align:center}
 tr.off td{background:#d9d9d9}
-.sign{margin-top:6px}.sign td{width:50%%;vertical-align:top;text-align:center;font-size:10px;padding:6px}.sp{height:34px}
+.sign{margin-top:6px}.sign td{position:relative;padding-bottom:22px !important;width:50%%;vertical-align:top;text-align:center;font-size:10px;padding:6px}.sp{height:34px}.nm{position:absolute;left:0;right:0;bottom:6px;text-align:center}
 .logo{display:block;max-width:100%%;max-height:22mm;margin:6px auto 0}
 .bar{position:sticky;top:0;background:#1F4A4D;color:#fff;padding:8px 14px;font:14px Arial;display:flex;gap:12px;align-items:center}
 .bar button{font:inherit;padding:4px 12px;cursor:pointer}
 @media print{body{background:#fff}.bar{display:none}.page{margin:0;width:auto;padding:0}}
 </style><div class="bar"><b>Παρουσιολόγια ΕΣΠΑ · %s</b><span>Εκτύπωση ή «Αποθήκευση ως PDF» από το παράθυρο εκτύπωσης.</span>
-<button onclick="print()">Εκτύπωση</button></div>%s</html>''' % (ym, ym, ''.join(pages))
+<button id="bw" onclick="tog()">Ασπρόμαυρη</button><button onclick="print()">Εκτύπωση</button></div>%s<script>
+function tog(){var b=document.body.classList.toggle('bw');document.getElementById('bw').textContent=b?'Έγχρωμη':'Ασπρόμαυρη';try{localStorage.setItem('espa_bw',b?'1':'')}catch(e){}}
+try{if(localStorage.getItem('espa_bw'))tog()}catch(e){}</script></html>''' % (ym, ym, ''.join(pages))
