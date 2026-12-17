@@ -1,0 +1,70 @@
+import io, shutil, sys, tempfile, unittest, zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+import core, leaves, oloimero as O
+
+SY = '2026-2027'
+
+
+def xlsx(sheets):
+    """Ελάχιστο .xlsx με inline κείμενο: {όνομα φύλλου: [[κελιά]]}."""
+    b = io.BytesIO(); z = zipfile.ZipFile(b, 'w')
+    z.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>')
+    wb = ''.join('<sheet name="%s" sheetId="%d" r:id="r%d"/>' % (n, i, i) for i, n in enumerate(sheets, 1))
+    z.writestr('xl/workbook.xml', '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+               'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>%s</sheets></workbook>' % wb)
+    z.writestr('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' %
+               ''.join('<Relationship Id="r%d" Target="worksheets/s%d.xml"/>' % (i, i) for i in range(1, len(sheets) + 1)))
+    for i, rows in enumerate(sheets.values(), 1):
+        x = ''.join('<row r="%d">%s</row>' % (r, ''.join('<c r="%s%d" t="inlineStr"><is><t>%s</t></is></c>' % (chr(65 + c), r, v)
+                                                         for c, v in enumerate(row) if v != '')) for r, row in enumerate(rows, 1))
+        z.writestr('xl/worksheets/s%d.xml' % i, '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>%s</sheetData></worksheet>' % x)
+    z.close(); return b.getvalue()
+
+
+class OloimeroTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()); self.old = core.real_data_dir
+        core.real_data_dir = lambda: self.tmp
+
+    def tearDown(self):
+        core.real_data_dir = self.old; shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_flow(self):
+        H = ['Α / Α', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ ΠΑΙΔΙΟΥ', 'ΤΑΞΗ', 'ΩΡΑ ΑΠΟΧΩΡΗΣΗΣ', 'Δ / ΝΣΗ ΚΑΤΟΙΚΙΑΣ', 'ΤΗΛ / ΝΟ ΕΠΙΚΟΙΝΩΝΙΑΣ', 'ΦΥΛΟ *', 'ΦΟΙΤΗΣΗ ΣΤΟ ΤΜΗΜΑ ΠΡΟΩΡΗΣ ΥΠΟΔΟΧΗΣ']
+        raw = xlsx({'ΠΙΝΑΚΑΣ': [['Δ/ΝΣΗ'], H, ['1', 'Αλφα Άννα', 'Α', '15:00', 'Οδός 1', '6900000000', 'ΚΟΡΙΤΣΙ', 'ΝΑΙ'],
+                                ['2', 'Βήτα Βασίλης', "Β'", '4.00', '', '', 'ΑΓΟΡΙ', 'ΌΧΙ'], ['3', 'Γάμμα Γιώργος', 'ΣΤ', '16:00', '', '', 'ΑΓΟΡΙ', 'ΟΧΙ']],
+                    'Πρωινό': [['Αρ', 'Ονοματεπώνυμο', 'Τάξη'], ['1', 'Δέλτα Δήμητρα', 'Δ'], ['2', 'ΑΛΦΑ ΑΝΝΑ', 'Α']]})
+        st = O.import_xlsx(SY, raw)
+        self.assertEqual(st['report'], {'new': 4, 'updated': 1})
+        k = {x['name']: x for x in st['kids']}
+        self.assertEqual((k['Βήτα Βασίλης']['exit'], k['Βήτα Βασίλης']['cls']), ('16:00', 'Β'))
+        self.assertTrue(k['Δέλτα Δήμητρα']['early']); self.assertEqual(k['Δέλτα Δήμητρα']['exit'], '')
+        self.assertEqual(st['totals']['early'], 2); self.assertEqual(st['totals']['by_exit'], {'15:00': 1, '16:00': 2})
+        O.save_cfg(SY, {'exits': ['15:00', '16:00'], 'max_section': '2', 'min_section': '2'})
+        self.assertTrue(any('χρειάζονται 2 τμήματα' in w for w in O.state(SY)['warnings']))
+        st = O.auto_sections(SY, 2)
+        self.assertEqual([s['count'] for s in st['sections']], [2, 1])
+        self.assertTrue(any('λιγότερα από το ελάχιστο' in w for w in st['warnings']))
+        with self.assertRaises(ValueError):
+            O.save_kid(SY, {'name': 'Αλφα Άννα', 'cls': 'Α', 'exit': '15:00'})          # διπλή εγγραφή
+        O.save_kid(SY, {'id': k['Γάμμα Γιώργος']['id'], 'name': 'Γάμμα Γιώργος', 'cls': 'ΣΤ', 'exit': '16:00', 'end': '2026-11-10'})
+        st = O.state(SY, on='2026-12-01'); self.assertEqual(st['totals']['left'], 1)
+        html = O.print_list(SY, 'exit:16:00', on='2026-12-01')
+        self.assertIn('ΒΗΤΑ ΒΑΣΙΛΗΣ', html); self.assertNotIn('ΓΑΜΜΑ', html); self.assertIn('ΑΠΟΧΩΡΗΣΗ ΣΤΙΣ 16:00', html)
+        m = O.print_month(SY, '2027-01', 'early')
+        self.assertIn('ΔΕΛΤΑ ΔΗΜΗΤΡΑ', m); self.assertIn('1, 4–7: Χριστούγεννα', m); self.assertIn('ΙΑΝΟΥΑΡΙΟΣ 2027', m)
+        days = O.month_days('2026-11')
+        self.assertTrue(days[16]['off'])                                                   # 17 Νοεμβρίου: χωρίς ολοήμερο
+        self.assertEqual(O.month_days('2029-01')[29]['holiday'], 'Τριών Ιεραρχών')                 # Τρίτη 30/1/2029
+        O.delete_kid(SY, k['Δέλτα Δήμητρα']['id']); self.assertEqual(O.state(SY)['totals']['early'], 1)
+
+    def test_times(self):
+        self.assertEqual([O._time(x) for x in ('15:00', '3.00', '04.00', '0.625', '17:30')], ['15:00', '15:00', '16:00', '15:00', '17:30'])
+        with self.assertRaises(ValueError):
+            O._time('αύριο')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -310,6 +310,11 @@ class Handler(BaseHTTPRequestHandler):
                     leaves_only()
                     html = parousiologio.print_html(q.get('ym', [''])[0], q.get('tid', [''])[0], TOKEN)
                     return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
+                if u.path in ('/print/oloimero', '/print/oloimero/month'):    # ολοήμερο: λίστες / παρουσιολόγια
+                    g = lambda k, dflt='': q.get(k, [dflt])[0]
+                    html = (oloimero.print_list(g('sy'), g('kind', 'all'), g('on') or None) if u.path == '/print/oloimero'
+                            else oloimero.print_month(g('sy'), g('ym'), g('group', 'all')))
+                    return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
                 if u.path == '/api/programs/logo':
                     raw, kind = compose.program_logo(q.get('id', [''])[0])
                     if not raw:
@@ -448,6 +453,25 @@ class Handler(BaseHTTPRequestHandler):
         # ---- μαθητές
         if a == '/api/students/list':
             return students.state()
+        if a.startswith('/api/olo/'):                               # ολοήμερο πρόγραμμα
+            sy = req.get('sy') or core.school_year_of(core.today())
+            if a == '/api/olo/state':
+                return oloimero.state(sy)
+            if a == '/api/olo/cfg':
+                return oloimero.save_cfg(sy, req)
+            if a == '/api/olo/kid':
+                return oloimero.save_kid(sy, req)
+            if a == '/api/olo/delete':
+                return oloimero.delete_kid(sy, str(req.get('id') or ''))
+            if a == '/api/olo/students':
+                return oloimero.add_students(sy, req.get('ids'), req.get('exit'), req.get('early'))
+            if a == '/api/olo/auto':
+                return oloimero.auto_sections(sy, req.get('n'))
+            if a == '/api/olo/import':
+                raw = base64.b64decode(str(req.get('data') or ''))
+                if len(raw) > 10_000_000:
+                    raise ValueError('Το αρχείο είναι πολύ μεγάλο.')
+                return oloimero.import_xlsx(sy, raw)
         if a == '/api/students/import':
             raw = base64.b64decode(str(req.get('data') or ''))
             if len(raw) > 10_000_000:

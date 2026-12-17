@@ -23,6 +23,8 @@ def _wanted(rel, students):
         return False
     if p.name == STUDENTS and len(p.parts) == 1:
         return students
+    if p.parts[0] == 'oloimero':                     # παιδιά του ολοήμερου: όπως οι μαθητές
+        return students
     if p.parts[0] == 'protypa':
         return True
     return p.suffix.lower() == '.json'
