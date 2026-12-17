@@ -229,6 +229,19 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .chk{list-style:none;padding:0;margin:0}.chk li{display:flex;gap:10px;align-items:center;padding:9px 4px;border-top:1px solid var(--line2,#e6ebe8)}
 .chk li>span:first-child{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-weight:700;font-size:13px;flex:none}
 .chk li.ok>span:first-child{background:#d9eedf;color:#1d6b3a}.chk li.bad>span:first-child{background:#FBEFD5;color:#8a5a00}
+.calhome{margin-bottom:18px}.calhome .th{display:flex;align-items:center;gap:8px;margin-bottom:6px}.calhome h2{margin:0}
+.calit{display:flex;gap:8px;align-items:center;padding:9px 12px;border:1px solid var(--line,#D6DDD8);border-radius:10px;margin-bottom:6px;background:var(--surface,#fff)}
+.calit.late{border-color:#E3C67A;background:#FBEFD5}.calit.done b{text-decoration:line-through;opacity:.6}
+.calwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;max-width:1300px}@media(max-width:1100px){.calwrap{grid-template-columns:1fr}}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.calg .wh{font-size:12px;font-weight:600;color:var(--muted,#5B6B6C);text-align:center;padding:2px}
+.cd{min-height:92px;background:var(--surface,#fff);border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cd.out{background:none;border:0}.cd.off{background:var(--soft,#E3E7E5)}.cd.now{outline:2px solid var(--pencil,#1F4A4D)}
+.cd .dn{font:inherit;font-weight:700;font-size:13px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;padding:0 2px;border-radius:4px}.cd .dn:hover{background:var(--chalk,#E8EFEE)}
+.cd .hl{font-size:10.5px;color:var(--muted,#5B6B6C);line-height:1.1}
+.chip{font:inherit;font-size:11.5px;text-align:left;border:0;border-radius:5px;padding:2px 5px;background:#DCEBEA;color:#163d3f;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.event{background:#E8E1F5;color:#3b2a63}.chip.late{background:#FBEFD5;color:#7a5200}.chip.done{opacity:.55;text-decoration:line-through}
+.ctasks{list-style:none;padding:0;margin:8px 0}.ctasks li{padding:7px 0;border-top:1px solid var(--line2,#e6ebe8)}.ctasks .btn.link{font-weight:600;text-align:left;padding:0;white-space:normal}.chip.past{opacity:.55}
+.mchk{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line,#D6DDD8);border-radius:14px;padding:2px 9px;font-size:13px}
 </style>
 <body>
 <div class="app"><aside class="side" id="side" aria-label="Ενότητες της εφαρμογής"></aside>
@@ -242,7 +255,7 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 const TOKEN='__TOKEN__';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const I={badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4"/><path d="M14.5 10h4M14.5 13h3"/>',law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+const I={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15l2.5 2.5L16 13"/>',badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4"/><path d="M14.5 10h4M14.5 13h3"/>',law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  left:'<path d="M15 6l-6 6 6 6"/>',right:'<path d="M9 6l6 6-6 6"/>',shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',power:'<path d="M12 3v8"/><path d="M6.4 7.5a7 7 0 1 0 11.2 0"/>',
  cap:'<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c3 2.2 9 2.2 12 0v-4.5"/><path d="M22 9.5V15"/>',
  inbox:'<path d="M4 13l2.5-7h11L20 13"/><path d="M4 13v6h16v-6h-5l-1.5 2h-3L9 13z"/>',
@@ -271,7 +284,7 @@ function applyLook(){document.documentElement.classList.toggle('dark',S.suite.th
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
 // ---------------------------------------------------------------- πλαίσιο
-const PAGES={home:['Αρχική','home'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],oloimero:['Ολοήμερο','clock'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές','badge'],espa:['Αναπληρωτές','list'],anlist:['Αναπληρωτές','badge'],ancheck:['Αναπληρωτές','check'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
+const PAGES={home:['Αρχική','home'],imerologio:['Ημερολόγιο','cal'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],oloimero:['Ολοήμερο','clock'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές','badge'],espa:['Αναπληρωτές','list'],anlist:['Αναπληρωτές','badge'],ancheck:['Αναπληρωτές','check'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
 const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις, PDF για υπογραφή στο gov.gr, τόμος 31/8.'],['Φάκελος εκδρομής','bus','0.4','Όλα τα έγγραφα μιας δράσης εκτός σχολείου.']];
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
@@ -286,7 +299,7 @@ function sectOf(p){return SECT().find(s=>s[3].includes(p))||['settings','Ρυθ�
 function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  const bd=(n,bad,t)=>n?`<span class="bdg ${bad?'bad':''}" ${t?`title="${esc(t)}"`:''}>${n}</span>`:'';
  const it=(p,label,extra='')=>{const on=page===p||(p==='anlist'&&ANP.includes(page));return `<button data-page="${p}" class="${on?'on':''}" ${on?'aria-current="page"':''}>${ic(PAGES[p][1])}<span class="t">${label||PAGES[p][0]}</span>${extra}</button>`;};
- let h=it('home');
+ let h=it('home')+it('imerologio','Ημερολόγιο',bd(S.cal_due,true,'Εργασίες που εκκρεμούν'));
  if(S.leaves_ok)h+='<div class="grp">Άδειες</div>'+it('inbox','Εισερχόμενα',bd(S.inbox_new,true,'Αιτήσεις που περιμένουν έγκριση'))+it('leave','Νέα απόφαση')+it('leavebook','Βιβλίο αδειών',bd(S.leave_count))+it('templates','Υποδείγματα',TPL_OK()<S.leave_types.length?bd(TPL_OK()+'/'+S.leave_types.length,true,'Υποδείγματα που έχουν φορτωθεί'):'');
  h+='<div class="grp">Προσωπικό</div>'+it('teachers','Εκπαιδευτικοί',bd(S.teachers.length))+(S.leaves_ok?it('anlist','Αναπληρωτές',progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):''):'')+it('students','Μαθητές',bd(S.students_count))+it('oloimero','Ολοήμερο')+it('school','Στοιχεία σχολείου');
  if(P_ON())h+='<div class="grp">Πρωτόκολλο</div>'+it('protocol','Βιβλίο πρωτοκόλλου',bd(sm.noreply))+it('copy','Αντιγραφή στο βιβλίο',bd(sm.pending,sm.old_pending>0));
@@ -299,7 +312,7 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
  $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
  if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
-const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',teachers:'ekpaideftikoi',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
+const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',imerologio:'imerologio',teachers:'ekpaideftikoi',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
 function openManual(){window.open('/manual#'+(MANUAL_CH[page]||''),'_blank');}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
  $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':page==='home'?(new Date().getHours()<13?'Καλημέρα':'Καλησπέρα'):PAGES[page][0];
@@ -357,7 +370,7 @@ function render(){if((['leave','leavebook','templates','programs','inbox','espa'
  $$('#robanner [data-cl]').forEach(b=>b.onclick=()=>run(async()=>{if(b.dataset.cl==='take'&&!confirm('Επεξεργασία σε αυτόν τον υπολογιστή;\n\nΑν η Γραμματεία είναι ακόμη ανοιχτή στον άλλον υπολογιστή, κλείστε την εκεί πρώτα. Αλλιώς οι αλλαγές του ενός θα χαθούν.'))return;
   await api(b.dataset.cl==='take'?'/api/cloud/take':'/api/cloud/status');await load();}));
  $('#content').scrollTop=0;
- ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,law:pLaw,lawcat:pLawCat,programs:pPrograms,espa:pEspa,anlist:pAnList,ancheck:pAnCheck,settings:pSettings,inbox:pInbox,students:pStudents,oloimero:pOlo})[page]();}
+ ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,law:pLaw,lawcat:pLawCat,programs:pPrograms,espa:pEspa,anlist:pAnList,ancheck:pAnCheck,settings:pSettings,inbox:pInbox,students:pStudents,oloimero:pOlo,imerologio:pCal})[page]();}
 
 // ---------------------------------------------------------------- Αρχική
 const MON=['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου'];
@@ -373,6 +386,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
  const base=addD(today,today.getDay()===0?1:today.getDay()===6?2:1-today.getDay()),mon=addD(base,7*(ui.wk||0)),fri=addD(mon,4);
  let L={entries:[]};
  if(S.leaves_ok){try{L=await api('/api/leaves/list',{year:S.sy,teacher_id:''});}catch(e){}}
+ let C={due:[],soon:[]};try{C=await api('/api/cal/pending',{});}catch(e){}
  if(page!=='home')return;
  const live=L.entries.filter(e=>!e.cancelled);
  const wk=live.filter(e=>e.from<=iso(fri)&&e.to>=iso(mon)).sort((a,b)=>a.from.localeCompare(b.from)||a.teacher.name.localeCompare(b.teacher.name,'el'));
@@ -396,7 +410,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
  const big=(f,t,sub,kb,main)=>`<button class="big ${main?'pri':''}" data-f="${f}"><span><b>${t}</b><small>${sub}</small></span>${kb?`<kbd>${kb}</kbd>`:''}</button>`;
  const nowk=!ui.wk;
  $('#content').innerHTML=`<div class="today">
- <div class="tcol">${S.leaves_ok?`<section aria-labelledby="wk-h"><div class="th"><h2 id="wk-h">${nowk?'Ποιοι λείπουν αυτή την εβδομάδα':'Ποιοι λείπουν, '+weekRange(mon)}</h2>
+ <div class="tcol">${calHome(C)}${S.leaves_ok?`<section aria-labelledby="wk-h"><div class="th"><h2 id="wk-h">${nowk?'Ποιοι λείπουν αυτή την εβδομάδα':'Ποιοι λείπουν, '+weekRange(mon)}</h2>
    <button class="iconbtn" id="wk-p" title="Προηγούμενη εβδομάδα" aria-label="Προηγούμενη εβδομάδα">${ic('left')}</button>${nowk?'':'<button class="btn small" id="wk-0">Αυτή η εβδομάδα</button>'}<button class="iconbtn" id="wk-n" title="Επόμενη εβδομάδα" aria-label="Επόμενη εβδομάδα">${ic('right')}</button></div>
    <div class="wholist">${rows||`<p class="muted" style="padding:14px 2px">${nowk?'Κανείς δεν έχει άδεια αυτή την εβδομάδα.':'Δεν υπάρχουν άδειες την εβδομάδα '+weekRange(mon)+'.'}</p>`}</div></section>`:''}
   ${notes.map(n=>`<div class="callout">${n}</div>`).join('')}
@@ -410,7 +424,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
    :`<div class="callout">Δεν έχει οριστεί πρόγραμμα για το ${esc(S.sy)}. Το λογότυπό του μπαίνει στο υποσέλιδο των αποφάσεων των αναπληρωτών. <button class="btn link" data-f="programs">Προσθήκη προγράμματος</button></div>`}`:''}
   <p class="soonl">Έρχονται: ${SOON.map(([b,i,v])=>`${esc(b)} (${v})`).join(', ')}.</p></div></div>`;
  const F={inbox:()=>go('inbox'),leave:()=>go('leave'),leavebook:()=>go('leavebook'),templates:()=>go('templates'),in:()=>newEntry('in'),copy:()=>go('copy'),school:()=>go('school'),teachers:()=>go('teachers'),law:()=>go('law'),programs:()=>go('programs')};
- $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});
+ $$('#content [data-f]').forEach(b=>{if(F[b.dataset.f])b.onclick=F[b.dataset.f];});calBind(()=>pHome());
  $$('#content [data-e]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.e);if(e)go('leave',{year:S.sy,entry:e});});
  if($('#wk-p')){$('#wk-p').onclick=()=>{ui.wk=(ui.wk||0)-1;pHome();};$('#wk-n').onclick=()=>{ui.wk=(ui.wk||0)+1;pHome();};if($('#wk-0'))$('#wk-0').onclick=()=>{ui.wk=0;pHome();};}}
 
@@ -684,6 +698,77 @@ async function pStudents(){const d=await api('/api/students/list');if(page!=='st
  $$('#content [data-sec]').forEach(b=>b.onclick=()=>{ui.stSec=b.dataset.sec;pStudents();});
  if($('#st-clear'))$('#st-clear').onclick=()=>{if(!confirm('Να διαγραφούν όλοι οι μαθητές από την εφαρμογή;'))return;run(async()=>{await api('/api/students/clear',{});S=await api('/api/state');renderSide();pStudents();});};}
 
+
+// ---------------------------------------------------------------- Ημερολόγιο και υπενθυμίσεις
+const MONS=['Ιαν','Φεβ','Μαρ','Απρ','Μάι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
+const calOk=p=>!p||(PAGES[p]&&!(['espa','anlist','leavebook'].includes(p)&&!S.leaves_ok));
+const calDay=x=>{const d=dt(x);return `${['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'][d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`;};
+function calItem(o,today){const late=!o.done&&o.date<today;
+ return `<div class="calit ${o.done?'done':late?'late':''}"><div class="grow"><b>${esc(o.title)}</b><div class="small muted">${o.date===today?'σήμερα':calDay(o.date)}${late?' · εκκρεμεί'+(o.older?` (και ${o.older} ${o.older===1?'προηγούμενη':'προηγούμενες'})`:''):''}${o.done?' · έγινε':''}${o.note?' · '+esc(o.note):''}</div></div>
+  ${o.page&&calOk(o.page)?`<button class="btn small" data-cgo="${o.page}">${esc(PAGES[o.page][0])}</button>`:''}
+  <button class="btn small ${o.done?'':'primary'}" data-cdone="${esc(o.key)}" data-v="${o.done?0:1}">${o.done?'Αναίρεση':'Έγινε'}</button></div>`;}
+function calHome(C){if(!C.due.length&&!C.soon.length)return '';
+ return `<section class="calhome" aria-labelledby="cal-h"><div class="th"><h2 id="cal-h">${C.due.length?'Εκκρεμότητες':'Έρχονται'}</h2><span class="grow"></span><button class="btn small" data-f2="cal">${ic('cal')} Ημερολόγιο</button></div>
+  ${C.due.map(o=>calItem(o,C.today)).join('')}${C.due.length&&C.soon.length?'<div class="small muted" style="margin:10px 0 4px">Τις επόμενες ημέρες</div>':''}${C.soon.map(o=>calItem(o,C.today)).join('')}</section>`;}
+function calBind(again){$$('#content [data-cdone]').forEach(b=>b.onclick=()=>run(async()=>{await api('/api/cal/done',{key:b.dataset.cdone,value:b.dataset.v==='1'});S=await api('/api/state');renderSide();again();}));
+ $$('#content [data-cgo]').forEach(b=>b.onclick=()=>go(b.dataset.cgo));$$('#content [data-f2="cal"]').forEach(b=>b.onclick=()=>go('imerologio'));}
+async function pCal(){const ym=ui.calYm||S.today.slice(0,7);const C=await api('/api/cal/month',{ym});if(page!=='imerologio')return;ui.cal=C;calRender();}
+function calRender(){const C=ui.cal,ym=C.ym,y=+ym.slice(0,4),m=+ym.slice(5),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),lead=(first.getDay()+6)%7;
+ const shift=k=>{const d=new Date(y,m-1+k,1);ui.calYm=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;pCal();};
+ let cells='';for(let i=0;i<lead;i++)cells+='<div class="cd out" aria-hidden="true"></div>';
+ for(let d=1;d<=n;d++){const iso=`${ym}-${String(d).padStart(2,'0')}`,wd=(lead+d-1)%7,hol=C.holidays[iso],its=C.items.filter(o=>o.date===iso);
+  cells+=`<div class="cd ${wd>4||hol?'off':''} ${iso===C.today?'now':''}"><button class="dn" data-cnew="${iso}" title="Νέα υπενθύμιση ${d}/${m}" aria-label="Νέα υπενθύμιση ${d}/${m}">${d}</button>${hol&&wd<5?`<span class="hl">${esc(hol)}</span>`:''}
+   ${its.map(o=>`<button class="chip ${o.done?'done':(o.date<C.today&&o.date>=C.since)?'late':o.date<C.since?'past':''} ${o.kind}" data-cit="${esc(o.key)}" title="${esc(o.title)}">${o.done?'✓ ':''}${esc(o.title)}</button>`).join('')}</div>`;}
+ const tasks=C.tasks.map(t=>`<li class="${t.active===false?'muted':''}"><button class="btn link" data-ctask="${t.id}">${esc(t.title)}</button><div class="small muted">${t.days.join(' και ')} του μήνα${t.shift!=='none'?' (ή η επόμενη εργάσιμη)':''} · ${t.months.length===12?'όλο τον χρόνο':t.months.map(x=>MONS[x-1]).join(', ')}${t.active===false?' · ανενεργή':''}</div></li>`).join('');
+ $('#content').innerHTML=`<div class="calwrap"><div><div class="row" style="gap:8px;margin-bottom:10px"><button class="btn small" id="cm-p" aria-label="Προηγούμενος μήνας">‹</button><h2 style="margin:0;min-width:200px;text-align:center">${MONN[m-1]} ${y}</h2><button class="btn small" id="cm-n" aria-label="Επόμενος μήνας">›</button>
+   ${ym!==C.today.slice(0,7)?'<button class="btn small" id="cm-0">Σήμερα</button>':''}<span class="grow"></span><button class="btn primary" id="cm-ev">+ Υπενθύμιση</button></div>
+  <div class="calg"><div class="wh">Δευ</div><div class="wh">Τρι</div><div class="wh">Τετ</div><div class="wh">Πεμ</div><div class="wh">Παρ</div><div class="wh">Σαβ</div><div class="wh">Κυρ</div>${cells}</div>
+  <p class="small muted">Γκρι: Σαββατοκύριακα και αργίες. Πατήστε τον αριθμό μιας ημέρας για νέα υπενθύμιση. Οι τοπικές αργίες ορίζονται στα Στοιχεία σχολείου.</p></div>
+ <aside><section class="section" style="margin:0 0 12px"><h3 style="margin-top:0">${C.due.length?`Εκκρεμούν (${C.due.length})`:'Δεν εκκρεμεί τίποτα'}</h3>${C.due.map(o=>calItem(o,C.today)).join('')}
+   ${C.soon.length?`<div class="small muted" style="margin:10px 0 4px">Τις επόμενες 7 ημέρες</div>${C.soon.map(o=>calItem(o,C.today)).join('')}`:''}</section>
+  <section class="section" style="margin:0"><div class="row"><h3 style="margin:0">Επαναλαμβανόμενες εργασίες</h3><span class="grow"></span><button class="btn small" id="ct-new">+ Εργασία</button></div>
+   <ul class="ctasks">${tasks||'<li class="muted">Καμία.</li>'}</ul><button class="btn link small" id="ct-def">Επαναφορά των έτοιμων εργασιών</button></section></aside></div>`;
+ $('#cm-p').onclick=()=>shift(-1);$('#cm-n').onclick=()=>shift(1);if($('#cm-0'))$('#cm-0').onclick=()=>{ui.calYm='';pCal();};
+ $('#cm-ev').onclick=()=>calEvent({date:C.today});$$('[data-cnew]').forEach(b=>b.onclick=()=>calEvent({date:b.dataset.cnew}));
+ $$('[data-cit]').forEach(b=>b.onclick=()=>calOpen(C.items.find(o=>o.key===b.dataset.cit)));
+ $('#ct-new').onclick=()=>calTask();$$('[data-ctask]').forEach(b=>b.onclick=()=>calTask(C.tasks.find(t=>t.id===b.dataset.ctask)));
+ $('#ct-def').onclick=()=>run(async()=>{ui.cal=await api('/api/cal/defaults',{ym});calRender();toast('Έγινε.');});
+ calBind(()=>pCal());}
+const calSave=async(path,body)=>{ui.cal=await api(path,{ym:ui.cal.ym,...body});S=await api('/api/state');renderSide();calRender();};
+function calOpen(o){if(o.kind==='event')return calEvent({id:o.event,date:o.date,title:o.title,note:o.note,done:o.done,key:o.key});
+ const d=$('#dlg');d.innerHTML=`<form method="dialog" style="min-width:min(460px,92vw)"><h2 style="margin-top:0">${esc(o.title)}</h2>
+  <p>${calDay(o.date)}${o.base!==o.date?` <span class="small muted">(η ${+o.base.slice(8)}/${+o.base.slice(5,7)} δεν ήταν εργάσιμη)</span>`:''}</p>${o.note?`<p class="muted">${esc(o.note)}</p>`:''}
+  ${o.done?`<p class="small muted">Σημειώθηκε ότι έγινε: ${esc(o.done)}</p>`:''}
+  <div class="row" style="gap:8px;margin-top:12px"><span class="grow"></span><button class="btn" value="x">Κλείσιμο</button>${o.page&&calOk(o.page)?`<button class="btn" id="co-go">${esc(PAGES[o.page][0])}</button>`:''}
+   <button class="btn primary" id="co-d">${o.done?'Αναίρεση':'Έγινε'}</button></div></form>`;
+ d.showModal();if($('#co-go'))$('#co-go').onclick=e=>{e.preventDefault();d.close();go(o.page);};
+ $('#co-d').onclick=e=>{e.preventDefault();run(async()=>{await calSave('/api/cal/done',{key:o.key,value:!o.done});d.close();});};}
+function calEvent(ev){const d=$('#dlg');d.innerHTML=`<form method="dialog" style="min-width:min(460px,92vw)"><h2 style="margin-top:0">${ev.id?'Υπενθύμιση':'Νέα υπενθύμιση'}</h2>
+  <label class="field"><span>Τι πρέπει να γίνει</span><input id="ce-t" value="${esc(ev.title||'')}"></label>
+  <label class="field"><span>Ημερομηνία</span><input type="date" id="ce-d" value="${esc(ev.date||'')}"></label>
+  <label class="field"><span>Σημείωση (προαιρετικά)</span><input id="ce-n" value="${esc(ev.note||'')}"></label>
+  <div class="row" style="gap:8px;margin-top:12px">${ev.id?'<button class="btn danger" id="ce-x">Διαγραφή</button>':''}<span class="grow"></span><button class="btn" value="x">Άκυρο</button>
+   ${ev.id?`<button class="btn" id="ce-done">${ev.done?'Αναίρεση «έγινε»':'Έγινε'}</button>`:''}<button class="btn primary" id="ce-ok">Αποθήκευση</button></div></form>`;
+ d.showModal();$('#ce-t').focus();
+ $('#ce-ok').onclick=e=>{e.preventDefault();run(async()=>{await calSave('/api/cal/event',{id:ev.id||'',title:$('#ce-t').value,date:$('#ce-d').value,note:$('#ce-n').value});d.close();toast('Αποθηκεύτηκε.');});};
+ if($('#ce-done'))$('#ce-done').onclick=e=>{e.preventDefault();run(async()=>{await calSave('/api/cal/done',{key:ev.key,value:!ev.done});d.close();});};
+ if($('#ce-x'))$('#ce-x').onclick=e=>{e.preventDefault();if(!confirm('Να διαγραφεί η υπενθύμιση «'+ev.title+'»;'))return;run(async()=>{await calSave('/api/cal/event/delete',{id:ev.id});d.close();});};}
+function calTask(t){t=t||{title:'',days:[1],months:[9,10,11,12,1,2,3,4,5,6],shift:'next',page:'',note:'',active:true};const d=$('#dlg'),P=ui.cal.pages,order=[9,10,11,12,1,2,3,4,5,6,7,8];
+ d.innerHTML=`<form method="dialog" style="min-width:min(560px,94vw)"><h2 style="margin-top:0">${t.id?'Επαναλαμβανόμενη εργασία':'Νέα επαναλαμβανόμενη εργασία'}</h2>
+  <label class="field"><span>Τι πρέπει να γίνει</span><input id="ct-t" value="${esc(t.title)}" placeholder="π.χ. Επιβεβαίωση στοιχείων στο myschool"></label>
+  <label class="field"><span>Ημέρες του μήνα (χωρισμένες με κόμμα)</span><input id="ct-d" value="${esc(t.days.join(', '))}" placeholder="1, 15" style="max-width:180px"></label>
+  <label class="row" style="gap:8px;margin:4px 0 10px"><input type="checkbox" id="ct-s" ${t.shift!=='none'?'checked':''}> Αν πέσει σε Σαββατοκύριακο ή αργία, την επόμενη εργάσιμη</label>
+  <fieldset style="border:0;padding:0;margin:0 0 6px"><legend class="small" style="margin-bottom:6px">Μήνες</legend><div class="row" style="gap:4px;flex-wrap:wrap">${order.map(x=>`<label class="mchk"><input type="checkbox" data-cm="${x}" ${t.months.includes(x)?'checked':''}> ${MONS[x-1]}</label>`).join('')}</div>
+   <div class="row small" style="gap:10px;margin-top:6px"><button type="button" class="btn link" id="ct-sch">Σεπτέμβριος–Ιούνιος</button><button type="button" class="btn link" id="ct-all">όλοι</button></div></fieldset>
+  <div class="row" style="gap:10px;flex-wrap:wrap"><label class="field" style="margin:0"><span>Κουμπί προς</span><select id="ct-p">${Object.entries(P).map(([k,v])=>`<option value="${k}" ${k===t.page?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
+   <label class="row" style="gap:8px;align-self:flex-end;padding-bottom:10px"><input type="checkbox" id="ct-a" ${t.active!==false?'checked':''}> Ενεργή</label></div>
+  <label class="field" style="margin-top:10px"><span>Σημείωση (προαιρετικά)</span><input id="ct-n" value="${esc(t.note||'')}"></label>
+  <div class="row" style="gap:8px;margin-top:12px">${t.id?'<button class="btn danger" id="ct-x">Διαγραφή</button>':''}<span class="grow"></span><button class="btn" value="x">Άκυρο</button><button class="btn primary" id="ct-ok">Αποθήκευση</button></div></form>`;
+ d.showModal();$('#ct-t').focus();
+ $('#ct-sch').onclick=()=>$$('[data-cm]').forEach(c=>c.checked=![7,8].includes(+c.dataset.cm));$('#ct-all').onclick=()=>$$('[data-cm]').forEach(c=>c.checked=true);
+ $('#ct-ok').onclick=e=>{e.preventDefault();run(async()=>{await calSave('/api/cal/task',{id:t.id||'',title:$('#ct-t').value,days:$('#ct-d').value.split(/[,;\s]+/).filter(Boolean),
+  months:$$('[data-cm]:checked').map(c=>+c.dataset.cm),shift:$('#ct-s').checked?'next':'none',page:$('#ct-p').value,note:$('#ct-n').value,active:$('#ct-a').checked});d.close();toast('Αποθηκεύτηκε.');});};
+ if($('#ct-x'))$('#ct-x').onclick=e=>{e.preventDefault();if(!confirm('Να διαγραφεί η εργασία «'+t.title+'»;'))return;run(async()=>{await calSave('/api/cal/task/delete',{id:t.id});d.close();});};}
 
 // ---------------------------------------------------------------- Ολοήμερο
 async function pOlo(){const O=await api('/api/olo/state',{sy:S.sy});if(page!=='oloimero')return;ui.olo=O;oloRender();}

@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -207,7 +207,7 @@ def state():
             'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [],
             'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()),
             'leave_years': leaves.years() if leaves_allowed() else [],
-            'inbox_new': inbox.counts()['new'] if leaves_allowed() else 0, 'students_count': students.count(),
+            'inbox_new': inbox.counts()['new'] if leaves_allowed() else 0, 'students_count': students.count(), 'cal_due': len(imerologio.pending()['due']),
             'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0,
             'cloud': cloud.status()}
 
@@ -453,6 +453,25 @@ class Handler(BaseHTTPRequestHandler):
         # ---- μαθητές
         if a == '/api/students/list':
             return students.state()
+        if a.startswith('/api/cal/'):                               # ημερολόγιο και υπενθυμίσεις
+            ym = req.get('ym') or core.today()[:7]
+            if a == '/api/cal/pending':
+                return imerologio.pending()
+            if a == '/api/cal/done':
+                imerologio.set_done(req.get('key'), bool(req.get('value', True)))
+            elif a == '/api/cal/task':
+                imerologio.save_task(req)
+            elif a == '/api/cal/task/delete':
+                imerologio.delete_task(str(req.get('id') or ''))
+            elif a == '/api/cal/event':
+                imerologio.save_event(req)
+            elif a == '/api/cal/event/delete':
+                imerologio.delete_event(str(req.get('id') or ''))
+            elif a == '/api/cal/defaults':
+                imerologio.restore_defaults()
+            elif a != '/api/cal/month':
+                raise ValueError('Άγνωστη ενέργεια.')
+            return imerologio.month(ym)
         if a.startswith('/api/olo/'):                               # ολοήμερο πρόγραμμα
             sy = req.get('sy') or core.school_year_of(core.today())
             if a == '/api/olo/state':
