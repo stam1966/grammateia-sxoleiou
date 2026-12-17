@@ -88,9 +88,11 @@ def save_teacher(req):
     afm = re.sub(r'\D', '', str(req.get('afm') or ''))
     if afm and len(afm) != 9:
         raise ValueError('Ο ΑΦΜ έχει 9 ψηφία.')
-    rec = {'afm': afm, 'hours': hours,
+    rec = {'afm': afm, 'hours': hours, 'decision': ' '.join(str(req.get('decision') or '').split())[:120],
            'start': core.check_date(req['start'], 'Ανάληψη υπηρεσίας') if req.get('start') else '',
            'end': core.check_date(req['end'], 'Λήξη') if req.get('end') else ''}
+    if rec['start'] and rec['end'] and rec['end'] < rec['start']:
+        raise ValueError('Η λήξη είναι πριν από την ανάληψη υπηρεσίας.')
 
     def fn(d):
         d.setdefault('teachers', {})[tid] = rec
@@ -204,7 +206,8 @@ def month_state(ym):
             'defaults': {k: {'praxi': v['praxi'].format(sy=core.school_year_of(ym + '-01')),
                              'foreas': '%s: %s' % (v['foreas'], school.get('directorate') or '')} for k, v in KINDS.items()},
             'people': [{'id': p['teacher']['id'], 'name': p['teacher']['name'], 'program': p['program']['name'],
-                        'rec': p['rec'], 'sheet': sheet(ym, p, school)} for p in people()]}
+                        'rec': p['rec'], 'sheet': sheet(ym, p, school)} for p in people()],
+            'recs': d['teachers']}
 
 
 def _e(s):
