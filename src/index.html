@@ -242,6 +242,13 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .chip.event{background:#E8E1F5;color:#3b2a63}.chip.late{background:#FBEFD5;color:#7a5200}.chip.done{opacity:.55;text-decoration:line-through}
 .ctasks{list-style:none;padding:0;margin:8px 0}.ctasks li{padding:7px 0;border-top:1px solid var(--line2,#e6ebe8)}.ctasks .btn.link{font-weight:600;text-align:left;padding:0;white-space:normal}.chip.past{opacity:.55}
 .mchk{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line,#D6DDD8);border-radius:14px;padding:2px 9px;font-size:13px}
+.impcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;max-height:40vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:8px 10px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#D6DDD8);border-radius:14px;padding:3px 4px 3px 11px;font-size:13px;background:var(--surface,#fff)}.fchip .iconbtn{width:22px;height:22px}
+.repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;max-width:1100px}.repcard{background:var(--surface,#fff);border:1px solid var(--line,#D6DDD8);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.rbgrid{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:12px}@media(max-width:760px){.rbgrid{grid-template-columns:1fr}}
+.rbav{max-height:44vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 10px 8px}
+.rbsel{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}.rbsel li{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 6px;background:var(--surface,#fff)}
+.rbsel li input{flex:1;min-width:120px}.rbsel li .small{min-width:120px}.rbsel .grip{cursor:grab;color:var(--muted,#5B6B6C);padding:0 2px}.rbsel li.drag{opacity:.4}.rbsel li.over{border-color:var(--pencil,#1F4A4D);box-shadow:0 -2px 0 var(--pencil,#1F4A4D)}
 </style>
 <body>
 <div class="app"><aside class="side" id="side" aria-label="Ενότητες της εφαρμογής"></aside>
@@ -312,7 +319,7 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
  $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
  if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
-const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',imerologio:'imerologio',teachers:'ekpaideftikoi',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
+const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',imerologio:'imerologio',students:'mathites',teachers:'ekpaideftikoi',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
 function openManual(){window.open('/manual#'+(MANUAL_CH[page]||''),'_blank');}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
  $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':page==='home'?(new Date().getHours()<13?'Καλημέρα':'Καλησπέρα'):PAGES[page][0];
@@ -681,23 +688,99 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
  $$('#content [data-take]').forEach(b=>b.onclick=()=>run(async()=>{const r=await api('/api/inbox/take',{id:b.dataset.take});S=await api('/api/state');
   ui.imp=r;ui.form={dec_date:S.today,...r.form,req_no:'',dec_no:''};ui.daysEdited=!!r.form.days;if(r.form.days)ui.form.days=String(r.form.days);go('leave');setTimeout(()=>$('#lv-rno')?.focus(),80);}));}
 // ---------------------------------------------------------------- Μαθητές (από το myschool)
-async function pStudents(){const d=await api('/api/students/list');if(page!=='students')return;
- if(!ui.stSec||!d.sections.includes(ui.stSec))ui.stSec=d.sections[0]||'';
- const rows=d.students.filter(x=>x.section===ui.stSec);
- $('#content').innerHTML=`<section class="section" style="max-width:1000px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2 style="margin:0">Μαθητές ανά τμήμα</h2><div class="small muted">${d.students.length?`${d.students.length} μαθητές σε ${d.sections.length} τμήματα${d.year?', σχολικό έτος '+esc(d.year):''}. Εισαγωγή ${esc(d.imported)}.`:'Δεν έχουν περαστεί μαθητές.'}</div></div>
-  <div class="row"><button class="btn primary" id="st-imp">${ic('inbox')} Εισαγωγή από myschool (.xlsx)</button>${d.students.length?'<button class="btn danger small" id="st-clear">Διαγραφή όλων</button>':''}</div></div>
-  <div class="drop" id="st-drop">Σύρετε εδώ την «Κατάσταση μαθητών» του myschool σε Excel: όλο το σχολείο (ένα φύλλο ανά τμήμα), ένα τμήμα ή μία τάξη. Τα τμήματα του αρχείου αντικαθίστανται, τα άλλα μένουν όπως είναι.</div>
-  ${d.sections.length?`<div class="seg" style="margin:14px 0 10px;flex-wrap:wrap">${d.sections.map(s=>`<button class="${s===ui.stSec?'on':''}" data-sec="${esc(s)}">${esc(s)} <span class="muted">${d.students.filter(x=>x.section===s).length}</span></button>`).join('')}</div>
-  <table class="tbl"><thead><tr><th style="width:50px">Α/Α</th><th>Επώνυμο</th><th>Όνομα</th><th>Όνομα πατέρα</th><th>Αρ. μητρώου</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.surname)}</td><td>${esc(x.name)}</td><td>${esc(x.father)}</td><td>${esc(x.am)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Το τμήμα δεν έχει μαθητές στο αρχείο.</td></tr>'}</tbody></table>`:''}
-  <p class="small muted" style="margin-top:12px">Τα στοιχεία των μαθητών μένουν μόνο σε αυτόν τον υπολογιστή (και στα αντίγραφα ασφαλείας του). Θα χρησιμοποιηθούν για τον έλεγχο των δηλώσεων συμμετοχής σε δράσεις και εκδρομές.</p></section>`;
- const imp=f=>run(async()=>{if(!f)return;if(!/\.xlsx$/i.test(f.name)){toast('Χρειάζεται αρχείο Excel (.xlsx) από το myschool.',true);return;}
-  const r=await api('/api/students/import',{name:f.name,data:await b64(f)});S=await api('/api/state');renderSide();
-  toast('Περάστηκαν: '+r.report.map(x=>`${x.section} (${x.count})`).join(', ')+'.');ui.stSec=r.report[0]?.section||ui.stSec;pStudents();});
- $('#st-imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.onchange=()=>imp(i.files[0]);i.click();};
- const dz=$('#st-drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');imp(e.dataTransfer.files[0]);};
- $$('#content [data-sec]').forEach(b=>b.onclick=()=>{ui.stSec=b.dataset.sec;pStudents();});
- if($('#st-clear'))$('#st-clear').onclick=()=>{if(!confirm('Να διαγραφούν όλοι οι μαθητές από την εφαρμογή;'))return;run(async()=>{await api('/api/students/clear',{});S=await api('/api/state');renderSide();pStudents();});};}
-
+async function pStudents(){const [d,R]=await Promise.all([api('/api/students/list'),api('/api/reports/list')]);if(page!=='students')return;ui.st=d;ui.rep=R;stRender();}
+function stRender(){const d=ui.st,R=ui.rep,tab=ui.stTab||'list';
+ if(ui.stSec&&!d.sections.includes(ui.stSec))ui.stSec='';
+ const sec=ui.stSec||'',q=(ui.stQ||'').toLowerCase(),rows=d.students.filter(x=>(!sec||x.section===sec)&&(!q||(x.surname+' '+x.name).toLowerCase().includes(q)));
+ const nf=d.fields.reduce((n,g)=>n+g.fields.length,0);
+ $('#content').innerHTML=`<div class="row" style="max-width:1100px;margin-bottom:12px;gap:8px;flex-wrap:wrap"><div class="seg"><button class="${tab==='list'?'on':''}" data-stt="list">Μαθητές <span class="muted">${d.students.length}</span></button><button class="${tab==='rep'?'on':''}" data-stt="rep">Αναφορές <span class="muted">${R.presets.length+R.reports.length}</span></button><button class="${tab==='fields'?'on':''}" data-stt="fields">Στήλες <span class="muted">${nf}</span></button></div>
+  <span class="grow"></span><span class="small muted">${d.imported?'Τελευταία εισαγωγή: '+esc(d.imported):''}</span><button class="btn primary" id="st-imp">${ic('inbox')} Εισαγωγή από myschool</button></div>
+  ${!d.students.length?`<div class="section" style="max-width:1100px"><div class="drop" id="st-drop"><b>Σύρετε εδώ μια αναφορά μαθητών του myschool σε Excel</b>, ή πατήστε «Εισαγωγή από myschool».<br>
+   <span class="small">Ξεκινήστε από μια αναφορά <b>με Αριθμό μητρώου</b> (π.χ. «Κατάσταση μαθητών»). Μετά μπορείτε να φέρετε και άλλες αναφορές (τηλέφωνα, διευθύνσεις, γονείς), ακόμη και χωρίς Αριθμό μητρώου· οι στήλες αναγνωρίζονται από την επικεφαλίδα και τα στοιχεία ενώνονται στον ίδιο μαθητή.</span></div></div>`
+  :tab==='list'?`<div class="section" style="max-width:1100px;padding:0"><div class="row" style="padding:10px 12px;gap:8px;flex-wrap:wrap"><div class="seg" style="flex-wrap:wrap"><button class="${!sec?'on':''}" data-sec="">Όλοι <span class="muted">${d.students.length}</span></button>${d.sections.map(s=>`<button class="${s===sec?'on':''}" data-sec="${esc(s)}">${esc(s)} <span class="muted">${d.students.filter(x=>x.section===s).length}</span></button>`).join('')}</div>
+   <span class="grow"></span><input id="st-q" placeholder="Αναζήτηση" value="${esc(ui.stQ||'')}" style="max-width:200px" aria-label="Αναζήτηση μαθητή"></div>
+   <div style="overflow:auto"><table class="tbl"><thead><tr><th style="width:56px">Α/Α</th><th>Επώνυμο</th><th>Όνομα</th><th>Όνομα πατέρα</th><th>Τμήμα</th><th></th></tr></thead><tbody>
+   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.surname)}</b></td><td>${esc(x.name)}</td><td>${esc(x.father||'')}</td><td>${esc(x.section)}</td><td><button class="btn small" data-sti="${x.id}">Στοιχεία</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Κανένας μαθητής.</td></tr>'}</tbody></table></div></div>`
+  :tab==='rep'?stReports():stFields()}
+  <p class="small muted" style="max-width:1100px">Τα στοιχεία των μαθητών μένουν μόνο σε αυτόν τον υπολογιστή και στα αντίγραφα ασφαλείας του.</p>`;
+ $$('[data-stt]').forEach(b=>b.onclick=()=>{ui.stTab=b.dataset.stt;stRender();});
+ $$('[data-sec]').forEach(b=>b.onclick=()=>{ui.stSec=b.dataset.sec;stRender();});
+ const qi=$('#st-q');if(qi)qi.oninput=()=>{ui.stQ=qi.value;const p=qi.selectionStart;stRender();const n=$('#st-q');n.focus();n.setSelectionRange(p,p);};
+ $$('[data-sti]').forEach(b=>b.onclick=()=>stCard(d.students.find(x=>x.id===b.dataset.sti)));
+ $('#st-imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.onchange=()=>stImport(i.files[0]);i.click();};
+ const dz=$('#st-drop');if(dz){dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');stImport(e.dataTransfer.files[0]);};}
+ stBindReports();stBindFields();}
+function stCard(x){const d=$('#dlg'),G=ui.st.fields;
+ d.innerHTML=`<form method="dialog" style="min-width:min(560px,94vw)"><h2 style="margin-top:0">${esc(x.surname)} ${esc(x.name)}</h2>
+  ${G.map(g=>{const fs=g.fields.filter(f=>f.key.startsWith('x:')?(x.extra||{})[f.key.slice(2)]:x[f.key]);return fs.length?`<h3 style="margin:12px 0 4px;font-size:14px">${esc(g.group)}</h3><table class="tbl awsum"><tbody>${fs.map(f=>`<tr><th>${esc(f.label)}</th><td>${esc(f.key.startsWith('x:')?x.extra[f.key.slice(2)]:x[f.key])}</td></tr>`).join('')}</tbody></table>`:'';}).join('')}
+  <div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn" value="x">Κλείσιμο</button></div></form>`;d.showModal();}
+async function stImport(f){if(!f)return;if(!/\.xlsx$/i.test(f.name)){toast('Χρειάζεται αρχείο Excel (.xlsx) από το myschool.',true);return;}
+ let data,P;try{data=await b64(f);P=await api('/api/students/import',{data,preview:true});}catch(e){toast(e.message,true);return;}
+ const d=$('#dlg'),M=P.match,cols=[...P.columns,...P.extras];
+ d.innerHTML=`<form method="dialog" style="min-width:min(600px,94vw)"><h2 style="margin-top:0">Εισαγωγή από myschool</h2>
+  <p style="margin-top:0"><b>${P.rows}</b> μαθητές${P.sections.length?' σε '+P.sections.length+' τμήματα ('+esc(P.sections.join(', '))+')':''}${P.year?' · '+esc(P.year):''}. ${P.has_am?'Με Αριθμό μητρώου.':'<b>Χωρίς Αριθμό μητρώου</b>: θα ενωθούν με όσους υπάρχουν ήδη, με επώνυμο, όνομα και πατρώνυμο.'}</p>
+  <div class="callout small">${[M.am?`${M.am} βρέθηκαν με Α.Μ.`:'',M.name?`${M.name} βρέθηκαν με ονοματεπώνυμο`:'',M.new?`${M.new} νέοι`:'',M.skip?`<b>${M.skip} δεν ταιριάζουν με κανέναν</b> και θα παραλειφθούν`:''].filter(Boolean).join(' · ')}</div>
+  <h3 style="margin:12px 0 6px;font-size:14px">Ποιες στήλες να κρατηθούν</h3><p class="small muted" style="margin-top:0">Κρατήστε μόνο όσα χρειάζεστε. Τα βασικά (Α.Μ., ονοματεπώνυμο, πατρώνυμο, τάξη, τμήμα) κρατιούνται πάντα.</p>
+  <div class="impcols">${cols.map(c=>`<label class="row small" style="gap:6px"><input type="checkbox" data-ik="${esc(c.key)}" ${c.identity?'checked disabled':'checked'}> ${esc(c.label)} <span class="muted">(${c.count})</span></label>`).join('')}</div>
+  ${P.has_am&&P.sections.length?`<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" id="im-rm"> Όσοι μαθητές των τμημάτων ${esc(P.sections.join(', '))} δεν υπάρχουν στο αρχείο να αφαιρεθούν (π.χ. μετεγγραφή)</label>`:''}
+  <div class="row" style="gap:8px;margin-top:14px"><span class="grow"></span><button class="btn" value="x">Άκυρο</button><button class="btn primary" id="im-ok">Εισαγωγή</button></div></form>`;
+ d.showModal();$('#im-ok').onclick=e=>{e.preventDefault();run(async()=>{const fields=$$('[data-ik]').filter(c=>c.checked).map(c=>c.dataset.ik);
+  const r=await api('/api/students/import',{data,fields,remove_missing:$('#im-rm')?$('#im-rm').checked:false});d.close();S=await api('/api/state');renderSide();
+  const p=r.report;toast(`Νέοι: ${p.new}, ενημερώθηκαν: ${p.updated}${p.removed?', αφαιρέθηκαν: '+p.removed:''}${p.skipped.length?', παραλείφθηκαν: '+p.skipped.length:''}.`);
+  if(p.skipped.length)setTimeout(()=>alertBox('Δεν βρέθηκαν στους αποθηκευμένους μαθητές',p.skipped),300);pStudents();});};}
+function alertBox(title,list){const d=$('#dlg');d.innerHTML=`<form method="dialog" style="min-width:min(480px,92vw)"><h2 style="margin-top:0">${esc(title)}</h2><p class="small muted">Φέρτε πρώτα μια αναφορά με Αριθμό μητρώου που τους περιέχει, και ξαναδοκιμάστε.</p><ul>${list.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row"><span class="grow"></span><button class="btn primary" value="x">Εντάξει</button></div></form>`;d.showModal();}
+function stFields(){const G=ui.st.fields;
+ return `<div class="section" style="max-width:1100px"><p class="muted" style="margin-top:0">Οι στήλες που έχουν αποθηκευτεί για τους μαθητές. Αν κάποια δεν χρειάζεται πια, αφαιρέστε την από όλους.</p>
+  ${G.map(g=>`<h3 style="margin:14px 0 6px;font-size:14px">${esc(g.group)}</h3><div class="fchips">${g.fields.map(f=>`<span class="fchip">${esc(f.label)}${['am','surname','name','father','section','grade'].includes(f.key)?'':` <button class="iconbtn" data-drop="${esc(f.key)}" title="Αφαίρεση από όλους" aria-label="Αφαίρεση: ${esc(f.label)}">✕</button>`}</span>`).join('')}</div>`).join('')}
+  <div class="row" style="margin-top:18px"><span class="grow"></span><button class="btn danger small" id="st-clear">Διαγραφή όλων των μαθητών</button></div></div>`;}
+function stBindFields(){$$('[data-drop]').forEach(b=>b.onclick=()=>{const k=b.dataset.drop,l=b.closest('.fchip').textContent.replace('✕','').trim();if(!confirm(`Να αφαιρεθεί η στήλη «${l}» από όλους τους μαθητές;`))return;
+  run(async()=>{ui.st=await api('/api/students/drop',{key:k});stRender();toast('Αφαιρέθηκε.');});});
+ if($('#st-clear'))$('#st-clear').onclick=()=>{if(!confirm('Να διαγραφούν όλοι οι μαθητές από την εφαρμογή; Οι αναφορές μένουν.'))return;run(async()=>{await api('/api/students/clear',{});S=await api('/api/state');renderSide();pStudents();});};}
+function stReports(){const R=ui.rep,secs=ui.st.sections,cs=r=>r.cols.map(c=>c.label||'(κενή)').join(' · ');
+ const card=(r,own)=>`<div class="repcard"><b>${esc(r.name)}</b><div class="small muted">${esc(cs(r))}</div><div class="row" style="gap:6px;margin-top:auto;flex-wrap:wrap">
+   <button class="btn small primary" data-rp="${r.id}">${ic('print')} Εκτύπωση</button><button class="btn small" data-rx="${r.id}">Excel</button>
+   <button class="btn small" data-re="${r.id}">${own?'Αλλαγή':'Αντίγραφο'}</button>${own?`<button class="btn small danger" data-rd="${r.id}" aria-label="Διαγραφή ${esc(r.name)}">✕</button>`:''}</div></div>`;
+ return `<div class="row" style="max-width:1100px;margin-bottom:10px;gap:8px;flex-wrap:wrap"><label class="row small" style="gap:6px">Τμήμα <select id="rp-sec"><option value="">όλα</option>${secs.map(s=>`<option ${s===ui.rpSec?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
+  <span class="grow"></span><button class="btn primary" id="rp-new">+ Νέα αναφορά</button></div>
+  ${R.reports.length?`<h3 style="margin:4px 0 8px">Οι αναφορές σας</h3><div class="repgrid">${R.reports.map(r=>card(r,true)).join('')}</div>`:''}
+  <h3 style="margin:16px 0 8px">Έτοιμες</h3><div class="repgrid">${R.presets.map(r=>card(r,false)).join('')}</div>`;}
+function stBindReports(){if(!$('#rp-new'))return;const all=[...ui.rep.presets,...ui.rep.reports];
+ $('#rp-sec').onchange=e=>{ui.rpSec=e.target.value;};const sq=()=>ui.rpSec?'&sec='+encodeURIComponent(ui.rpSec):'';
+ $$('[data-rp]').forEach(b=>b.onclick=()=>window.open(`/print/students?t=${TOKEN}&rid=${b.dataset.rp}${sq()}`,'_blank'));
+ $$('[data-rx]').forEach(b=>b.onclick=()=>{location.href=`/export/students?t=${TOKEN}&rid=${b.dataset.rx}${sq()}`;});
+ $$('[data-re]').forEach(b=>b.onclick=()=>{const r=all.find(x=>x.id===b.dataset.re);repBuilder(r.preset?{...r,id:'',name:r.name+' (δική μου)'}:r);});
+ $$('[data-rd]').forEach(b=>b.onclick=()=>{const r=all.find(x=>x.id===b.dataset.rd);if(!confirm(`Να διαγραφεί η αναφορά «${r.name}»;`))return;run(async()=>{ui.rep=await api('/api/reports/delete',{id:r.id});stRender();});});
+ $('#rp-new').onclick=()=>repBuilder({id:'',name:'',title:'',cols:[{key:'surname',label:'Επώνυμο'},{key:'name',label:'Όνομα'}],sections:[],per_section:true,numbered:true});}
+function repBuilder(r){r=JSON.parse(JSON.stringify(r));const d=$('#dlg'),G=[...ui.st.fields,{group:'Συνδυασμοί',fields:Object.entries(ui.st.computed).map(([key,label])=>({key,label}))}],secs=ui.st.sections;
+ const lab=k=>{for(const g of G)for(const f of g.fields)if(f.key===k)return f.label;return k;};let dragI=-1,tm=0;
+ const drawSel=()=>{$('#rb-sel').innerHTML=r.cols.map((c,i)=>`<li draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⋮⋮</span><input value="${esc(c.label)}" data-l="${i}" aria-label="Επικεφαλίδα στήλης ${i+1}" placeholder="${c.key?'':'(κενή επικεφαλίδα)'}"><span class="small muted">${c.key?esc(lab(c.key)):'κενή στήλη'}</span>
+   <button type="button" class="iconbtn" data-up="${i}" aria-label="Πάνω" ${i?'':'disabled'}>↑</button><button type="button" class="iconbtn" data-dn="${i}" aria-label="Κάτω" ${i<r.cols.length-1?'':'disabled'}>↓</button><button type="button" class="iconbtn" data-x="${i}" aria-label="Αφαίρεση">✕</button></li>`).join('')||'<li class="muted small">Διαλέξτε στήλες από αριστερά.</li>';
+  $$('#rb-sel [data-l]').forEach(x=>x.oninput=()=>{r.cols[+x.dataset.l].label=x.value;prev();});
+  const mv=(i,j)=>{const [c]=r.cols.splice(i,1);r.cols.splice(j,0,c);drawSel();syncChk();prev();};
+  $$('#rb-sel [data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));$$('#rb-sel [data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,+b.dataset.dn+1));
+  $$('#rb-sel [data-x]').forEach(b=>b.onclick=()=>{r.cols.splice(+b.dataset.x,1);drawSel();syncChk();prev();});
+  $$('#rb-sel li[draggable]').forEach(li=>{li.ondragstart=e=>{dragI=+li.dataset.i;e.dataTransfer.effectAllowed='move';li.classList.add('drag');};li.ondragend=()=>li.classList.remove('drag');
+   li.ondragover=e=>{e.preventDefault();li.classList.add('over');};li.ondragleave=()=>li.classList.remove('over');li.ondrop=e=>{e.preventDefault();li.classList.remove('over');if(dragI>=0&&dragI!==+li.dataset.i)mv(dragI,+li.dataset.i);dragI=-1;};});};
+ const syncChk=()=>$$('#rb-av [data-k]').forEach(c=>c.checked=r.cols.some(x=>x.key===c.dataset.k));
+ const prev=()=>{clearTimeout(tm);tm=setTimeout(async()=>{if(!r.cols.length){$('#rb-pv').innerHTML='';return;}try{const p=await api('/api/reports/preview',{report:{...r,name:r.name||'x'}});
+  $('#rb-pv').innerHTML=`<table class="tbl small"><thead><tr>${r.numbered?'<th>Α/Α</th>':''}${r.cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${p.rows.map((x,i)=>`<tr>${r.numbered?`<td>${i+1}</td>`:''}${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="small muted">Προεπισκόπηση${p.section?' · τμήμα '+esc(p.section):''} · ${p.total} μαθητές συνολικά</div>`;}catch(e){}},250);};
+ d.innerHTML=`<div class="dlg" style="width:min(980px,96vw)"><header>${r.id?'Αλλαγή αναφοράς':'Νέα αναφορά'}</header><div class="body">
+  <div class="row" style="gap:10px;flex-wrap:wrap"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Όνομα αναφοράς</span><input id="rb-n" value="${esc(r.name)}"></label><label class="field" style="margin:0;flex:1.4;min-width:240px"><span>Τίτλος στην εκτύπωση</span><input id="rb-t" value="${esc(r.title||'')}" placeholder="ίδιος με το όνομα"></label></div>
+  <div class="rbgrid"><div><b class="small">Διαθέσιμες στήλες</b><div id="rb-av" class="rbav">${G.map(g=>`<div class="small muted" style="margin:8px 0 2px">${esc(g.group)}</div>${g.fields.map(f=>`<label class="row small" style="gap:6px"><input type="checkbox" data-k="${esc(f.key)}"> ${esc(f.label)}</label>`).join('')}`).join('')}</div>
+   <button type="button" class="btn small" id="rb-blank" style="margin-top:8px">+ Κενή στήλη</button></div>
+   <div><b class="small">Στήλες της αναφοράς</b> <span class="small muted">(σύρετε για αλλαγή σειράς· η επικεφαλίδα αλλάζει)</span><ol id="rb-sel" class="rbsel"></ol>
+   <div class="row small" style="gap:14px;flex-wrap:wrap;margin-top:8px"><label class="row" style="gap:6px"><input type="checkbox" id="rb-num" ${r.numbered?'checked':''}> Αρίθμηση Α/Α</label><label class="row" style="gap:6px"><input type="checkbox" id="rb-ps" ${r.per_section?'checked':''}> Κάθε τμήμα σε δική του σελίδα</label></div>
+   <div class="small" style="margin-top:8px">Τμήματα: ${secs.map(s=>`<label class="mchk"><input type="checkbox" data-rs="${esc(s)}" ${!r.sections.length||r.sections.includes(s)?'checked':''}> ${esc(s)}</label>`).join(' ')}</div></div></div>
+  <div id="rb-pv" style="margin-top:12px;overflow:auto"></div></div>
+  <footer><button class="btn" id="rb-x">Άκυρο</button><button class="btn primary" id="rb-ok">Αποθήκευση</button></footer></div>`;
+ d.showModal();drawSel();syncChk();prev();
+ $$('#rb-av [data-k]').forEach(c=>c.onchange=()=>{if(c.checked)r.cols.push({key:c.dataset.k,label:lab(c.dataset.k)});else r.cols=r.cols.filter(x=>x.key!==c.dataset.k);drawSel();prev();});
+ $('#rb-blank').onclick=()=>{r.cols.push({key:'',label:''});drawSel();prev();};
+ $('#rb-num').onchange=e=>{r.numbered=e.target.checked;prev();};$('#rb-ps').onchange=e=>{r.per_section=e.target.checked;prev();};
+ $$('[data-rs]').forEach(c=>c.onchange=()=>{const on=$$('[data-rs]').filter(x=>x.checked).map(x=>x.dataset.rs);r.sections=on.length===secs.length?[]:on;prev();});
+ $('#rb-x').onclick=()=>d.close();
+ $('#rb-ok').onclick=()=>run(async()=>{r.name=$('#rb-n').value;r.title=$('#rb-t').value||r.name;if(!r.sections.length&&$$('[data-rs]').length&&!$$('[data-rs]').some(x=>x.checked))throw new Error('Διαλέξτε τουλάχιστον ένα τμήμα.');
+  ui.rep=await api('/api/reports/save',{report:r});d.close();ui.stTab='rep';stRender();toast('Αποθηκεύτηκε.');});}
 
 // ---------------------------------------------------------------- Ημερολόγιο και υπενθυμίσεις
 const MONS=['Ιαν','Φεβ','Μαρ','Απρ','Μάι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];

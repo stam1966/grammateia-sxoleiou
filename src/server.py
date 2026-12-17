@@ -3,8 +3,9 @@ import base64, json, os, re, secrets, shutil, socket, subprocess, sys, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -252,7 +253,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(b)))
         self.send_header('Cache-Control', 'no-store'); self.send_header('X-Content-Type-Options', 'nosniff'); self.send_header('X-Frame-Options', 'SAMEORIGIN')
         if download:
-            self.send_header('Content-Disposition', 'attachment; filename="' + download + '"')
+            if download.isascii():
+                self.send_header('Content-Disposition', 'attachment; filename="' + download + '"')
+            else:                                                   # ελληνικό όνομα αρχείου (RFC 5987)
+                ext = download.rsplit('.', 1)[-1] if '.' in download else 'bin'
+                self.send_header('Content-Disposition', "attachment; filename=\"file.%s\"; filename*=UTF-8''%s" % (ext, urllib.parse.quote(download)))
         self.end_headers(); self.wfile.write(b)
 
     def valid_host(self):
@@ -315,6 +320,12 @@ class Handler(BaseHTTPRequestHandler):
                     html = (oloimero.print_list(g('sy'), g('kind', 'all'), g('on') or None) if u.path == '/print/oloimero'
                             else oloimero.print_month(g('sy'), g('ym'), g('group', 'all')))
                     return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
+                if u.path in ('/print/students', '/export/students'):  # αναφορές μαθητών: εκτύπωση / Excel
+                    rid, sec = q.get('rid', [''])[0], q.get('sec', [''])[0]
+                    if u.path == '/print/students':
+                        return self.send(200, anafores.print_html(rid, sec).encode('utf-8'), 'text/html; charset=utf-8')
+                    name, raw = anafores.xlsx(rid, sec)
+                    return self.send(200, raw, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', download=name)
                 if u.path == '/api/programs/logo':
                     raw, kind = compose.program_logo(q.get('id', [''])[0])
                     if not raw:
@@ -495,7 +506,20 @@ class Handler(BaseHTTPRequestHandler):
             raw = base64.b64decode(str(req.get('data') or ''))
             if len(raw) > 10_000_000:
                 raise ValueError('Το αρχείο είναι πολύ μεγάλο.')
-            return students.import_xlsx(raw)
+            if req.get('preview'):
+                return students.preview(raw)
+            f = req.get('fields')
+            return students.import_xlsx(raw, [str(x) for x in f] if isinstance(f, list) else None, bool(req.get('remove_missing')))
+        if a == '/api/students/drop':
+            return students.drop_field(str(req.get('key') or ''))
+        if a == '/api/reports/list':
+            return anafores.listing()
+        if a == '/api/reports/save':
+            return anafores.save(req.get('report') or {})
+        if a == '/api/reports/delete':
+            return anafores.delete(str(req.get('id') or ''))
+        if a == '/api/reports/preview':
+            return anafores.preview(req.get('report') or {})
         if a == '/api/students/clear':
             students.clear(req.get('section') or ''); return students.state()
         # ---- άδειες εκπαιδευτικών

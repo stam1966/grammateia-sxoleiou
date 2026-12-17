@@ -45,7 +45,7 @@ def sheet_xml(rows):
     from xml.sax.saxutils import escape
     out = []
     for i, r in enumerate(rows, 1):
-        cells = ''.join('<c r="%s%d" t="inlineStr"><is><t>%s</t></is></c>' % ('ABCDEFGHIJ'[j], i, escape(str(v))) for j, v in enumerate(r) if v != '')
+        cells = ''.join('<c r="%s%d" t="inlineStr"><is><t>%s</t></is></c>' % ('ABCDEFGHIJKLMNOP'[j], i, escape(str(v))) for j, v in enumerate(r) if v != '')
         out.append('<row r="%d">%s</row>' % (i, cells))
     return '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>%s</sheetData></worksheet>' % ''.join(out)
 
@@ -61,12 +61,12 @@ def xlsx(sheets):
     z.close(); return b.getvalue()
 
 
-def section(name, grade, kids):
+def section(name, grade, kids, am0=1000):
     rows = [['22ο ΔΗΜΟΤΙΚΟ ΣΧΟΛΕΙΟ'], ['', '', '', '', '', '', 'Σχολικό έτος', '', '', '2026-2027'], ['Γενικά στοιχεία μαθητών']]
     if name:
         rows.append(['Τμήμα: ', '', '', name])
     rows += [['Τάξη Εγγραφής: ', '', '', grade], ['Α/Α', 'Αριθμός μητρώου', 'Επώνυμο μαθητή', '', 'Όνομα μαθητή', 'Όνομα πατέρα']]
-    rows += [[str(i + 1), str(1000 + i), s, '', n, 'Γεώργιος'] for i, (s, n) in enumerate(kids)]
+    rows += [[str(i + 1), str(am0 + i), s, '', n, 'Γεώργιος'] for i, (s, n) in enumerate(kids)]
     return rows
 
 
@@ -118,16 +118,17 @@ class Inbox(Base):
 
 class Students(Base):
     def test_whole_school_and_single_section(self):
-        raw = xlsx([section('_Α ΤΑΞΗ', 'Α', [('Αλεξίου', 'Νίκος'), ('Βασιλείου', 'Άννα')]),
-                    section('_ΣΤ1 ΤΑΞΗ', 'ΣΤ', [('Γεωργίου', 'Ελένη')]), section('_ΣΤ2 ΤΑΞΗ', 'ΣΤ', [])])
+        raw = xlsx([section('_Α ΤΑΞΗ', 'Α', [('Αλεξίου', 'Νίκος'), ('Βασιλείου', 'Άννα')], 1000),
+                    section('_ΣΤ1 ΤΑΞΗ', 'ΣΤ', [('Γεωργίου', 'Ελένη')], 2000), section('_ΣΤ2 ΤΑΞΗ', 'ΣΤ', [], 3000)])
         r = students.import_xlsx(raw)
-        self.assertEqual([(x['section'], x['count']) for x in r['report']], [('Α', 2), ('ΣΤ1', 1), ('ΣΤ2', 0)])
+        self.assertEqual(r['report']['new'], 3)
         self.assertEqual(r['year'], '2026-2027'); self.assertEqual(students.count(), 3)
         self.assertEqual(r['sections'], ['Α', 'ΣΤ1'])
-        r = students.import_xlsx(xlsx([section('_ΣΤ1 ΤΑΞΗ', 'ΣΤ', [('Δημητρίου', 'Κώστας'), ('Ζαχαρίου', 'Μαρία')])]))
-        self.assertEqual(students.count(), 4)                   # το Α έμεινε, το ΣΤ1 αντικαταστάθηκε
-        self.assertEqual(r['report'][0]['grade'], 'ΣΤ')
-        r = students.import_xlsx(xlsx([section('', 'Β', [('Ηλιόπουλος', 'Πέτρος')])]))   # κατάσταση ανά τάξη
+        r = students.import_xlsx(xlsx([section('_ΣΤ1 ΤΑΞΗ', 'ΣΤ', [('Δημητρίου', 'Κώστας'), ('Ζαχαρίου', 'Μαρία')], 2001)]), remove_missing=True)
+        self.assertEqual(students.count(), 4)                   # το Α έμεινε· στο ΣΤ1 έφυγε όποιος δεν είναι στο αρχείο
+        self.assertEqual(r['report']['removed'], 1)
+        self.assertEqual({x['grade'] for x in r['students'] if x['section'] == 'ΣΤ1'}, {'ΣΤ'})
+        r = students.import_xlsx(xlsx([section('', 'Β', [('Ηλιόπουλος', 'Πέτρος')], 4000)]))   # κατάσταση ανά τάξη
         self.assertIn('Β', r['sections'])
         with self.assertRaises(ValueError):
             students.import_xlsx(b'not a zip')
@@ -136,6 +137,36 @@ class Students(Base):
         students.clear('Β'); self.assertNotIn('Β', students.state()['sections'])
         students.clear(); self.assertEqual(students.count(), 0)
 
+    def test_headers_merge_genitive_and_reports(self):
+        import anafores
+        base = [['Τμήμα:', 'Α1'], ['Α/Α', 'Αριθμός μητρώου', 'Επώνυμο μαθητή', 'Όνομα μαθητή', 'Όνομα πατέρα'],
+                ['1', '501', 'Αλεξίου', 'Νίκος', 'Γεώργιος'], ['2', '502', 'Βασιλείου', 'Άννα', 'Ιωάννης']]
+        students.import_xlsx(xlsx([base]))
+        gen = [['Τμήμα:', 'Α1'], ['Α/Α', 'Αριθμός μητρώου', 'Επώνυμο Μαθητή στη Γενική', 'Όνομα Μαθητή στη Γενική'],
+               ['1', '501', 'Αλεξίου', 'Νίκου'], ['2', '502', 'Βασιλείου', 'Άννας']]
+        r = students.import_xlsx(xlsx([gen]))
+        s = {x['am']: x for x in r['students']}
+        self.assertEqual((s['501']['name'], s['501']['name_gen']), ('Νίκος', 'Νίκου'))      # η γενική δεν γράφει πάνω στην ονομαστική
+        tel = [['Επώνυμο μαθητή', 'Όνομα μαθητή', 'Κινητό 1ου Κηδεμόνα', 'eMail 2ου κηδεμόνα', 'ΑΜΚΑ'],
+               ['ΑΛΕΞΙΟΥ', 'ΝΙΚΟΣ', '6900000001', 'a@b.gr', '123'], ['Άγνωστος', 'Χ', '690', '', '']]
+        pv = students.preview(xlsx([tel]))
+        self.assertFalse(pv['has_am']); self.assertEqual(pv['match'], {'am': 0, 'name': 1, 'new': 0, 'skip': 1})
+        self.assertEqual([e['label'] for e in pv['extras']], ['ΑΜΚΑ'])
+        r = students.import_xlsx(xlsx([tel]), fields=['g1_mobile'])                           # χωρίς email και ΑΜΚΑ
+        s = {x['am']: x for x in r['students']}
+        self.assertEqual(s['501']['g1_mobile'], '6900000001'); self.assertNotIn('g2_email', s['501']); self.assertFalse(s['501'].get('extra'))
+        self.assertEqual(r['report']['skipped'], ['Άγνωστος Χ']); self.assertEqual(students.count(), 2)
+        rep = anafores.save({'name': 'Εκδρομή', 'cols': [{'key': 'surname', 'label': 'Επώνυμο'}, {'key': 'g1_full', 'label': 'Κηδεμόνας'},
+                                                          {'key': 'g1_mobile', 'label': 'Τηλ.'}, {'key': '', 'label': ''}]})['saved']
+        h = anafores.print_html(rep['id'])
+        self.assertIn('Τμήμα Α1', h); self.assertIn('6900000001', h); self.assertIn('<th></th>', h)
+        name, raw = anafores.xlsx('p3')
+        import zipfile, io
+        z = zipfile.ZipFile(io.BytesIO(raw)); self.assertIn('xl/worksheets/sheet1.xml', z.namelist())
+        self.assertIn('ΑΛΕΞΙΟΥ'.title()[:3], z.read('xl/worksheets/sheet1.xml').decode())
+        students.drop_field('g1_mobile'); self.assertNotIn('g1_mobile', students.load()['students'][0])
+        with self.assertRaises(ValueError):
+            students.drop_field('am')
 
 if __name__ == '__main__':
     unittest.main()

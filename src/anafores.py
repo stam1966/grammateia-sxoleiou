@@ -1,0 +1,243 @@
+"""Αναφορές μαθητών: ο χρήστης διαλέγει στήλες (με τη σειρά που θέλει), αλλάζει επικεφαλίδες, βάζει κενές
+στήλες (π.χ. «Συμμετοχή» σε εκδρομή) και τις αποθηκεύει. Εκτύπωση/PDF ή Excel (.xlsx χωρίς βιβλιοθήκες).
+
+<δεδομένα>/anafores_mathiton.json  {reports: [{id, name, title, cols: [{key, label}], sections, per_section, numbered}]}
+Οι αναφορές δεν περιέχουν στοιχεία μαθητών· μόνο ποιες στήλες θα τυπωθούν.
+"""
+import datetime as dt
+import html
+import io
+import re
+import zipfile
+
+import core, store, students
+
+FILE = 'anafores_mathiton.json'
+
+
+def _c(key, label=None):
+    return {'key': key, 'label': label if label is not None else (students.LABELS.get(key) or students.COMPUTED.get(key, key))}
+
+
+PRESETS = [
+    {'id': 'p1', 'name': 'Ονομαστική κατάσταση', 'cols': [_c('surname'), _c('name'), _c('father')]},
+    {'id': 'p2', 'name': 'Συμμετοχή σε εκδρομή ή δράση', 'title': 'Κατάσταση συμμετοχής',
+     'cols': [_c('surname'), _c('name'), _c('', 'Συμμετοχή'), _c('', 'Παρατηρήσεις')]},
+    {'id': 'p3', 'name': 'Τηλέφωνα κηδεμόνων', 'cols': [_c('surname'), _c('name'), _c('g1_full'), _c('g1_mobile', 'Κινητό'),
+                                                         _c('g2_full'), _c('g2_mobile', 'Κινητό')]},
+    {'id': 'p4', 'name': 'Email κηδεμόνων', 'cols': [_c('surname'), _c('name'), _c('g1_email'), _c('g2_email')]},
+    {'id': 'p5', 'name': 'Διευθύνσεις κατοικίας', 'cols': [_c('surname'), _c('name'), _c('address')]},
+    {'id': 'p6', 'name': 'Ημερομηνίες γέννησης', 'cols': [_c('surname'), _c('name'), _c('father'), _c('birth')]},
+    {'id': 'p7', 'name': 'Στοιχεία γονέων', 'cols': [_c('surname'), _c('name'), _c('father'), _c('father_surname'),
+                                                     _c('mother'), _c('mother_surname')]},
+]
+for _p in PRESETS:
+    _p.update(preset=True, sections=[], per_section=True, numbered=True, title=_p.get('title') or _p['name'])
+
+
+def path():
+    return core.data_dir() / FILE
+
+
+def mine():
+    return list((store.read(path(), {}) or {}).get('reports') or [])
+
+
+def listing():
+    return {'presets': PRESETS, 'reports': mine()}
+
+
+def get(rid):
+    r = next((x for x in PRESETS + mine() if x['id'] == rid), None)
+    if not r:
+        raise ValueError('Η αναφορά δεν βρέθηκε.')
+    return r
+
+
+def clean(req):
+    name = ' '.join(str(req.get('name') or '').split())[:80]
+    if not name:
+        raise ValueError('Δώστε όνομα στην αναφορά.')
+    ok = set(students.LABELS) | set(students.COMPUTED) | {''}
+    cols = []
+    for c in req.get('cols') or []:
+        k = str(c.get('key') or '')
+        if k in ok or (k.startswith('x:') and len(k) < 70):
+            cols.append({'key': k, 'label': ' '.join(str(c.get('label') or '').split())[:60]})
+    if not cols:
+        raise ValueError('Διαλέξτε τουλάχιστον μία στήλη.')
+    if len(cols) > 20:
+        raise ValueError('Μέχρι 20 στήλες.')
+    return {'name': name, 'title': ' '.join(str(req.get('title') or name).split())[:120], 'cols': cols,
+            'sections': [str(s)[:20] for s in req.get('sections') or []][:30], 'per_section': bool(req.get('per_section', True)),
+            'numbered': bool(req.get('numbered', True))}
+
+
+def save(req):
+    rec = clean(req)
+    rid = str(req.get('id') or '')
+    out = {}
+
+    def fn(d):
+        reps = d.setdefault('reports', [])
+        cur = next((x for x in reps if x['id'] == rid), None) if rid and not rid.startswith('p') else None
+        if cur:
+            cur.update(rec); out.update(cur)
+        else:
+            n = {'id': core.uid(), **rec}; reps.append(n); out.update(n)
+    store.update(path(), fn, {})
+    return {**listing(), 'saved': out}
+
+
+def delete(rid):
+    def fn(d):
+        n = len(d.get('reports') or [])
+        d['reports'] = [x for x in d.get('reports') or [] if x['id'] != rid]
+        if len(d['reports']) == n:
+            raise ValueError('Η αναφορά δεν βρέθηκε.')
+    store.update(path(), fn, {})
+    return listing()
+
+
+# ---------------------------------------------------------------- δεδομένα
+def value(s, key):
+    if not key:
+        return ''
+    if key == 'fullname':
+        return ' '.join(x for x in (s.get('surname'), s.get('name')) if x)
+    if key in ('g1_full', 'g2_full'):
+        g = key[:2]
+        return ' '.join(x for x in (s.get(g + '_surname'), s.get(g + '_name')) if x)
+    if key == 'address':
+        tail = ' '.join(x for x in (s.get('tk'), s.get('area')) if x)
+        return ', '.join(x for x in (s.get('street'), tail) if x)
+    if key == 'gender':
+        return {'Α': 'Αγόρι', 'Κ': 'Κορίτσι'}.get(s.get('gender'), s.get('gender', ''))
+    if key.startswith('x:'):
+        return (s.get('extra') or {}).get(key[2:], '')
+    return s.get(key, '')
+
+
+def groups(rep, only=''):
+    st = students.state()
+    secs = [x for x in st['sections'] if (not rep['sections'] or x in rep['sections']) and (not only or x == only)]
+    rows = [x for x in st['students'] if x.get('section') in secs]
+    if rep.get('per_section', True):
+        return [(sec, [x for x in rows if x['section'] == sec]) for sec in secs]
+    return [('', rows)]
+
+
+def preview(req):
+    rep = clean(req)
+    g = groups(rep)
+    sec, rows = g[0] if g else ('', [])
+    return {'section': sec, 'rows': [[value(s, c['key']) for c in rep['cols']] for s in rows[:6]], 'total': sum(len(r) for _, r in g)}
+
+
+# ---------------------------------------------------------------- εκτύπωση
+def _e(s):
+    return html.escape(str(s or ''), quote=True)
+
+
+def print_html(rid, only=''):
+    rep = get(rid)
+    school = core.school()
+    land = len(rep['cols']) + rep.get('numbered', True) > 6
+    pages = []
+    today = dt.date.today()
+    for sec, rows in groups(rep, only):
+        head = ''.join('<th>%s</th>' % _e(c['label']) for c in rep['cols'])
+        body = ''.join('<tr>%s%s</tr>' % ('<td class="n">%d</td>' % i if rep.get('numbered', True) else '',
+                                          ''.join('<td>%s</td>' % _e(value(s, c['key'])) for c in rep['cols']))
+                       for i, s in enumerate(rows, 1))
+        pages.append('<section class="page"><div class="sch">%s</div><h1>%s</h1>%s<table><thead><tr>%s%s</tr></thead><tbody>%s</tbody></table>'
+                     '<div class="ft">%d %s · %s</div></section>' % (
+                         _e(school.get('name')), _e(rep['title']), ('<div class="sub">Τμήμα %s</div>' % _e(sec)) if sec else '',
+                         '<th class="n">Α/Α</th>' if rep.get('numbered', True) else '', head,
+                         body or '<tr><td colspan="30">Κανένας μαθητής.</td></tr>', len(rows), 'μαθητής' if len(rows) == 1 else 'μαθητές',
+                         today.strftime('%d/%m/%Y')))
+    css = ('@page{size:A4 %s;margin:12mm}body{margin:0;font:11.5px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea}'
+           '.page{background:#fff;margin:10px auto;padding:10mm;box-sizing:border-box;break-after:page;width:%s}'
+           '.sch{font-size:11px;color:#333}h1{font-size:15px;margin:6px 0 2px}.sub{font-weight:bold;margin-bottom:8px}'
+           'table{border-collapse:collapse;width:100%%;margin-top:6px}th,td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top}'
+           'th{background:#eee;font-size:10.5px}td.n,th.n{width:28px;text-align:center}tr{break-inside:avoid}.ft{margin-top:6px;font-size:10px;color:#444}'
+           '.bar{position:sticky;top:0;background:#1F4A4D;color:#fff;padding:8px 14px;font:14px Arial;display:flex;gap:12px;align-items:center}'
+           '.bar button{font:inherit;padding:4px 12px;cursor:pointer}'
+           '@media print{body{background:#fff}.bar{display:none}.page{margin:0;width:auto;padding:0}}') % (
+        ('landscape', '273mm') if land else ('portrait', '186mm'))
+    return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>%s</title><style>%s</style><div class="bar"><b>%s</b>'
+            '<span>Εκτύπωση ή «Αποθήκευση ως PDF».</span><button onclick="print()">Εκτύπωση</button></div>%s</html>') % (
+        _e(rep['name']), css, _e(rep['name']), ''.join(pages))
+
+
+# ---------------------------------------------------------------- Excel
+def _x(s):
+    s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', str(s or ''))
+    return html.escape(s, quote=False)
+
+
+def _colname(i):
+    s = ''
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def _sheet_name(n, used):
+    n = re.sub(r'[\[\]:*?/\\]', ' ', n).strip()[:28] or 'Μαθητές'
+    base, k = n, 2
+    while n in used:
+        n = '%s %d' % (base, k); k += 1
+    used.add(n)
+    return n
+
+
+def xlsx(rid, only=''):
+    rep = get(rid)
+    sheets, used = [], set()
+    for sec, rows in groups(rep, only):
+        head = (['Α/Α'] if rep.get('numbered', True) else []) + [c['label'] for c in rep['cols']]
+        data = [([i] if rep.get('numbered', True) else []) + [value(s, c['key']) for c in rep['cols']] for i, s in enumerate(rows, 1)]
+        sheets.append((_sheet_name(('Τμήμα ' + sec) if sec else rep['name'], used), [rep['title'] + ((' · Τμήμα ' + sec) if sec else '')], head, data))
+    b = io.BytesIO()
+    z = zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED)
+    z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+               '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+               '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+               '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>%s</Types>' %
+               ''.join('<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' % (i + 1) for i in range(len(sheets))))
+    z.writestr('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+               '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+    z.writestr('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+               'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>%s</sheets></workbook>' %
+               ''.join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (_x(s[0]), i + 1, i + 1) for i, s in enumerate(sheets)))
+    z.writestr('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s'
+               '<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' %
+               ''.join('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>' % (i + 1, i + 1) for i in range(len(sheets))))
+    z.writestr('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+               '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts>'
+               '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+               '<fill><patternFill patternType="solid"><fgColor rgb="FFE8EFEE"/></patternFill></fill></fills>'
+               '<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>'
+               '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+               '<xf borderId="1" applyBorder="1"/><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>')
+    for i, (name, title, head, data) in enumerate(sheets):
+        widths = [max([len(str(h))] + [len(str(r[j])) for r in data]) for j, h in enumerate(head)]
+
+        def row(n, vals, style):
+            return '<row r="%d">%s</row>' % (n, ''.join(
+                ('<c r="%s%d" s="%d"><v>%s</v></c>' % (_colname(j), n, style, v)) if isinstance(v, int) else
+                ('<c r="%s%d" s="%d" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>' % (_colname(j), n, style, _x(v)))
+                for j, v in enumerate(vals)))
+        rows = row(1, title, 3) + row(3, head, 1) + ''.join(row(k + 4, r, 2) for k, r in enumerate(data))
+        cols = ''.join('<col min="%d" max="%d" width="%d" customWidth="1"/>' % (j + 1, j + 1, min(max(w + 2, 6), 50)) for j, w in enumerate(widths))
+        z.writestr('xl/worksheets/sheet%d.xml' % (i + 1),
+                   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                   '<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+                   '<cols>%s</cols><sheetData>%s</sheetData><pageSetup orientation="%s" paperSize="9"/></worksheet>' % (
+                       cols, rows, 'landscape' if len(head) > 6 else 'portrait'))
+    z.close()
+    fname = re.sub(r'[^\w\- ]', '', rep['name']).strip() or 'Αναφορά'
+    return fname + '.xlsx', b.getvalue()
