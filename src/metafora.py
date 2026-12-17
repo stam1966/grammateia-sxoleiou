@@ -23,7 +23,7 @@ def _wanted(rel, students):
         return False
     if p.name == STUDENTS and len(p.parts) == 1:
         return students
-    if p.parts[0] == 'oloimero':                     # παιδιά του ολοήμερου: όπως οι μαθητές
+    if p.parts[0] in ('oloimero', 'symmetoxes'):     # παιδιά του ολοήμερου, δηλώσεις συμμετοχής: όπως οι μαθητές
         return students
     if p.parts[0] == 'protypa':
         return True

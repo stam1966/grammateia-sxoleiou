@@ -30,6 +30,8 @@ class MetaforaTest(unittest.TestCase):
         (d / 'adeies').mkdir(); (d / 'adeies' / '2026-2027.json').write_text(json.dumps({'entries': [{'id': 'x'}]}), encoding='utf-8')
         (d / 'protypa' / 'adeies').mkdir(parents=True); (d / 'protypa' / 'adeies' / 'regular.dotx').write_bytes(b'PK')
         (d / 'mathites.json').write_text('{"sections": {}}', encoding='utf-8')
+        for sub_ in ('oloimero', 'symmetoxes'):
+            (d / sub_).mkdir(); (d / sub_ / '2026-2027.json').write_text('{}', encoding='utf-8')
         (d / 'eiserxomena.json').write_text('{"items": [{"id": "secret"}]}', encoding='utf-8')
         (d / 'settings.json').write_text('{"mail_on": true}', encoding='utf-8')
         (d / 'eggrafa').mkdir(); (d / 'eggrafa' / 'a.json').write_text('{}', encoding='utf-8')
@@ -37,9 +39,11 @@ class MetaforaTest(unittest.TestCase):
         self.assertTrue(name.startswith('Grammateia_Metafora_'))
         names = zipfile.ZipFile(io.BytesIO(raw)).namelist()
         self.assertIn('protypa/adeies/regular.dotx', names)
-        for bad in ('mathites.json', 'eiserxomena.json', 'settings.json', 'eggrafa/a.json'):
+        for bad in ('mathites.json', 'oloimero/2026-2027.json', 'symmetoxes/2026-2027.json', 'eiserxomena.json', 'settings.json', 'eggrafa/a.json'):
             self.assertNotIn(bad, names)
-        self.assertIn('mathites.json', zipfile.ZipFile(io.BytesIO(metafora.export(students=True)[1])).namelist())
+        withs = zipfile.ZipFile(io.BytesIO(metafora.export(students=True)[1])).namelist()
+        for good in ('mathites.json', 'oloimero/2026-2027.json', 'symmetoxes/2026-2027.json'):
+            self.assertIn(good, withs)
 
         self.use('b')                                                      # ο άλλος υπολογιστής
         hd = core.data_dir()
