@@ -238,19 +238,19 @@ def print_html(ym, tid='', token=''):
         logo = ('<img class="logo" src="/api/programs/logo?t=%s&id=%s" alt="">' % (token, s['program_id'])) if s['has_logo'] else ''
         pages.append('''<section class="page">
 <table class="head"><tr><td colspan="4" class="praxi">Πράξη: %(praxi)s</td></tr>
-<tr><td colspan="2">%(foreas)s</td><td>Σχολείο: %(school)s</td><td>Κωδικός Σχολείου: %(code)s</td></tr>
-<tr><td colspan="2">Ταχ. Δ/νση Σχολείου: %(addr)s</td><td>Τηλ. Σχολείου: %(tel)s%(fax)s</td><td>e-mail: %(mail)s</td></tr>
-<tr><td colspan="4">Ονοματεπώνυμο Διευθυντή του Σχολείου: %(dir)s</td></tr>
-<tr><td colspan="2">Ονοματεπώνυμο αναπληρωτή/τριας: <b>%(name)s</b></td><td>Ειδικότητα: %(klados)s</td><td>ΑΦΜ: %(afm)s</td></tr>
+<tr><td colspan="2">%(foreas)s</td><td>Σχολείο: <b>%(school)s</b></td><td>Κωδικός Σχολείου: <b>%(code)s</b></td></tr>
+<tr><td colspan="2">Ταχ. Δ/νση Σχολείου: <b>%(addr)s</b></td><td>Τηλ. Σχολείου: <b>%(tel)s</b>%(fax)s</td><td>e-mail: <b>%(mail)s</b></td></tr>
+<tr><td colspan="4">Ονοματεπώνυμο Διευθυντή του Σχολείου: <b>%(dir)s</b></td></tr>
+<tr><td colspan="2">Ονοματεπώνυμο αναπληρωτή/τριας: <b>%(name)s</b></td><td>Ειδικότητα: <b>%(klados)s</b></td><td>ΑΦΜ: <b>%(afm)s</b></td></tr>
 <tr><td colspan="2"><b>ΕΤΟΣ : %(year)s</b></td><td colspan="2"><b>ΜΗΝΑΣ: %(month)s</b></td></tr></table>
 <table class="days"><thead><tr><th class="y" style="width:9%%">ΗΜΕΡΑ</th><th class="y" style="width:15%%">ΗΜΕΡΟΜΗΝΙΑ</th><th class="y" style="width:15%%">%(htitle)s</th>
 <th class="y" style="width:33%%">ΑΙΤΙΟΛΟΓΙΑ<br><small>(ΕΙΔΟΣ ΑΔΕΙΑΣ / ΑΠΕΡΓΙΑ / ΣΤΑΣΗ ΕΡΓΑΣΙΑΣ / ΑΠΟΥΣΙΑ)</small></th><th class="g">ΔΙΕΥΚΡΙΝΙΣΕΙΣ</th></tr></thead>
 <tbody>%(rows)s</tbody></table>
 <table class="sign"><tr><td>%(who)s<br><small>(Υπογραφή)</small><div class="nm"><b>%(name)s</b></div></td>
-<td>%(cert)s<br><b>Ο ΔΙΕΥΘΥΝΤΗΣ</b><div class="sp"></div><div class="nm">%(dir)s</div></td></tr></table>%(logo)s</section>''' % {
-            'praxi': _e(s['praxi']), 'foreas': _e(s['foreas']), 'school': _e(upper(school.get('name'))), 'code': _e(school.get('code')),
+<td>%(cert)s<br><b>Ο ΔΙΕΥΘΥΝΤΗΣ</b><div class="sp"></div><div class="nm"><b>%(dir)s</b></div></td></tr></table>%(logo)s</section>''' % {
+            'praxi': _e(s['praxi']), 'foreas': re.sub(r'^([^:]*:)(.*)$', r'\1<b>\2</b>', _e(s['foreas'])), 'school': _e(upper(school.get('name'))), 'code': _e(school.get('code')),
             'addr': _e(upper(school.get('address'))), 'tel': _e(school.get('phone')),
-            'fax': (' · FAX: ' + _e(school.get('fax'))) if school.get('fax') else '', 'mail': _e(school.get('email')),
+            'fax': (' · FAX: <b>' + _e(school.get('fax')) + '</b>') if school.get('fax') else '', 'mail': _e(school.get('email')),
             'dir': _e(upper(director)), 'name': _e(upper(s['teacher'])), 'klados': _e(s['klados']), 'afm': _e(s['afm']),
             'year': s['year'], 'month': s['month'], 'htitle': s['hours_title'], 'rows': rows, 'who': who, 'cert': cert, 'logo': logo})
     return '''<!doctype html><html lang="el"><meta charset="utf-8"><title>Παρουσιολόγια ΕΣΠΑ %s</title><style>
