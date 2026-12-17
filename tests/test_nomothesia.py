@@ -106,5 +106,16 @@ class Law(unittest.TestCase):
         self.assertEqual(nomothesia.status()['docs'], 4)
 
 
+    def test_guess_finds_grafis_first(self):
+        import tempfile
+        home = Path(tempfile.mkdtemp())
+        for d in ('Nextcloud/Νομοθεσία', 'Desktop/Nomoi', 'Documents/άλλο'):
+            (home / d).mkdir(parents=True)
+        (home / 'Nextcloud' / 'Νομοθεσία' / nomothesia.DB_NAME).write_bytes(b'')
+        (home / 'Desktop' / 'Nomoi' / nomothesia.DB_NAME).write_bytes(b'')
+        g = nomothesia.guess(home)
+        self.assertEqual(g[:2], [str(home / 'Nextcloud' / 'Νομοθεσία'), str(home / 'Desktop' / 'Nomoi')])   # το grafis πρώτο
+
+
 if __name__ == '__main__':
     unittest.main()

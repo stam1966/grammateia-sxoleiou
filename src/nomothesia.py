@@ -47,13 +47,22 @@ def locate(r):
 
 
 def guess(home=None):
-    """Φάκελοι βιβλιοθήκης που βρίσκονται μόνοι τους: στην Επιφάνεια εργασίας, στα Έγγραφα και στο OneDrive."""
+    """Φάκελοι βιβλιοθήκης που βρίσκονται μόνοι τους: στην Επιφάνεια εργασίας, στα Έγγραφα, στο OneDrive
+    και στον φάκελο συγχρονισμού του grafis.sch.gr (εφαρμογή Nextcloud: «Nextcloud», «Nextcloud2», …)."""
     home = Path(home or os.environ.get('USERPROFILE') or Path.home())
-    bases = [home / 'Desktop', home / 'Documents', home]
+    cloud, onedrive = [], []
     try:
-        bases += [x / y for x in home.iterdir() if x.is_dir() and x.name.startswith('OneDrive') for y in ('Desktop', 'Επιφάνεια εργασίας', 'Documents', 'Έγγραφα')]
+        for x in sorted(home.iterdir()):
+            if not x.is_dir():
+                continue
+            low = x.name.lower()
+            if low.startswith('nextcloud') or low.startswith('grafis'):          # πρώτα το grafis: εκεί είναι η κοινή βιβλιοθήκη
+                cloud += [x, x / 'Shared', x / 'Κοινόχρηστα']
+            elif x.name.startswith('OneDrive'):
+                onedrive += [x / y for y in ('Desktop', 'Επιφάνεια εργασίας', 'Documents', 'Έγγραφα')]
     except OSError:
         pass
+    bases = cloud + [home / 'Desktop', home / 'Documents', home] + onedrive
     found = []
     for b in bases:
         try:
