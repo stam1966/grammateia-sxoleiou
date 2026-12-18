@@ -244,6 +244,8 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .mchk{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line,#D6DDD8);border-radius:14px;padding:2px 9px;font-size:13px}
 .impcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;max-height:40vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:8px 10px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#D6DDD8);border-radius:14px;padding:3px 4px 3px 11px;font-size:13px;background:var(--surface,#fff)}.fchip .iconbtn{width:22px;height:22px}
+.repcard .hint{display:none;font-size:12px;line-height:1.35;background:var(--soft,#EEF4F3);border-radius:8px;padding:6px 8px}.repcard:hover .hint,.repcard:focus-within .hint{display:block}.repcard>.row{order:3}
+.rphelp{max-width:1100px;margin-bottom:12px}.rphelp ol{margin:6px 0 0;padding-left:20px}.rphelp li{margin:2px 0}
 .repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;max-width:1100px}.repcard{background:var(--surface,#fff);border:1px solid var(--line,#D6DDD8);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:118px}
 .rbgrid{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:12px}@media(max-width:760px){.rbgrid{grid-template-columns:1fr}}
 .rbpick{max-height:34vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 10px 8px;margin-top:6px;columns:2 220px}.rbpick .sh{break-inside:avoid;margin:6px 0 2px;display:flex;gap:8px;align-items:center}.rbpick label{display:flex;gap:6px;break-inside:avoid}
@@ -713,6 +715,7 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
  $$('#content [data-take]').forEach(b=>b.onclick=()=>run(async()=>{const r=await api('/api/inbox/take',{id:b.dataset.take});S=await api('/api/state');
   ui.imp=r;ui.form={dec_date:S.today,...r.form,req_no:'',dec_no:''};ui.daysEdited=!!r.form.days;if(r.form.days)ui.form.days=String(r.form.days);go('leave');setTimeout(()=>$('#lv-rno')?.focus(),80);}));}
 // ---------------------------------------------------------------- Μαθητές (από το myschool)
+try{ui.rpHelpOff=localStorage.getItem('rp_help_off')==='1';}catch(e){}
 async function pStudents(){const [d,R]=await Promise.all([api('/api/students/list'),api('/api/reports/list')]);if(page!=='students')return;ui.st=d;ui.rep=R;stRender();}
 function stRender(){const d=ui.st,R=ui.rep,tab=ui.stTab||'list';
  if(ui.stSec&&!d.sections.includes(ui.stSec))ui.stSec='';
@@ -776,14 +779,23 @@ function stBindFields(){$$('[data-drop]').forEach(b=>b.onclick=()=>{const k=b.da
   run(async()=>{ui.st=await api('/api/students/drop',{key:k});stRender();toast('Αφαιρέθηκε.');});});
  if($('#st-clear'))$('#st-clear').onclick=()=>{if(!confirm('Να διαγραφούν όλοι οι μαθητές από την εφαρμογή; Οι αναφορές μένουν.'))return;run(async()=>{await api('/api/students/clear',{});S=await api('/api/state');renderSide();pStudents();});};}
 function stReports(){const R=ui.rep,secs=ui.st.sections,cs=r=>r.cols.map(c=>c.label||'(κενή)').join(' · ');
- const card=(r,own)=>`<div class="repcard"><b>${esc(r.name)}</b><div class="small muted">${esc(cs(r))}</div>${r.who==='pick'?`<div class="small"><span class="tag">${r.pick.length} επιλεγμένοι μαθητές</span></div>`:r.who==='act'?'<div class="small"><span class="tag">όσοι δήλωσαν ΝΑΙ σε δράση</span></div>':''}<div class="row" style="gap:6px;margin-top:auto;flex-wrap:wrap">
-   <button class="btn small primary" data-rp="${r.id}">${ic('print')} Εκτύπωση</button><button class="btn small" data-rx="${r.id}">Excel</button>
-   <button class="btn small" data-re="${r.id}">${own?'Αλλαγή':'Αντίγραφο'}</button>${own?`<button class="btn small danger" data-rd="${r.id}" aria-label="Διαγραφή ${esc(r.name)}">✕</button>`:''}</div></div>`;
+ const card=(r,own)=>`<div class="repcard" title="${esc(r.help||(own?'Δική σας αναφορά: «Αλλαγή» για στήλες, μαθητές, κεφαλίδα και σημειώσεις.':''))}"><b>${esc(r.name)}</b><div class="small muted">${esc(cs(r))}</div>${r.who==='pick'?`<div class="small"><span class="tag">${r.pick.length} επιλεγμένοι μαθητές</span></div>`:r.who==='act'?'<div class="small"><span class="tag">όσοι δήλωσαν ΝΑΙ σε δράση</span></div>':''}<div class="row" style="gap:6px;margin-top:auto;flex-wrap:wrap">
+   <button class="btn small primary" data-rp="${r.id}" title="Ανοίγει την κατάσταση για εκτύπωση ή PDF. Επάνω τικάρετε αν θέλετε κεφαλίδα και υπογραφή.">${ic('print')} Εκτύπωση</button><button class="btn small" data-rx="${r.id}" title="Κατεβάζει την κατάσταση σε αρχείο Excel.">Excel</button>
+   <button class="btn small" data-re="${r.id}" title="${own?'Αλλάζετε στήλες, μαθητές, κεφαλίδα, υπογραφή και σημειώσεις.':'Φτιάχνει δική σας αναφορά από αυτή, για να αλλάξετε στήλες, να διαλέξετε μαθητές ή να προσθέσετε σημειώσεις. Η έτοιμη μένει ως έχει.'}">${own?'Αλλαγή':'Αντίγραφο'}</button>${own?`<button class="btn small danger" data-rd="${r.id}" aria-label="Διαγραφή ${esc(r.name)}" title="Διαγραφή της αναφοράς (όχι των μαθητών)">✕</button>`:''}</div>
+   ${r.help?`<div class="hint">${esc(r.help)}</div>`:''}</div>`;
  return `<div class="row" style="max-width:1100px;margin-bottom:10px;gap:8px;flex-wrap:wrap"><label class="row small" style="gap:6px">Τμήμα <select id="rp-sec"><option value="">όλα</option>${secs.map(s=>`<option ${s===ui.rpSec?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
-  <span class="grow"></span><button class="btn primary" id="rp-new">+ Νέα αναφορά</button></div>
+  <span class="grow"></span>${ui.rpHelpOff?'<button class="btn link small" id="rp-help">Πώς φτιάχνω μια κατάσταση;</button>':''}<button class="btn primary" id="rp-new" title="Νέα αναφορά από την αρχή: διαλέγετε στήλες, μαθητές, κεφαλίδα και σημειώσεις.">+ Νέα αναφορά</button></div>
+  ${ui.rpHelpOff?'':`<div class="callout small rphelp"><div class="row"><b>Πώς φτιάχνω μια κατάσταση (π.χ. για κολύμβηση ή εκδρομή)</b><span class="grow"></span><button class="btn link small" id="rp-hide">Απόκρυψη</button></div><ol>
+   <li>Βρείτε μια έτοιμη αναφορά που μοιάζει και πατήστε <b>Αντίγραφο</b> (ή <b>+ Νέα αναφορά</b>).</li>
+   <li>Διαλέξτε <b>στήλες</b> και, στο «Μαθητές», <b>όλους</b>, <b>όσους τικάρετε</b> ή <b>όσους δήλωσαν ΝΑΙ</b> σε δράση του e-Forms.</li>
+   <li>Τικάρετε <b>κεφαλίδα</b> και <b>υπογραφή</b> αν θα πάει στη Διεύθυνση και γράψτε τις <b>σημειώσεις</b> (π.χ. συνοδός).</li>
+   <li><b>Αποθήκευση</b>. Μετά τη βρίσκετε στις «Οι αναφορές σας» και πατάτε <b>Εκτύπωση</b> ή <b>Excel</b>.</li></ol>
+   <div class="muted" style="margin-top:4px">Περάστε το ποντίκι πάνω από μια κάρτα για να δείτε τι κάνει.</div></div>`}
   ${R.reports.length?`<h3 style="margin:4px 0 8px">Οι αναφορές σας</h3><div class="repgrid">${R.reports.map(r=>card(r,true)).join('')}</div>`:''}
   <h3 style="margin:16px 0 8px">Έτοιμες</h3><div class="repgrid">${R.presets.map(r=>card(r,false)).join('')}</div>`;}
 function stBindReports(){if(!$('#rp-new'))return;const all=[...ui.rep.presets,...ui.rep.reports];
+ if($('#rp-hide'))$('#rp-hide').onclick=()=>{ui.rpHelpOff=true;try{localStorage.setItem('rp_help_off','1')}catch(e){}stRender();};
+ if($('#rp-help'))$('#rp-help').onclick=()=>{ui.rpHelpOff=false;try{localStorage.removeItem('rp_help_off')}catch(e){}stRender();};
  $('#rp-sec').onchange=e=>{ui.rpSec=e.target.value;};const sq=()=>ui.rpSec?'&sec='+encodeURIComponent(ui.rpSec):'';
  $$('[data-rp]').forEach(b=>b.onclick=()=>window.open(`/print/students?t=${TOKEN}&rid=${b.dataset.rp}${sq()}`,'_blank'));
  $$('[data-rx]').forEach(b=>b.onclick=()=>{location.href=`/export/students?t=${TOKEN}&rid=${b.dataset.rx}${sq()}`;});
@@ -812,7 +824,7 @@ async function repBuilder(r){r=JSON.parse(JSON.stringify(r));r.who=r.who||'all';
    <div class="row small" style="gap:14px;flex-wrap:wrap;margin-top:8px"><label class="row" style="gap:6px"><input type="checkbox" id="rb-num" ${r.numbered?'checked':''}> Αρίθμηση Α/Α</label><label class="row" style="gap:6px"><input type="checkbox" id="rb-ps" ${r.per_section?'checked':''}> Κάθε τμήμα σε δική του σελίδα</label>
     <label class="row" style="gap:6px"><input type="checkbox" id="rb-hd" ${r.header?'checked':''}> Κεφαλίδα σχολείου (εθνόσημο, Υπουργείο, Διεύθυνση)</label><label class="row" style="gap:6px"><input type="checkbox" id="rb-sg" ${r.sign?'checked':''}> Υπογραφή Διευθυντή</label></div>
    <div class="small" style="margin-top:8px">Τμήματα: ${secs.map(s=>`<label class="mchk"><input type="checkbox" data-rs="${esc(s)}" ${!r.sections.length||r.sections.includes(s)?'checked':''}> ${esc(s)}</label>`).join(' ')}</div>
-   <div class="small" style="margin-top:10px"><b>Μαθητές:</b> ${[['all','Όλοι των τμημάτων'],['pick','Επιλογή μαθητών'],['act','Όσοι δήλωσαν ΝΑΙ σε δράση']].map(([k,t])=>`<label class="mchk"><input type="radio" name="rb-who" value="${k}" ${r.who===k?'checked':''}> ${t}</label>`).join(' ')}</div>
+   <div class="small" style="margin-top:10px"><b>Μαθητές:</b> ${[['all','Όλοι των τμημάτων','Όλοι οι μαθητές των τμημάτων που τικάρατε επάνω.'],['pick','Επιλογή μαθητών','Τικάρετε έναν-έναν όσους θέλετε (π.χ. όσοι κάνουν κολύμβηση). Η επιλογή αποθηκεύεται.'],['act','Όσοι δήλωσαν ΝΑΙ σε δράση','Όσοι μαθητές έχουν δήλωση συμμετοχής «ΝΑΙ» από το e-Forms για μια δράση.']].map(([k,t,h])=>`<label class="mchk" title="${h}"><input type="radio" name="rb-who" value="${k}" ${r.who===k?'checked':''}> ${t}</label>`).join(' ')}</div>
    <div id="rb-who"></div>
    <label class="field" style="margin-top:10px"><span>Σημειώσεις κάτω από τον πίνακα (π.χ. επεξηγήσεις με *, συνοδός)</span><textarea id="rb-note" rows="3">${esc(r.note)}</textarea></label></div></div>
   <div id="rb-pv" style="margin-top:12px;overflow:auto"></div></div>
