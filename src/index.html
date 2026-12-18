@@ -299,6 +299,12 @@ const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
 function go(p,arg){closeMenu();page=p;ui.list=null;ui.arg=arg||null;render();$('#content').scrollTop=0;}
+// Πλαίσιο οδηγιών σε βήματα, με «Απόκρυψη» (μένει κρυμμένο σε αυτόν τον υπολογιστή) και «Οδηγίες» για να ξαναφανεί
+const helpOff=k=>{try{return localStorage.getItem('help_off_'+k)==='1';}catch(e){return false;}};
+function helpBox(k,title,steps,foot){if(helpOff(k))return `<div class="row" style="max-width:1100px;margin:-4px 0 8px"><span class="grow"></span><button class="btn link small" data-hshow="${k}">Οδηγίες: ${esc(title)}</button></div>`;
+ return `<div class="callout small rphelp"><div class="row"><b>${esc(title)}</b><span class="grow"></span><button class="btn link small" data-hhide="${k}">Απόκρυψη</button></div><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol>${foot?`<div class="muted" style="margin-top:4px">${foot}</div>`:''}</div>`;}
+document.addEventListener('click',e=>{const h=e.target.closest('[data-hhide],[data-hshow]');if(!h)return;const k=h.dataset.hhide||h.dataset.hshow;
+ try{h.dataset.hhide?localStorage.setItem('help_off_'+k,'1'):localStorage.removeItem('help_off_'+k);}catch(x){}go(page);});
 const SECT=()=>[['home','Αρχική','home',['home']],
  ...(S.leaves_ok?[['leaves','Άδειες','leave',['inbox','leave','leavebook','templates']],['anlist','Αναπληρωτές','badge',ANP,'Αναπληρωτές, παρουσιολόγια και προγράμματα ΕΣΠΑ']]:[]),
  ['law','Νομοθεσία','law',['law','lawcat']],
@@ -935,9 +941,14 @@ function oloRender(){const O=ui.olo,c=O.cfg,T=O.totals,secName=id=>(c.sections.f
  const ym=ui.oloYm||(()=>{const d=new Date();return d.toISOString().slice(0,7);})();
  const groups=[['all','Όλα (πρόωρη και τμήματα)'],['early','Πρόωρη υποδοχή'],...(c.sections.length?c.sections.map(x=>['sec:'+x.id,x.name]):[['pm','Απόγευμα (χωρίς τμήματα)']])];
  const lists=[['all','Όλοι οι εγγεγραμμένοι'],['early','Πρόωρη υποδοχή'],...c.exits.map(t=>['exit:'+t,'Αποχώρηση '+t]),...c.sections.map(x=>['sec:'+x.id,x.name])];
- $('#content').innerHTML=`<div class="row" style="max-width:1100px;margin-bottom:12px;gap:8px;flex-wrap:wrap"><span class="muted">Σχολικό έτος ${esc(O.sy)}</span><span class="grow"></span>
-  <button class="btn" id="ol-set">${ic('gear')} Ώρες και τμήματα</button><button class="btn" id="ol-imp">${ic('inbox')} Από Excel</button>
-  ${O.students_count?`<button class="btn" id="ol-st">${ic('cap')} Από τους Μαθητές</button>`:''}<button class="btn primary" id="ol-new">+ Παιδί</button></div>
+ $('#content').innerHTML=helpBox('olo','Πώς δουλεύει το Ολοήμερο',[
+   '<b>Μία φορά τον Σεπτέμβριο:</b> «Ώρες και τμήματα»: ώρες αποχώρησης, τμήματα και όρια μαθητών από τη φετινή εγκύκλιο.',
+   '<b>Εγγραφές:</b> «+ Παιδί» ένα-ένα, «Από τους Μαθητές» (από το myschool) ή «Από Excel». Οι αιτήσεις εγγραφής και επικαιροποίησης του e-Forms έρχονται στα <b>Εισερχόμενα</b> και περνούν με ένα κλικ.',
+   '<b>Μέσα στη χρονιά:</b> «Διόρθωση» για αλλαγή ώρας ή τμήματος. Αν ένα παιδί σταματήσει, «Διόρθωση» → «Διακοπή φοίτησης», όχι διαγραφή, για να μένει σωστό το ιστορικό.',
+   '<b>Την 1η κάθε μήνα:</b> «Λίστες» → «Όλοι οι εγγεγραμμένοι» στην ημερομηνία που θέλετε: ο πίνακας εγγραφέντων για τη Διεύθυνση. Στα «Μηνιαία παρουσιολόγια» τυπώνετε τις σελίδες του μήνα. Η υπενθύμιση είναι στο Ημερολόγιο.'],
+  'Περάστε το ποντίκι πάνω από ένα κουμπί για να δείτε τι κάνει.')+`<div class="row" style="max-width:1100px;margin-bottom:12px;gap:8px;flex-wrap:wrap"><span class="muted">Σχολικό έτος ${esc(O.sy)}</span><span class="grow"></span>
+  <button class="btn" id="ol-set" title="Ώρες αποχώρησης, τμήματα και όρια μαθητών ανά τμήμα (από την εγκύκλιο). Μία φορά στην αρχή της χρονιάς.">${ic('gear')} Ώρες και τμήματα</button><button class="btn" id="ol-imp" title="Φέρνει τα παιδιά από το Excel που ήδη κρατάτε για το ολοήμερο.">${ic('inbox')} Από Excel</button>
+  ${O.students_count?`<button class="btn" id="ol-st" title="Διαλέγετε παιδιά από τους Μαθητές (myschool), χωρίς να γράψετε ονόματα.">${ic('cap')} Από τους Μαθητές</button>`:''}<button class="btn primary" id="ol-new" title="Νέα εγγραφή με το χέρι: όνομα, τάξη, ώρα αποχώρησης, πρόωρη υποδοχή.">+ Παιδί</button></div>
   <div class="olstats" style="max-width:1100px">
    <div><b>${T.all}</b><span>εγγεγραμμένοι</span></div><div><b>${T.early}</b><span>πρόωρη υποδοχή 7:00</span></div>
    ${c.exits.map(t=>`<div><b>${T.by_exit[t]||0}</b><span>αποχώρηση ${esc(t)}</span></div>`).join('')}
@@ -945,15 +956,15 @@ function oloRender(){const O=ui.olo,c=O.cfg,T=O.totals,secName=id=>(c.sections.f
   ${O.warnings.length?`<div class="section warnbox" style="max-width:1100px" role="status">${O.warnings.map(w=>`<div>⚠ ${esc(w)}</div>`).join('')}</div>`:''}
   <div class="section" style="max-width:1100px"><div class="olprint">
    <div><h3>Λίστες</h3><div class="row" style="gap:6px;flex-wrap:wrap"><select id="ol-lk">${lists.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>
-    <label class="row small" style="gap:4px">στις <input type="date" id="ol-on" value="${today}"></label><button class="btn small" id="ol-lp">${ic('print')} Εκτύπωση</button></div>
+    <label class="row small" style="gap:4px">στις <input type="date" id="ol-on" value="${today}"></label><button class="btn small" id="ol-lp" title="Η λίστα που διαλέξατε, όπως ήταν στην ημερομηνία. «Όλοι οι εγγεγραμμένοι» είναι ο πίνακας για τη Διεύθυνση.">${ic('print')} Εκτύπωση</button></div>
     <p class="small muted">Ο «Πίνακας εγγραφέντων» για τη Διεύθυνση, με σύνολα ανά τάξη και φύλο.</p></div>
    <div><h3>Μηνιαία παρουσιολόγια</h3><div class="row" style="gap:6px;flex-wrap:wrap"><input type="month" id="ol-ym" value="${ym}"><select id="ol-g">${groups.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>
-    <button class="btn small" id="ol-mp">${ic('print')} Εκτύπωση</button></div><p class="small muted">Σαββατοκύριακα και αργίες σκιασμένα· μία σελίδα ανά ομάδα.</p></div></div></div>
+    <button class="btn small" id="ol-mp" title="Παρουσιολόγιο του μήνα για την ομάδα που διαλέξατε, μία σελίδα ανά ομάδα.">${ic('print')} Εκτύπωση</button></div><p class="small muted">Σαββατοκύριακα και αργίες σκιασμένα· μία σελίδα ανά ομάδα.</p></div></div></div>
   <div class="section" style="max-width:1100px;padding:0"><div class="row" style="padding:10px 12px;gap:8px;flex-wrap:wrap"><div class="seg" style="flex-wrap:wrap">${segs.map(([k,l,n])=>`<button class="${k===f?'on':''}" data-olf="${esc(k)}">${esc(l)} <span class="muted">${n}</span></button>`).join('')}</div>
    <span class="grow"></span><input id="ol-q" placeholder="Αναζήτηση ονόματος" value="${esc(ui.oloQ||'')}" style="max-width:200px" aria-label="Αναζήτηση ονόματος"></div>
    ${rows.length?`<div style="overflow:auto"><table class="tbl"><thead><tr><th style="width:56px">Α/Α</th><th>Ονοματεπώνυμο</th><th>Τάξη</th><th>Αποχώρηση</th><th>Πρόωρη</th><th>Τμήμα</th><th>Τηλέφωνο</th><th></th></tr></thead><tbody>
    ${rows.map((k,i)=>`<tr class="${on(k)?'':'muted'}"><td>${i+1}</td><td><b>${esc(k.name)}</b>${k.end?` <span class="tag">έως ${fmt(k.end)}</span>`:''}${k.start&&k.start>today?` <span class="tag">από ${fmt(k.start)}</span>`:''}</td><td>${esc(k.cls)}</td><td>${esc(k.exit||'—')}</td><td>${k.early?'ΝΑΙ':''}</td><td>${esc(secName(k.section))}</td><td>${esc(k.phone)}</td>
-    <td style="white-space:nowrap"><button class="btn small" data-ole="${k.id}">Διόρθωση</button> <button class="btn small danger" data-old="${k.id}" title="Διαγραφή" aria-label="Διαγραφή ${esc(k.name)}">✕</button></td></tr>`).join('')}</tbody></table></div>`
+    <td style="white-space:nowrap"><button class="btn small" data-ole="${k.id}" title="Αλλαγή στοιχείων, ώρας αποχώρησης ή τμήματος· «Διακοπή φοίτησης» αν σταμάτησε.">Διόρθωση</button> <button class="btn small danger" data-old="${k.id}" title="Διαγραφή" aria-label="Διαγραφή ${esc(k.name)}">✕</button></td></tr>`).join('')}</tbody></table></div>`
    :`<div class="empty" style="padding:18px">${O.kids.length?'Κανένα παιδί σε αυτή την επιλογή.':'Δεν έχουν γραφτεί παιδιά. Πατήστε «+ Παιδί», ή φέρτε τα «Από τους Μαθητές» ή από το Excel που ήδη κρατάτε.'}</div>`}</div>
   <p class="small muted" style="max-width:1100px">Τα στοιχεία των παιδιών μένουν μόνο σε αυτόν τον υπολογιστή. Τα όρια μαθητών ανά τμήμα τα ορίζετε στα «Ώρες και τμήματα», από τη φετινή εγκύκλιο.</p>`;
  $$('[data-olf]').forEach(b=>b.onclick=()=>{ui.oloF=b.dataset.olf;oloRender();});
@@ -1129,11 +1140,14 @@ function espaRender(){const E=ui.espa,ym=E.ym;
     <span class="dn">${d.day} ${+d.date.slice(8)}</span><span class="dh">${d.reason?esc(d.reason.split(' ')[0].slice(0,9)):(d.holiday?'αργία':esc(d.hours||'·'))}</span></button>`).join('');
   return `<article class="section espap" aria-label="${esc(x.name)}"><div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(x.name)}</h3><span class="tag">${esc(x.program)}</span>
    ${s.missing.length?`<span class="tag fix">λείπει: ${esc(s.missing.join(', '))}</span>`:''}<span class="grow"></span><span class="small muted">Σύνολο ωρών μήνα: <b>${esc(s.total)}</b></span>
-   <button class="btn small" data-ew="${x.id}">Στοιχεία</button><button class="btn small" data-eprint="${x.id}">${ic('print')} Εκτύπωση</button></div>
+   <button class="btn small" data-ew="${x.id}" title="ΑΦΜ, πρόγραμμα, πράξη τοποθέτησης, ανάληψη, ημέρες και ώρες.">Στοιχεία</button><button class="btn small" data-eprint="${x.id}">${ic('print')} Εκτύπωση</button></div>
    <p class="small muted" style="margin:6px 0">${esc(hSum(r.hours)||'Δεν έχουν οριστεί ώρες.')}${r.start?' · ανάληψη '+fmt(r.start):''}${r.end?' · λήξη '+fmt(r.end):''}. Πατήστε μια ημέρα για απεργία, στάση εργασίας ή απουσία.</p>
    <div class="egrid">${cells}</div></article>`;};
- $('#content').innerHTML=`<div class="row" style="max-width:1100px;margin-bottom:10px;gap:8px"><button class="btn small" id="em-p" aria-label="Προηγούμενος μήνας">‹</button><h2 style="margin:0;min-width:190px;text-align:center">${esc(mname)}</h2><button class="btn small" id="em-n" aria-label="Επόμενος μήνας">›</button>
-  <span class="grow"></span>${E.people.length?`<button class="btn primary" id="e-all">${ic('print')} Εκτύπωση όλων (${E.people.length})</button>`:''}</div>
+ $('#content').innerHTML=helpBox('espa','Παρουσιολόγια του μήνα',[
+   'Διαλέξτε τον μήνα με τα βελάκια ‹ ›.',
+   'Ελέγξτε τις ημέρες: οι ώρες, οι <b>άδειες από το Βιβλίο αδειών</b> και οι αργίες μπαίνουν μόνες τους. Για <b>απεργία, στάση εργασίας ή απουσία</b> πατήστε την ημέρα.',
+   '«Εκτύπωση όλων» ή «Εκτύπωση» σε έναν αναπληρωτή. Αν δείτε κόκκινο «λείπει», το tab «Έλεγχος» δείχνει πού συμπληρώνεται.'])+`<div class="row" style="max-width:1100px;margin-bottom:10px;gap:8px"><button class="btn small" id="em-p" aria-label="Προηγούμενος μήνας" title="Προηγούμενος μήνας">‹</button><h2 style="margin:0;min-width:190px;text-align:center">${esc(mname)}</h2><button class="btn small" id="em-n" aria-label="Επόμενος μήνας" title="Επόμενος μήνας">›</button>
+  <span class="grow"></span>${E.people.length?`<button class="btn primary" id="e-all" title="Όλα τα παρουσιολόγια του μήνα, ένα ανά αναπληρωτή, σε μορφή του οδηγού ΕΣΠΑ.">${ic('print')} Εκτύπωση όλων (${E.people.length})</button>`:''}</div>
   <p class="muted" style="max-width:1000px;margin:0 0 12px">Η εφαρμογή συμπληρώνει μόνη της τις ώρες κάθε ημέρας, τις άδειες από το Βιβλίο αδειών και τις αργίες. Τα Σαββατοκύριακα και οι αργίες βγαίνουν σκιασμένα. Η εκτύπωση ακολουθεί τη μορφή των οδηγών ΕΣΠΑ· από το παράθυρο εκτύπωσης βγαίνει και PDF.</p>
   ${E.people.map(person).join('')||`<div class="section" style="max-width:1100px"><div class="empty">Δεν υπάρχουν ακόμη αναπληρωτές με παρουσιολόγιο. Στο tab «Προγράμματα» ορίστε ποιο πρόγραμμα βγάζει παρουσιολόγιο ΕΣΠΑ και στο «Αναπληρωτές» σε ποιο πρόγραμμα ανήκει κάθε αναπληρωτής.</div></div>`}`;
  $('#em-p').onclick=()=>shift(-1);$('#em-n').onclick=()=>shift(1);
@@ -1146,13 +1160,18 @@ async function pAnList(){const E=await api('/api/espa/month',{ym:espaYm()});if(p
  const T=S.teachers.filter(t=>t.active!==false&&ANAPL(t)),P=S.programs||[],kind=id=>(E.programs.find(p=>p.id===id)||{}).kind;
  const card=t=>{const r=E.recs[t.id]||{},p=P.find(x=>x.id===t.program),k=p&&kind(p.id),miss=[];
   if(!p)miss.push('πρόγραμμα');if(k&&!r.afm)miss.push('ΑΦΜ');if(k&&!(r.hours||[]).some(Number))miss.push('ώρες');if(k&&!r.start)miss.push('ανάληψη');
-  return `<button class="ancard" data-aw="${t.id}" aria-label="Στοιχεία: ${esc(t.name)}"><div class="row" style="gap:6px;flex-wrap:wrap"><b>${esc(t.name)}</b><span class="tag">${esc(t.klados||'—')}</span>${t.relation==='ωρομίσθιος'?'<span class="tag">ωρομίσθιος</span>':''}</div>
+  return `<button class="ancard" data-aw="${t.id}" aria-label="Στοιχεία: ${esc(t.name)}" title="Πατήστε για αλλαγές: στοιχεία, πρόγραμμα, πράξη τοποθέτησης, ημέρες και ώρες."><div class="row" style="gap:6px;flex-wrap:wrap"><b>${esc(t.name)}</b><span class="tag">${esc(t.klados||'—')}</span>${t.relation==='ωρομίσθιος'?'<span class="tag">ωρομίσθιος</span>':''}</div>
    <div class="small">${p?esc(p.name)+(k?` · <span class="muted">${esc(E.kinds[k])}</span>`:''):'<span class="tag todo">χωρίς πρόγραμμα</span>'}</div>
    <div class="small muted">${esc(hSum(r.hours)||'Χωρίς ώρες')}</div>
    <div class="small muted">${r.start?'Ανάληψη '+fmt(r.start):''}${r.end?' · λήξη '+fmt(r.end):''}</div>
    ${miss.length?`<div><span class="tag fix">λείπει: ${esc(miss.join(', '))}</span></div>`:''}</button>`;};
- $('#content').innerHTML=`<div class="row" style="max-width:1100px;margin-bottom:12px"><span class="muted">${T.length?T.length+(T.length===1?' αναπληρωτής/ωρομίσθιος':' αναπληρωτές και ωρομίσθιοι')+' · πατήστε μια κάρτα για αλλαγές':''}</span><span class="grow"></span>
-  <button class="btn primary" id="an-new">+ Νέος αναπληρωτής</button></div>
+ $('#content').innerHTML=helpBox('an','Πώς δουλεύουν οι Αναπληρωτές',[
+   '<b>Μία φορά τη χρονιά:</b> στο tab «Προγράμματα» ορίστε τα προγράμματα πρόσληψης (π.χ. ΕΣΠΑ Παράλληλη στήριξη) με το λογότυπό τους.',
+   '<b>Για κάθε αναπληρωτή:</b> «+ Νέος αναπληρωτής», σε 3 βήματα: ατομικά στοιχεία, πρόγραμμα και πράξη τοποθέτησης, ημέρες και ώρες. Αν ήρθε <b>πράξη ανάληψης</b> από το e-Forms, πατήστε «Στους εκπαιδευτικούς» στα Εισερχόμενα· τα περισσότερα συμπληρώνονται μόνα τους.',
+   '<b>Πριν τελειώσει ο μήνας:</b> το tab «Έλεγχος» δείχνει τι λείπει (ΑΦΜ, ώρες, ανάληψη).',
+   '<b>Την 1η κάθε μήνα:</b> tab «Παρουσιολόγια» → «Εκτύπωση όλων». Άδειες και αργίες μπαίνουν μόνες τους· πατήστε μια ημέρα για απεργία ή στάση εργασίας.'],
+  'Οι κάρτες με κόκκινο «λείπει» θέλουν συμπλήρωση· πατήστε τες.')+`<div class="row" style="max-width:1100px;margin-bottom:12px"><span class="muted">${T.length?T.length+(T.length===1?' αναπληρωτής/ωρομίσθιος':' αναπληρωτές και ωρομίσθιοι')+' · πατήστε μια κάρτα για αλλαγές':''}</span><span class="grow"></span>
+  <button class="btn primary" id="an-new" title="Νέος αναπληρωτής ή ωρομίσθιος σε 3 βήματα: στοιχεία, πρόγραμμα και πράξη, ημέρες και ώρες.">+ Νέος αναπληρωτής</button></div>
   ${T.length?`<div class="angrid">${T.map(card).join('')}</div>`:`<div class="section" style="max-width:1100px"><div class="empty">Δεν υπάρχουν αναπληρωτές. Πατήστε «+ Νέος αναπληρωτής»: ατομικά στοιχεία, πρόγραμμα, ημέρες και ώρες, σε τρία βήματα.</div></div>`}`;
  $('#an-new').onclick=()=>anWizard('',1);$$('[data-aw]').forEach(b=>b.onclick=()=>anWizard(b.dataset.aw,1));}
 async function anWizard(tid,step){const E=ui.espa&&ui.espa.recs?ui.espa:await api('/api/espa/month',{ym:espaYm()});ui.espa=E;
@@ -1223,7 +1242,9 @@ async function pAnCheck(){const E=await api('/api/espa/month',{ym:espaYm()});if(
  const lt=S.leave_types||[],ah=lt.filter(x=>x.a&&x.a.has).length;
  add(ah>0,`Υποδείγματα αποφάσεων αδειών για αναπληρωτές: ${ah} από ${lt.length}${ah?'':'. Χωρίς αυτά χρησιμοποιούνται των μονίμων'}.`,'Υποδείγματα',()=>go('templates'));
  const bad=items.filter(x=>!x.ok).length;
- $('#content').innerHTML=`<div class="section" style="max-width:1000px"><h2 style="margin-top:0">${bad?`${bad} ${bad===1?'εκκρεμότητα':'εκκρεμότητες'}`:'Όλα έτοιμα'}</h2>
+ $('#content').innerHTML=helpBox('anchk','Τι ελέγχει ο Έλεγχος',[
+   'Ελέγχει τα στοιχεία σχολείου της κεφαλίδας, τα προγράμματα και τα λογότυπά τους, τα υποδείγματα αδειών αναπληρωτών και, για κάθε αναπληρωτή, πρόγραμμα, ΑΦΜ, ώρες και ημερομηνία ανάληψης.',
+   'Πατήστε το κουμπί δίπλα σε κάθε «!» για να το συμπληρώσετε. Όταν γράφει «Όλα έτοιμα», αποφάσεις και παρουσιολόγια βγαίνουν πλήρη.'])+`<div class="section" style="max-width:1000px"><h2 style="margin-top:0">${bad?`${bad} ${bad===1?'εκκρεμότητα':'εκκρεμότητες'}`:'Όλα έτοιμα'}</h2>
   <p class="muted small" style="margin-top:-6px">Ό,τι χρειάζεται για να βγουν σωστά οι αποφάσεις και τα παρουσιολόγια των αναπληρωτών.</p>
   <ul class="chk">${items.map((x,i)=>`<li class="${x.ok?'ok':'bad'}"><span aria-hidden="true">${x.ok?'✓':'!'}</span><span class="grow">${esc(x.text)}</span>${!x.ok&&x.btn?`<button class="btn small" data-ck="${i}">${esc(x.btn)}</button>`:''}</li>`).join('')}</ul></div>`;
  $$('[data-ck]').forEach(b=>b.onclick=()=>items[+b.dataset.ck].act());}
@@ -1254,7 +1275,10 @@ function pProgramsDraw(){const P=S.programs||[],sy=S.sy,T=S.teachers.filter(t=>t
     <div class="drop" data-ptdrop="${p.id}" tabindex="0" role="button" style="margin-top:4px">Σύρετε εδώ τα υποδείγματα Word (.dotx, .docx, .doc) αυτού του προγράμματος ή πατήστε για επιλογή. Το είδος άδειας αναγνωρίζεται από το όνομα του αρχείου.</div>
     <p class="small muted" style="margin:6px 0 0">Για όσα είδη δεν έχει δικό του υπόδειγμα, χρησιμοποιείται το κοινό υπόδειγμα των αναπληρωτών (Υποδείγματα, στήλη «Αναπληρωτές»).</p></div>`;})():''}</div></article>`;};
  const yrs=[sy,...new Set(P.map(p=>p.year).filter(Boolean))].filter((v,i,a)=>a.indexOf(v)===i);
- $('#content').innerHTML=`<p class="muted" style="margin:0 0 14px;max-width:900px">Στις αποφάσεις των <b>αναπληρωτών και ωρομισθίων</b> μπαίνει στο υποσέλιδο το λογότυπο του προγράμματος που τους χρηματοδοτεί (π.χ. ΕΣΠΑ). Για ΠΔΕ ή μόνιμους δεν μπαίνει λογότυπο. Τα λογότυπα αλλάζουν κάθε χρόνο: προσθέστε τα προγράμματα της νέας χρονιάς· τα παλιά μένουν για τις αποφάσεις τους.</p>
+ $('#content').innerHTML=helpBox('anprog','Προγράμματα πρόσληψης',[
+   'Προσθέστε κάθε πρόγραμμα με το οποίο έχετε αναπληρωτές φέτος (π.χ. ΕΣΠΑ Παράλληλη στήριξη, Τακτικός προϋπολογισμός).',
+   'Για τα προγράμματα ΕΣΠΑ ανεβάστε το <b>λογότυπό</b> τους: μπαίνει στο υποσέλιδο των αποφάσεων και στα παρουσιολόγια. Για ΠΔΕ αφήστε το κενό.',
+   'Μετά, σε κάθε αναπληρωτή διαλέγετε το πρόγραμμά του (tab «Αναπληρωτές» → κάρτα → βήμα 2).'])+`<p class="muted" style="margin:0 0 14px;max-width:900px">Στις αποφάσεις των <b>αναπληρωτών και ωρομισθίων</b> μπαίνει στο υποσέλιδο το λογότυπο του προγράμματος που τους χρηματοδοτεί (π.χ. ΕΣΠΑ). Για ΠΔΕ ή μόνιμους δεν μπαίνει λογότυπο. Τα λογότυπα αλλάζουν κάθε χρόνο: προσθέστε τα προγράμματα της νέας χρονιάς· τα παλιά μένουν για τις αποφάσεις τους.</p>
  ${P.length?`<div class="row" style="max-width:1100px;margin-bottom:4px"><h2 style="margin:0">Προγράμματα ${esc(sy)}</h2><span class="grow"></span><button class="btn primary" id="np-open" aria-expanded="${ui.npOpen?'true':'false'}">+ Νέο πρόγραμμα</button></div>`:''}
  <section class="section" style="max-width:1100px;${P.length&&!ui.npOpen?'display:none':''}" id="np-sec" aria-labelledby="np-h"><h2 id="np-h">Νέο πρόγραμμα</h2>
   <div class="np-grid"><div><label class="field"><span>Όνομα <b>*</b></span><input id="np-name" placeholder="π.χ. ΕΣΠΑ – Ανθρώπινο Δυναμικό 2021-2027 ή ΠΔΕ"></label>
