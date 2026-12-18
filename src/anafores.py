@@ -23,8 +23,8 @@ PRESETS = [
     {'id': 'p1', 'name': 'Ονομαστική κατάσταση', 'cols': [_c('surname'), _c('name'), _c('father')]},
     {'id': 'p2', 'name': 'Συμμετοχή σε εκδρομή ή δράση', 'title': 'Κατάσταση συμμετοχής',
      'cols': [_c('surname'), _c('name'), _c('', 'Συμμετοχή'), _c('', 'Παρατηρήσεις')]},
-    {'id': 'p3', 'name': 'Τηλέφωνα κηδεμόνων', 'cols': [_c('surname'), _c('name'), _c('g1_full'), _c('g1_mobile', 'Κινητό'),
-                                                         _c('g2_full'), _c('g2_mobile', 'Κινητό')]},
+    {'id': 'p3', 'name': 'Τηλέφωνα κηδεμόνων', 'cols': [_c('surname'), _c('name'), _c('g1_tel'), _c('g2_tel'),
+                                                         _c('tel_other1'), _c('tel_other2')]},
     {'id': 'p4', 'name': 'Email κηδεμόνων', 'cols': [_c('surname'), _c('name'), _c('g1_email'), _c('g2_email')]},
     {'id': 'p5', 'name': 'Διευθύνσεις κατοικίας', 'cols': [_c('surname'), _c('name'), _c('address')]},
     {'id': 'p6', 'name': 'Ημερομηνίες γέννησης', 'cols': [_c('surname'), _c('name'), _c('father'), _c('birth')]},
@@ -100,9 +100,35 @@ def delete(rid):
 
 
 # ---------------------------------------------------------------- δεδομένα
+def _digits(t):
+    return re.sub(r'\D', '', str(t or ''))
+
+
+def phones(s):
+    """Τηλέφωνα ανά γονέα (σταθερό - κινητό) και τα υπόλοιπα, χωρίς διπλά."""
+    seen, out = set(), {}
+    for g in ('g1', 'g2'):
+        nums = []
+        for k in ('_phone1', '_mobile'):                         # το κοινό σταθερό φαίνεται και στους δύο γονείς
+            v = ' '.join(str(s.get(g + k) or '').split())
+            if v and v not in nums:
+                seen.add(_digits(v)); nums.append(v)
+        out[g + '_tel'] = ' - '.join(nums)
+    rest = []
+    for k in ('g1_phone2', 'g2_phone2', 'phone1', 'phone2', 'mobile'):
+        v = ' '.join(str(s.get(k) or '').split())
+        if v and _digits(v) not in seen:
+            seen.add(_digits(v)); rest.append(v)
+    for i in range(3):
+        out['tel_other%d' % (i + 1)] = rest[i] if i < len(rest) else ''
+    return out
+
+
 def value(s, key):
     if not key:
         return ''
+    if key in ('g1_tel', 'g2_tel', 'tel_other1', 'tel_other2', 'tel_other3'):
+        return phones(s)[key]
     if key == 'fullname':
         return ' '.join(x for x in (s.get('surname'), s.get('name')) if x)
     if key in ('g1_full', 'g2_full'):

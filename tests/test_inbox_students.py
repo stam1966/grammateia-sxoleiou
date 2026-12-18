@@ -195,6 +195,14 @@ class Students(Base):
         import zipfile, io
         z = zipfile.ZipFile(io.BytesIO(raw)); self.assertIn('xl/worksheets/sheet1.xml', z.namelist())
         self.assertIn('ΑΛΕΞΙΟΥ'.title()[:3], z.read('xl/worksheets/sheet1.xml').decode())
+        import anafores as A
+        st = {'g1_surname': 'Πατέρας', 'g1_name': 'Ονομα', 'g1_phone1': '2231012345', 'g1_mobile': '6900000001',
+              'g2_surname': 'Μητέρα', 'g2_phone1': '2231012345', 'g2_mobile': '6900000002', 'g2_phone2': '6911111111', 'phone1': '6900000001'}
+        self.assertEqual([A.value(st, k) for k in ('g1_tel', 'g2_tel', 'tel_other1', 'tel_other2')],
+                         ['2231012345 - 6900000001', '2231012345 - 6900000002', '6911111111', ''])
+        h = anafores.print_html('p3')
+        self.assertIn('Τηλ. πατέρα/κηδεμόνα (σταθερό - κινητό)', h); self.assertIn('Άλλο τηλ. 1', h)
+        self.assertNotIn('κηδεμόνας</th>', h)                                                 # χωρίς ονόματα γονέων
         students.drop_field('g1_mobile'); self.assertNotIn('g1_mobile', students.load()['students'][0])
         with self.assertRaises(ValueError):
             students.drop_field('am')
