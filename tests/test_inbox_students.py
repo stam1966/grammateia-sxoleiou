@@ -210,6 +210,20 @@ class Students(Base):
         self.assertIn('ΕΛΛΗΝΙΚΗ ΔΗΜΟΚΡΑΤΙΑ', h); self.assertIn('Δ/ΝΣΗ Π.Ε. Χ', h); self.assertIn('data:image/png;base64,', h)
         self.assertIn('Η Διευθύντρια', h); self.assertIn('Ιωάννου Μαρία', h); self.assertNotIn('2231099999', h)   # χωρίς τηλέφωνο σχολείου
         self.assertIn('v={h:true,s:true}', h); self.assertIn('v={h:false,s:false}', anafores.print_html('p1'))
+        S = students.state()['students']; one = S[0]
+        r3 = anafores.save({'name': 'Κολύμβηση', 'cols': [{'key': 'surname', 'label': 'Επώνυμο'}, {'key': 'birth_year', 'label': 'Έτος'}],
+                            'who': 'pick', 'pick': [one['id']], 'note': '* Σημείωση πρώτη\n** δεύτερη'})['saved']
+        g = anafores.groups(r3)
+        self.assertEqual([[x['id'] for x in rows] for _, rows in g], [[one['id']]])           # μόνο ο επιλεγμένος, μόνο το τμήμα του
+        h = anafores.print_html(r3['id']); self.assertIn('* Σημείωση πρώτη', h); self.assertIn('class="nt"', h)
+        anafores.xlsx(r3['id'])
+        self.assertEqual(anafores.value({'birth': '05/03/2018'}, 'birth_year'), '2018')
+        import symmetoxes
+        symmetoxes.register({'id': 'i1', 'code': '', 'form': 'participation', 'data': {'drasi': 'k1', 'activity': 'Κολύμβηση', 'activity_date': '2027-01-10',
+                             'student': one['surname'] + ' ' + one['name'], 'consent': 'yes', 'section': one.get('section', '')}})
+        r4 = anafores.save({'name': 'Από δηλώσεις', 'cols': [{'key': 'surname', 'label': 'Επώνυμο'}], 'who': 'act', 'act': {'sy': '2026-2027', 'key': 'k1'}})['saved']
+        self.assertEqual(sum(len(rows) for _, rows in anafores.groups(r4)), 1)
+        self.assertEqual(anafores.get('p8')['header'], True)
         students.drop_field('g1_mobile'); self.assertNotIn('g1_mobile', students.load()['students'][0])
         with self.assertRaises(ValueError):
             students.drop_field('am')

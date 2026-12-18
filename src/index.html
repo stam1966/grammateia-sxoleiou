@@ -246,6 +246,7 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .fchips{display:flex;flex-wrap:wrap;gap:6px}.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#D6DDD8);border-radius:14px;padding:3px 4px 3px 11px;font-size:13px;background:var(--surface,#fff)}.fchip .iconbtn{width:22px;height:22px}
 .repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;max-width:1100px}.repcard{background:var(--surface,#fff);border:1px solid var(--line,#D6DDD8);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:118px}
 .rbgrid{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:12px}@media(max-width:760px){.rbgrid{grid-template-columns:1fr}}
+.rbpick{max-height:34vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 10px 8px;margin-top:6px;columns:2 220px}.rbpick .sh{break-inside:avoid;margin:6px 0 2px;display:flex;gap:8px;align-items:center}.rbpick label{display:flex;gap:6px;break-inside:avoid}
 .rbav{max-height:44vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 10px 8px}
 .symact summary{display:flex;gap:8px;align-items:center;cursor:pointer;flex-wrap:wrap}.rbsel{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}.rbsel li{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 6px;background:var(--surface,#fff)}
 .rbsel li input{flex:1;min-width:120px}.rbsel li .small{min-width:120px}.rbsel .grip{cursor:grab;color:var(--muted,#5B6B6C);padding:0 2px}.rbsel li.drag{opacity:.4}.rbsel li.over{border-color:var(--pencil,#1F4A4D);box-shadow:0 -2px 0 var(--pencil,#1F4A4D)}
@@ -775,7 +776,7 @@ function stBindFields(){$$('[data-drop]').forEach(b=>b.onclick=()=>{const k=b.da
   run(async()=>{ui.st=await api('/api/students/drop',{key:k});stRender();toast('Αφαιρέθηκε.');});});
  if($('#st-clear'))$('#st-clear').onclick=()=>{if(!confirm('Να διαγραφούν όλοι οι μαθητές από την εφαρμογή; Οι αναφορές μένουν.'))return;run(async()=>{await api('/api/students/clear',{});S=await api('/api/state');renderSide();pStudents();});};}
 function stReports(){const R=ui.rep,secs=ui.st.sections,cs=r=>r.cols.map(c=>c.label||'(κενή)').join(' · ');
- const card=(r,own)=>`<div class="repcard"><b>${esc(r.name)}</b><div class="small muted">${esc(cs(r))}</div><div class="row" style="gap:6px;margin-top:auto;flex-wrap:wrap">
+ const card=(r,own)=>`<div class="repcard"><b>${esc(r.name)}</b><div class="small muted">${esc(cs(r))}</div>${r.who==='pick'?`<div class="small"><span class="tag">${r.pick.length} επιλεγμένοι μαθητές</span></div>`:r.who==='act'?'<div class="small"><span class="tag">όσοι δήλωσαν ΝΑΙ σε δράση</span></div>':''}<div class="row" style="gap:6px;margin-top:auto;flex-wrap:wrap">
    <button class="btn small primary" data-rp="${r.id}">${ic('print')} Εκτύπωση</button><button class="btn small" data-rx="${r.id}">Excel</button>
    <button class="btn small" data-re="${r.id}">${own?'Αλλαγή':'Αντίγραφο'}</button>${own?`<button class="btn small danger" data-rd="${r.id}" aria-label="Διαγραφή ${esc(r.name)}">✕</button>`:''}</div></div>`;
  return `<div class="row" style="max-width:1100px;margin-bottom:10px;gap:8px;flex-wrap:wrap"><label class="row small" style="gap:6px">Τμήμα <select id="rp-sec"><option value="">όλα</option>${secs.map(s=>`<option ${s===ui.rpSec?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
@@ -789,7 +790,8 @@ function stBindReports(){if(!$('#rp-new'))return;const all=[...ui.rep.presets,..
  $$('[data-re]').forEach(b=>b.onclick=()=>{const r=all.find(x=>x.id===b.dataset.re);repBuilder(r.preset?{...r,id:'',name:r.name+' (δική μου)'}:r);});
  $$('[data-rd]').forEach(b=>b.onclick=()=>{const r=all.find(x=>x.id===b.dataset.rd);if(!confirm(`Να διαγραφεί η αναφορά «${r.name}»;`))return;run(async()=>{ui.rep=await api('/api/reports/delete',{id:r.id});stRender();});});
  $('#rp-new').onclick=()=>repBuilder({id:'',name:'',title:'',cols:[{key:'surname',label:'Επώνυμο'},{key:'name',label:'Όνομα'}],sections:[],per_section:true,numbered:true});}
-function repBuilder(r){r=JSON.parse(JSON.stringify(r));const d=$('#dlg'),G=[...ui.st.fields,{group:'Συνδυασμοί',fields:Object.entries(ui.st.computed).map(([key,label])=>({key,label}))}],secs=ui.st.sections;
+async function repBuilder(r){r=JSON.parse(JSON.stringify(r));r.who=r.who||'all';r.pick=r.pick||[];r.act=r.act||{};r.note=r.note||'';
+ let SY=null;try{SY=await api('/api/sym/list',{sy:r.act.sy||''});}catch(e){SY={acts:[],years:[]};}const d=$('#dlg'),G=[...ui.st.fields,{group:'Συνδυασμοί',fields:Object.entries(ui.st.computed).map(([key,label])=>({key,label}))}],secs=ui.st.sections;
  const lab=k=>{for(const g of G)for(const f of g.fields)if(f.key===k)return f.label;return k;};let dragI=-1,tm=0;
  const drawSel=()=>{$('#rb-sel').innerHTML=r.cols.map((c,i)=>`<li draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⋮⋮</span><input value="${esc(c.label)}" data-l="${i}" aria-label="Επικεφαλίδα στήλης ${i+1}" placeholder="${c.key?'':'(κενή επικεφαλίδα)'}"><span class="small muted">${c.key?esc(lab(c.key)):'κενή στήλη'}</span>
    <button type="button" class="iconbtn" data-up="${i}" aria-label="Πάνω" ${i?'':'disabled'}>↑</button><button type="button" class="iconbtn" data-dn="${i}" aria-label="Κάτω" ${i<r.cols.length-1?'':'disabled'}>↓</button><button type="button" class="iconbtn" data-x="${i}" aria-label="Αφαίρεση">✕</button></li>`).join('')||'<li class="muted small">Διαλέξτε στήλες από αριστερά.</li>';
@@ -809,16 +811,35 @@ function repBuilder(r){r=JSON.parse(JSON.stringify(r));const d=$('#dlg'),G=[...u
    <div><b class="small">Στήλες της αναφοράς</b> <span class="small muted">(σύρετε για αλλαγή σειράς· η επικεφαλίδα αλλάζει)</span><ol id="rb-sel" class="rbsel"></ol>
    <div class="row small" style="gap:14px;flex-wrap:wrap;margin-top:8px"><label class="row" style="gap:6px"><input type="checkbox" id="rb-num" ${r.numbered?'checked':''}> Αρίθμηση Α/Α</label><label class="row" style="gap:6px"><input type="checkbox" id="rb-ps" ${r.per_section?'checked':''}> Κάθε τμήμα σε δική του σελίδα</label>
     <label class="row" style="gap:6px"><input type="checkbox" id="rb-hd" ${r.header?'checked':''}> Κεφαλίδα σχολείου (εθνόσημο, Υπουργείο, Διεύθυνση)</label><label class="row" style="gap:6px"><input type="checkbox" id="rb-sg" ${r.sign?'checked':''}> Υπογραφή Διευθυντή</label></div>
-   <div class="small" style="margin-top:8px">Τμήματα: ${secs.map(s=>`<label class="mchk"><input type="checkbox" data-rs="${esc(s)}" ${!r.sections.length||r.sections.includes(s)?'checked':''}> ${esc(s)}</label>`).join(' ')}</div></div></div>
+   <div class="small" style="margin-top:8px">Τμήματα: ${secs.map(s=>`<label class="mchk"><input type="checkbox" data-rs="${esc(s)}" ${!r.sections.length||r.sections.includes(s)?'checked':''}> ${esc(s)}</label>`).join(' ')}</div>
+   <div class="small" style="margin-top:10px"><b>Μαθητές:</b> ${[['all','Όλοι των τμημάτων'],['pick','Επιλογή μαθητών'],['act','Όσοι δήλωσαν ΝΑΙ σε δράση']].map(([k,t])=>`<label class="mchk"><input type="radio" name="rb-who" value="${k}" ${r.who===k?'checked':''}> ${t}</label>`).join(' ')}</div>
+   <div id="rb-who"></div>
+   <label class="field" style="margin-top:10px"><span>Σημειώσεις κάτω από τον πίνακα (π.χ. επεξηγήσεις με *, συνοδός)</span><textarea id="rb-note" rows="3">${esc(r.note)}</textarea></label></div></div>
   <div id="rb-pv" style="margin-top:12px;overflow:auto"></div></div>
   <footer><button class="btn" id="rb-x">Άκυρο</button><button class="btn primary" id="rb-ok">Αποθήκευση</button></footer></div>`;
- d.showModal();drawSel();syncChk();prev();
+ const S2=()=>ui.st.students.filter(s=>!r.sections.length||r.sections.includes(s.section));
+ const drawWho=()=>{const w=$('#rb-who');if(r.who==='pick'){const by={};S2().forEach(s=>(by[s.section]=by[s.section]||[]).push(s));const n=r.pick.filter(id=>S2().some(s=>s.id===id)).length;
+   w.innerHTML=`<div class="small muted" style="margin-top:6px">Επιλεγμένοι: <b>${n}</b>. Η επιλογή αποθηκεύεται με την αναφορά.</div><div class="rbpick">${Object.entries(by).map(([sec,L])=>`<div class="sh"><b>${esc(sec)}</b><button type="button" class="btn link small" data-pa="${esc(sec)}">όλοι</button><button type="button" class="btn link small" data-pn="${esc(sec)}">κανένας</button></div>
+    ${L.map(s=>`<label class="small"><input type="checkbox" data-pk="${s.id}" ${r.pick.includes(s.id)?'checked':''}> ${esc(s.surname)} ${esc(s.name)}</label>`).join('')}`).join('')||'<span class="muted small">Δεν υπάρχουν μαθητές στα τμήματα που διαλέξατε.</span>'}</div>`;
+   $$('#rb-who [data-pk]').forEach(c=>c.onchange=()=>{r.pick=r.pick.filter(x=>x!==c.dataset.pk);if(c.checked)r.pick.push(c.dataset.pk);drawWho();prev();});
+   const setSec=(sec,on)=>{const ids=S2().filter(s=>s.section===sec).map(s=>s.id);r.pick=r.pick.filter(x=>!ids.includes(x));if(on)r.pick.push(...ids);drawWho();prev();};
+   $$('#rb-who [data-pa]').forEach(b=>b.onclick=()=>setSec(b.dataset.pa,true));$$('#rb-who [data-pn]').forEach(b=>b.onclick=()=>setSec(b.dataset.pn,false));}
+  else if(r.who==='act'){const A=SY.acts||[];w.innerHTML=A.length?`<div class="row small" style="gap:8px;margin-top:6px;flex-wrap:wrap">${(SY.years||[]).length>1?`<select id="rb-asy">${SY.years.map(y=>`<option ${y===SY.sy?'selected':''}>${esc(y)}</option>`).join('')}</select>`:''}
+    <select id="rb-act" style="flex:1;min-width:240px"><option value="">— διαλέξτε δράση —</option>${A.map(a=>`<option value="${esc(a.key)}" ${a.key===r.act.key?'selected':''}>${esc(a.title)}${a.from?' · '+fmt(a.from):''} · ΝΑΙ: ${a.yes}</option>`).join('')}</select></div>
+    <div class="small muted">Μπαίνουν όσοι μαθητές έχουν δήλωση «ΝΑΙ» στους Μαθητές → «Δηλώσεις συμμετοχής» (από το e-Forms). Νέες δηλώσεις προστίθενται μόνες τους.</div>`
+    :'<div class="small muted" style="margin-top:6px">Δεν υπάρχουν ακόμη δηλώσεις συμμετοχής από το e-Forms.</div>';
+   if($('#rb-act'))$('#rb-act').onchange=e=>{r.act={sy:SY.sy,key:e.target.value};prev();};
+   if($('#rb-asy'))$('#rb-asy').onchange=e=>run(async()=>{SY=await api('/api/sym/list',{sy:e.target.value});r.act={};drawWho();prev();});}
+  else w.innerHTML='';};
+ d.showModal();drawSel();syncChk();drawWho();prev();
+ $$('[name=rb-who]').forEach(x=>x.onchange=()=>{r.who=x.value;drawWho();prev();});$('#rb-note').oninput=e=>{r.note=e.target.value;};
  $$('#rb-av [data-k]').forEach(c=>c.onchange=()=>{if(c.checked)r.cols.push({key:c.dataset.k,label:lab(c.dataset.k)});else r.cols=r.cols.filter(x=>x.key!==c.dataset.k);drawSel();prev();});
  $('#rb-blank').onclick=()=>{r.cols.push({key:'',label:''});drawSel();prev();};
  $('#rb-num').onchange=e=>{r.numbered=e.target.checked;prev();};$('#rb-ps').onchange=e=>{r.per_section=e.target.checked;prev();};$('#rb-hd').onchange=e=>{r.header=e.target.checked;};$('#rb-sg').onchange=e=>{r.sign=e.target.checked;};
- $$('[data-rs]').forEach(c=>c.onchange=()=>{const on=$$('[data-rs]').filter(x=>x.checked).map(x=>x.dataset.rs);r.sections=on.length===secs.length?[]:on;prev();});
+ $$('[data-rs]').forEach(c=>c.onchange=()=>{const on=$$('[data-rs]').filter(x=>x.checked).map(x=>x.dataset.rs);r.sections=on.length===secs.length?[]:on;drawWho();prev();});
  $('#rb-x').onclick=()=>d.close();
  $('#rb-ok').onclick=()=>run(async()=>{r.name=$('#rb-n').value;r.title=$('#rb-t').value||r.name;if(!r.sections.length&&$$('[data-rs]').length&&!$$('[data-rs]').some(x=>x.checked))throw new Error('Διαλέξτε τουλάχιστον ένα τμήμα.');
+  if(r.who==='pick'&&!r.pick.length)throw new Error('Διαλέξτε τουλάχιστον έναν μαθητή.');if(r.who==='act'&&!r.act.key)throw new Error('Διαλέξτε τη δράση.');
   ui.rep=await api('/api/reports/save',{report:r});d.close();ui.stTab='rep';stRender();toast('Αποθηκεύτηκε.');});}
 
 // ---------------------------------------------------------------- Ημερολόγιο και υπενθυμίσεις

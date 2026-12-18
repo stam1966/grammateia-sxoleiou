@@ -30,9 +30,17 @@ PRESETS = [
     {'id': 'p6', 'name': 'Ημερομηνίες γέννησης', 'cols': [_c('surname'), _c('name'), _c('father'), _c('birth')]},
     {'id': 'p7', 'name': 'Στοιχεία γονέων', 'cols': [_c('surname'), _c('name'), _c('father'), _c('father_surname'),
                                                      _c('mother'), _c('mother_surname')]},
+    {'id': 'p8', 'name': 'Συμμετοχή σε αθλητική δραστηριότητα (π.χ. κολύμβηση)', 'title': 'Κατάσταση συμμετοχής στο μάθημα κολύμβησης',
+     'cols': [_c('surname', 'Επώνυμο'), _c('name', 'Όνομα'), _c('father', 'Όνομα πατέρα'), _c('mother', 'Όνομα μητέρας'), _c('birth_year', 'Έτος γέννησης'),
+              _c('am', 'Αρ. μητρ.'), _c('grade', 'Τάξη'), _c('', 'Α.Δ.Υ.Μ. *'), _c('', 'Υπεύθυνη δήλωση γονέα - κηδεμόνα **')],
+     'header': True, 'sign': True, 'per_section': False,
+     'note': '* Αναγράφεται ΝΑΙ, πιστοποιώντας την ύπαρξη έγκυρου Α.Δ.Υ.Μ., στο οποίο αναφέρεται ότι ο/η μαθητής/τρια μπορεί να λάβει μέρος '
+             'σε όλες τις σχολικές αθλητικές δραστηριότητες.\n** Αναγράφεται ΝΑΙ, πιστοποιώντας την ύπαρξη Υπεύθυνης Δήλωσης του γονέα/κηδεμόνα '
+             'για συμμετοχή του/της μαθητή/τριας σε όλες τις σχολικές αθλητικές δραστηριότητες.'},
 ]
 for _p in PRESETS:
-    _p.update(preset=True, sections=[], per_section=True, numbered=True, header=False, sign=False, title=_p.get('title') or _p['name'])
+    _p.update({'preset': True, 'sections': [], 'numbered': True, 'who': 'all', 'pick': [], 'act': {}, 'title': _p.get('title') or _p['name'],
+               'per_section': _p.get('per_section', True), 'header': _p.get('header', False), 'sign': _p.get('sign', False), 'note': _p.get('note', '')})
 
 
 def path():
@@ -71,7 +79,13 @@ def clean(req):
     return {'name': name, 'title': ' '.join(str(req.get('title') or name).split())[:120], 'cols': cols,
             'sections': [str(s)[:20] for s in req.get('sections') or []][:30], 'per_section': bool(req.get('per_section', True)),
             'numbered': bool(req.get('numbered', True)),
-            'header': bool(req.get('header')), 'sign': bool(req.get('sign'))}
+            'header': bool(req.get('header')), 'sign': bool(req.get('sign')),
+            # ποιοι μαθητές: όλοι των τμημάτων, όσοι επιλέχθηκαν, ή όσοι δήλωσαν ΝΑΙ σε δράση (Δηλώσεις συμμετοχής)
+            'who': req.get('who') if req.get('who') in ('all', 'pick', 'act') else 'all',
+            'pick': [str(x)[:40] for x in (req.get('pick') or [])][:3000] if req.get('who') == 'pick' else [],
+            'act': {'sy': str((req.get('act') or {}).get('sy') or '')[:9], 'key': str((req.get('act') or {}).get('key') or '')[:60]}
+            if req.get('who') == 'act' else {},
+            'note': '\n'.join(' '.join(x.split()) for x in str(req.get('note') or '').splitlines())[:1500].strip()}
 
 
 def save(req):
@@ -140,15 +154,37 @@ def value(s, key):
         return ', '.join(x for x in (s.get('street'), tail) if x)
     if key == 'gender':
         return {'Α': 'Αγόρι', 'Κ': 'Κορίτσι'}.get(s.get('gender'), s.get('gender', ''))
+    if key == 'birth_year' and not s.get('birth_year'):          # από την ημερομηνία γέννησης, αν δεν ήρθε χωριστά
+        m = re.search(r'(19|20)\d\d', str(s.get('birth') or ''))
+        return m.group(0) if m else ''
     if key.startswith('x:'):
         return (s.get('extra') or {}).get(key[2:], '')
     return s.get(key, '')
 
 
+def chosen(rep):
+    """Τα id των μαθητών της αναφοράς, ή None για «όλοι»."""
+    who = rep.get('who') or 'all'
+    if who == 'pick':
+        return set(rep.get('pick') or [])
+    if who == 'act':
+        import symmetoxes
+        a = rep.get('act') or {}
+        if not a.get('sy') or not a.get('key'):
+            return set()
+        decl = [x for x in symmetoxes.load(a['sy'])['decl'] if x['act'] == a['key'] and x.get('consent') == 'yes']
+        symmetoxes._match_students(decl)
+        return {x['sid'] for x in decl if x.get('sid')}
+    return None
+
+
 def groups(rep, only=''):
     st = students.state()
+    ids = chosen(rep)
     secs = [x for x in st['sections'] if (not rep['sections'] or x in rep['sections']) and (not only or x == only)]
-    rows = [x for x in st['students'] if x.get('section') in secs]
+    rows = [x for x in st['students'] if x.get('section') in secs and (ids is None or x['id'] in ids)]
+    if ids is not None:                                   # μόνο τα τμήματα που έχουν επιλεγμένους μαθητές
+        secs = [s for s in secs if any(x['section'] == s for x in rows)]
     if rep.get('per_section', True):
         return [(sec, [x for x in rows if x['section'] == sec]) for sec in secs]
     return [('', rows)]
@@ -212,11 +248,11 @@ def print_html(rid, only=''):
                                           ''.join('<td>%s</td>' % _e(value(s, c['key'])) for c in rep['cols']))
                        for i, s in enumerate(rows, 1))
         pages.append('<section class="page">%s<div class="sch">%s</div><h1>%s</h1>%s<table><thead><tr>%s%s</tr></thead><tbody>%s</tbody></table>'
-                     '<div class="ft">%d %s · %s</div>%s</section>' % (
+                     '<div class="ft">%d %s · %s</div>%s%s</section>' % (
                          hd, _e(school.get('name')), _e(rep['title']), ('<div class="sub">Τμήμα %s</div>' % _e(sec)) if sec else '',
                          '<th class="n">Α/Α</th>' if rep.get('numbered', True) else '', head,
                          body or '<tr><td colspan="30">Κανένας μαθητής.</td></tr>', len(rows), 'μαθητής' if len(rows) == 1 else 'μαθητές',
-                         today.strftime('%d/%m/%Y'), sg))
+                         today.strftime('%d/%m/%Y'), ('<div class="nt">%s</div>' % _e(rep['note'])) if rep.get('note') else '', sg))
     css = ('@page{size:A4 %s;margin:12mm}body{margin:0;font:11.5px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea}'
            '.page{background:#fff;margin:10px auto;padding:10mm;box-sizing:border-box;break-after:page;width:%s}'
            '.sch{font-size:11px;color:#333}h1{font-size:15px;margin:6px 0 2px}.sub{font-weight:bold;margin-bottom:8px}'
@@ -226,7 +262,7 @@ def print_html(rid, only=''):
            '.bar button{font:inherit;padding:4px 12px;cursor:pointer}.bar label{display:flex;gap:5px;align-items:center;cursor:pointer}.bar .grow{flex:1}'
            '.hd{width:100mm;text-align:center;font-size:10.5px;line-height:1.3;margin-bottom:10px}.hd img{width:15mm;height:auto;display:block;margin:0 auto 3px}'
            '.hd .hs{font-weight:bold;margin-top:1px}.sg{width:70mm;margin:14px 0 0 auto;text-align:center;font-size:12px;line-height:1.5;break-inside:avoid}'
-           '.sg .sp{height:16mm}body:not(.h) .hd,body:not(.s) .sg,body.h .sch{display:none}'
+           '.nt{margin-top:8px;font-size:10.5px;white-space:pre-line}.sg .sp{height:16mm}body:not(.h) .hd,body:not(.s) .sg,body.h .sch{display:none}'
            '@media print{body{background:#fff}.bar{display:none}.page{margin:0;width:auto;padding:0}}') % (
         ('landscape', '273mm') if land else ('portrait', '186mm'))
     js = ('<script>(function(){var k="rep_hs_%s",b=document.body,v={h:%s,s:%s};try{var o=JSON.parse(localStorage.getItem(k)||"null");if(o)v=o}catch(e){}'
@@ -270,6 +306,8 @@ def xlsx(rid, only=''):
     for sec, rows in groups(rep, only):
         head = (['Α/Α'] if rep.get('numbered', True) else []) + [c['label'] for c in rep['cols']]
         data = [([i] if rep.get('numbered', True) else []) + [value(s, c['key']) for c in rep['cols']] for i, s in enumerate(rows, 1)]
+        if rep.get('note'):
+            data += [[]] + [[ln] for ln in rep['note'].splitlines() if ln]
         sheets.append((_sheet_name(('Τμήμα ' + sec) if sec else rep['name'], used), [rep['title'] + ((' · Τμήμα ' + sec) if sec else '')], head, data))
     b = io.BytesIO()
     z = zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED)
@@ -294,7 +332,7 @@ def xlsx(rid, only=''):
                '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
                '<xf borderId="1" applyBorder="1"/><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>')
     for i, (name, title, head, data) in enumerate(sheets):
-        widths = [max([len(str(h))] + [len(str(r[j])) for r in data]) for j, h in enumerate(head)]
+        widths = [max([len(str(h))] + [len(str(r[j])) for r in data if len(r) == len(head)]) for j, h in enumerate(head)]   # όχι οι σημειώσεις
 
         def row(n, vals, style):
             return '<row r="%d">%s</row>' % (n, ''.join(
