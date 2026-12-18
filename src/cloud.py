@@ -14,7 +14,7 @@ BEAT = 240              # ανανέωση του κλειδώματος (δευ
 STALE = 900             # χωρίς ανανέωση για 15΄ (π.χ. ο άλλος υπολογιστής έκλεισε απότομα): θεωρείται εγκαταλελειμμένο
 STATE = {'ro': '', 'holder': None, 'checked': 0.0}
 # Ενέργειες που γράφουν στα κοινά στοιχεία: απαγορεύονται όσο η εφαρμογή είναι «μόνο για ανάγνωση».
-WRITES = {'/api/leaves/save', '/api/leaves/delete', '/api/leaves/template', '/api/leaves/template/delete',
+WRITES = {'/api/tpl/shared/source', '/api/tpl/shared/apply', '/api/leaves/save', '/api/leaves/delete', '/api/leaves/template', '/api/leaves/template/delete',
           '/api/programs/save', '/api/programs/delete', '/api/school/save', '/api/students/clear', '/api/students/import',
           '/api/teachers/assign', '/api/teachers/delete', '/api/teachers/import', '/api/teachers/save', '/api/teachers/cases',
           '/api/protocol/add', '/api/protocol/attach', '/api/protocol/cancel', '/api/protocol/clear_out', '/api/protocol/copied',

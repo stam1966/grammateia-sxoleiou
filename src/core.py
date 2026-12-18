@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.35'
+VERSION = '0.2.36'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -238,7 +238,13 @@ SCHOOL_FIELDS = {
 }
 HEADER_FIELDS = {'ministry': 'Υπουργείο', 'region': 'Περιφερειακή Διεύθυνση', 'directorate_head': 'Διεύθυνση Εκπαίδευσης (όπως στην κεφαλίδα)'}
 SCHOOL_DEFAULTS = {k: '' for k in (*SCHOOL_FIELDS, *HEADER_FIELDS)}
-SCHOOL_DEFAULTS.update(ministry='ΥΠΟΥΡΓΕΙΟ ΠΑΙΔΕΙΑΣ, ΘΡΗΣΚΕΥΜΑΤΩΝ ΚΑΙ ΑΘΛΗΤΙΣΜΟΥ', protocol_year='calendar', copy_rows=9, copy_alert_days=7, protocol_on=False, local_holidays='')
+SCHOOL_DEFAULTS.update(ministry='ΥΠΟΥΡΓΕΙΟ ΠΑΙΔΕΙΑΣ, ΘΡΗΣΚΕΥΜΑΤΩΝ ΚΑΙ ΑΘΛΗΤΙΣΜΟΥ', protocol_year='calendar', copy_rows=9, copy_alert_days=7, protocol_on=False, local_holidays='', level='dimotiko')
+# Βαθμίδα: το Ολοήμερο υπάρχει μόνο σε Δημοτικό και Νηπιαγωγείο
+LEVELS = {'dimotiko': 'Δημοτικό', 'nipiagogeio': 'Νηπιαγωγείο', 'gymnasio': 'Γυμνάσιο', 'lykeio': 'Λύκειο'}
+
+
+def has_oloimero(s=None):
+    return (s or school()).get('level', 'dimotiko') in ('dimotiko', 'nipiagogeio')
 
 
 def school():
@@ -262,6 +268,10 @@ def save_school(req):
         out['copy_rows'] = max(4, min(30, int(req['copy_rows'] or 9)))
     if 'protocol_on' in req:
         out['protocol_on'] = bool(req['protocol_on'])
+    if 'level' in req:
+        if req['level'] not in LEVELS:
+            raise ValueError('Άγνωστη βαθμίδα σχολείου.')
+        out['level'] = req['level']
     if 'local_holidays' in req:
         out['local_holidays'] = '\n'.join(x.strip() for x in str(req['local_holidays'] or '').splitlines() if x.strip())[:2000]
     if 'copy_alert_days' in req:
@@ -372,6 +382,7 @@ def settings():
             'last_backup': d.get('last_backup', ''), 'test_mode': bool(d.get('test_mode')),
             'law_root': str(d.get('law_root') or ''),
             'cloud_dir': str(d.get('cloud_dir') or ''),
+            'shared_tpl': str(d.get('shared_tpl') or ''), 'shared_tpl_check': d.get('shared_tpl_check') or {},
             **{k: d[k] for k in ('mail_on', 'mail_host', 'mail_port', 'mail_user', 'mail_days') if k in d}}
 
 

@@ -284,7 +284,7 @@ def _meta(tid, variant=''):
     p = template(tid, variant)
     m = (store.read(tpl_dir() / (slot(tid, variant) + '.json'), {}) or {}) if p else {}
     return {'has': bool(p), 'original': m.get('original', ''), 'added': m.get('added', ''), 'directorate': bool(m.get('directorate')),
-            'changes': m.get('changes')}
+            'changes': m.get('changes'), 'shared': m.get('source') == 'shared'}
 
 
 def _child_ok(tid):

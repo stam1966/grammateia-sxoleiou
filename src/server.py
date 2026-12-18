@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -197,11 +197,13 @@ def suite_info():
 
 def state():
     s = core.school(); y = current_year(s)
+    if koinotypa.source():                       # έλεγχος κοινού φακέλου υποδειγμάτων στο παρασκήνιο (το πολύ κάθε 6 ώρες)
+        threading.Thread(target=koinotypa.refresh_if_old, daemon=True).start()
     years = protocol.years()
     if y not in years:
         years = [y] + years
     data = protocol.load(y)
-    return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'year': y, 'years': years,
+    return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'levels': core.LEVELS, 'olo_on': core.has_oloimero(s), 'tpl_shared': koinotypa.cached_summary(), 'year': y, 'years': years,
             'summary': protocol.summary(data, s['copy_alert_days']), 'start': data.get('start', 1), 'teachers': core.teachers(),
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
             'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode(),
@@ -624,6 +626,15 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as ex:
                     done.append({'name': f.get('name'), 'type': tid, 'error': str(ex)})
             return {'results': done, 'types': leaves.templates_info(), 'base': leaves.base_info()}
+        if a == '/api/tpl/shared/source':
+            director_only('Τα υποδείγματα')
+            return {'source': koinotypa.set_source(req.get('source')), 'shared': koinotypa.cached_summary()}
+        if a == '/api/tpl/shared/check':
+            return koinotypa.check()
+        if a == '/api/tpl/shared/apply':
+            director_only('Τα υποδείγματα')
+            r = koinotypa.apply(req.get('rels')); log('shared templates', len(r['results']))
+            return {**r, 'types': leaves.templates_info(), 'base': leaves.base_info(), 'shared': koinotypa.cached_summary()}
         if a == '/api/leaves/template/delete':
             leaves.delete_template(req['type'], req.get('variant', ''))
             return {'types': leaves.templates_info(), 'base': leaves.base_info()}

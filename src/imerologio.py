@@ -82,8 +82,9 @@ def occurrences(start, end, data=None, school=None):
     d = data or load()
     hol = _holidays(range(a.year - 1, b.year + 2), school)
     out = []
+    olo = core.has_oloimero(school)
     for t in d['tasks']:
-        if t.get('active') is False:
+        if t.get('active') is False or (t.get('page') == 'oloimero' and not olo):      # Γυμνάσιο/Λύκειο: χωρίς Ολοήμερο
             continue
         y, m = a.year, a.month
         y, m = (y, m - 1) if m > 1 else (y - 1, 12)          # από τον προηγούμενο μήνα: η μετάθεση μπορεί να φέρει ημέρα μέσα στο διάστημα
@@ -136,7 +137,8 @@ def month(ym):
     d = load()
     return {'ym': ym, 'items': occurrences(first.isoformat(), last.isoformat(), d, school),
             'holidays': {k.isoformat(): v for k, v in hol.items() if k.year == y and k.month == m},
-            'tasks': d['tasks'], 'pages': PAGES, 'since': d['since'], **pending()}
+            'tasks': [t for t in d['tasks'] if core.has_oloimero(school) or t.get('page') != 'oloimero'],
+            'pages': {k: v for k, v in PAGES.items() if k != 'oloimero' or core.has_oloimero(school)}, 'since': d['since'], **pending()}
 
 
 # ---------------------------------------------------------------- αλλαγές
