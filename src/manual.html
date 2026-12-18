@@ -297,7 +297,8 @@ dl{margin:8px 0}dt{font-weight:600;margin-top:10px}dd{margin:2px 0 0 0;color:#3C
 <p>Ο κατάλογος δείχνει όλα τα έγγραφα ανά ενότητα, με ΦΕΚ, ημερομηνία και τι τροποποιεί το καθένα ή από τι τροποποιήθηκε. Οι σύνδεσμοι σας πηγαίνουν στο σχετικό έγγραφο.</p>
 
 <h2 id="rythmiseis">12. Ρυθμίσεις</h2>
-<figure><img src="/manual/rythmiseis.jpg" alt="Ρυθμίσεις εφαρμογής" loading="lazy"><figcaption>Εμφάνιση, δεδομένα και αντίγραφα ασφαλείας.</figcaption></figure>
+<figure><img src="/manual/rythmiseis.jpg" alt="Ρυθμίσεις εφαρμογής" loading="lazy"><figcaption>Οι Ρυθμίσεις σε καρτέλες: Γενικά, Δεδομένα και μεταφορά, Νομοθεσία, Για προχωρημένους.</figcaption></figure>
+<p>Οι ρυθμίσεις είναι χωρισμένες σε τέσσερις καρτέλες: <b>Γενικά</b> (εμφάνιση, ενημέρωση, σχετικά), <b>Δεδομένα και μεταφορά</b> (φάκελος, αντίγραφα ασφαλείας, μεταφορά με zip), <b>Νομοθεσία</b> (φάκελος της βιβλιοθήκης) και <b>Για προχωρημένους</b> (grafis, βοηθητικό πρωτόκολλο, δοκιμαστική λειτουργία).</p>
 <dl><dt>Εμφάνιση</dt><dd>Φωτεινή, σκοτεινή ή όπως τα Windows, και μεγαλύτερα γράμματα. Ισχύει και για το Ωρολόγιο και τις Εφημερίες σε αυτόν τον υπολογιστή.</dd>
 <dt>Δεδομένα</dt><dd>Δείχνει πού γράφονται τα στοιχεία. Σε σχολείο με πολλούς υπολογιστές, η σουίτα μπορεί να έχει <b>κοινό φάκελο</b> στο δίκτυο. Ο κοινός φάκελος και ο ρόλος κάθε υπολογιστή (π.χ. Διεύθυνση, Υποδιεύθυνση) ορίζονται από το Ωρολόγιο ή από την εγκατάσταση της σουίτας. Οι άδειες διαχειρίζονται μόνο από τον υπολογιστή της Διεύθυνσης. Μην βάζετε τον κοινό φάκελο σε φάκελο που συγχρονίζεται (OneDrive, Google Drive): προτιμήστε κοινόχρηστο φάκελο δικτύου.</dd></dl>
 <figure><img src="/manual/rythmiseis_2.jpg" alt="Ρυθμίσεις: νομοθεσία, δοκιμές, ενημέρωση" loading="lazy"><figcaption>Νομοθεσία, βοηθητικό πρωτόκολλο, δοκιμαστική λειτουργία και ενημέρωση.</figcaption></figure>
@@ -362,7 +363,7 @@ dl{margin:8px 0}dt{font-weight:600;margin-top:10px}dd{margin:2px 0 0 0;color:#3C
 <li>Αιτήσεις και αποφάσεις δεν κρατιούνται: τυπώνονται και μπαίνουν στο έντυπο αρχείο. Στο Βιβλίο αδειών μένει η καταγραφή.</li>
 <li>Δεν αποθηκεύεται διάγνωση ή άλλο στοιχείο υγείας. Η εφαρμογή δεν στέλνει τις άδειες στο Ωρολόγιο ή στις Εφημερίες.</li></ul>
 </main>
-<button id="totop" onclick="scrollTo(0,0)">↑ Αρχή</button>
+<button id="totop" type="button">↑ Αρχή</button>
 <script>
 const q=document.getElementById('q'),qn=document.getElementById('qn'),main=document.querySelector('main');
 const blocks=[...main.querySelectorAll('h2,h3,p,li,dt,dd,figure,.tip,.safe')].filter(e=>!e.closest('.toc,.quick,.cover'));
@@ -382,5 +383,7 @@ q.addEventListener('input',()=>{const t=fold(q.value.trim());let n=0;
   if(!any)h.classList.add('hidden');});
  qn.textContent=n?n+(n===1?' αποτέλεσμα':' αποτελέσματα'):'Τίποτα';});
 addEventListener('scroll',()=>{document.getElementById('totop').style.display=scrollY>600?'block':'none';});
+// Μέσα σε onclick το scrollTo(…) εκτελείται πάνω στο ίδιο το κουμπί· εδώ κυλά η σελίδα.
+document.getElementById('totop').addEventListener('click',()=>{window.scrollTo({top:0,behavior:'smooth'});if(location.hash)history.replaceState(null,'',location.pathname);});
 </script>
 </html>

@@ -327,7 +327,7 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
    <div class="credit2">Σχεδιασμός: Σ. Κοκολόγος, ΠΕ70</div><div class="row" style="padding:0 2px 0 8px"><span class="ver">έκδοση ${esc(S.version)}</span><button class="btn small" id="exit">${ic('power')} Έξοδος</button></div></div>`;
  $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
  $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
- if($('#newver'))$('#newver').onclick=()=>go('settings');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
+ if($('#newver'))$('#newver').onclick=()=>go('settings','g');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
 const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',imerologio:'imerologio',students:'mathites',teachers:'ekpaideftikoi',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
 function openManual(){window.open('/manual#'+(MANUAL_CH[page]||''),'_blank');}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
@@ -335,8 +335,8 @@ function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
  $('#sub').textContent=page==='home'?[S.school.name||'Γραμματεία Σχολείου','σχολικό έτος '+S.sy].join(', ')+(S.suite.shared?'. '+S.suite.role_label+', κοινός φάκελος':''):'';
  $('#sub').hidden=page!=='home';
  const cnt={leavebook:S.leave_count};
- $('#tabs').innerHTML=ANP.includes(page)?[['anlist','Αναπληρωτές',S.teachers.filter(t=>t.active!==false&&ANAPL(t)).length],['espa','Παρουσιολόγια'],['programs','Προγράμματα',(S.programs||[]).filter(p=>!p.year||p.year===S.sy).length],['ancheck','Έλεγχος']].map(([p,l,n])=>`<button data-p="${p}" class="${page===p?'on':''}" ${page===p?'aria-current="page"':''}>${l}${n?` <span class="tc">${n}</span>`:''}</button>`).join(''):'';
- $$('#tabs [data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
+ $('#tabs').innerHTML=page==='settings'?SETTABS.map(([k,l])=>`<button data-stab="${k}" class="${(ui.setTab||'g')===k?'on':''}">${l}</button>`).join(''):ANP.includes(page)?[['anlist','Αναπληρωτές',S.teachers.filter(t=>t.active!==false&&ANAPL(t)).length],['espa','Παρουσιολόγια'],['programs','Προγράμματα',(S.programs||[]).filter(p=>!p.year||p.year===S.sy).length],['ancheck','Έλεγχος']].map(([p,l,n])=>`<button data-p="${p}" class="${page===p?'on':''}" ${page===p?'aria-current="page"':''}>${l}${n?` <span class="tc">${n}</span>`:''}</button>`).join(''):'';
+ $$('#tabs [data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));$$('#tabs [data-stab]').forEach(b=>b.onclick=()=>{ui.setTab=b.dataset.stab;setTabApply();});
  const sm=S.summary;$('#chips').innerHTML=P_ON()?(sm.pending?`<button class="chip ${sm.old_pending?'bad':'warn'}" data-go="copy">${sm.pending} α/α προς αντιγραφή στο βιβλίο</button>`:'')+(sm.changed?`<button class="chip bad" data-go="copy">${sm.changed} διορθώσεις στο βιβλίο</button>`:''):'';
  $$('#chips [data-go]').forEach(c=>c.onclick=()=>go(c.dataset.go));}
 function renderSide(){renderRail();renderTop();}
@@ -344,9 +344,9 @@ function renderSide(){renderRail();renderTop();}
 const MENUS=()=>[['Αρχείο',[['Δοκιμαστική λειτουργία',()=>testMode(!S.test),S.test],...(S.test?[['Καθαρισμός δοκιμών',testClear]]:[]),null,['Αντίγραφο ασφαλείας τώρα',backupNow],['Άνοιγμα φακέλου αντιγράφων',()=>run(()=>api('/api/backup/folder'))],null,['Έξοδος',quit]]],
  ...(S.leaves_ok?[['Άδειες',[['Νέα απόφαση άδειας','Ctrl+N',()=>go('leave')],['Βιβλίο αδειών',()=>go('leavebook')],['Αναπληρωτές',()=>go('anlist')],['Εκτύπωση βιβλίου αδειών',()=>printLeaves()],['Φάκελος αποφάσεων',()=>run(()=>api('/api/leaves/folder',{year:S.sy}))],null,['Υποδείγματα αδειών',()=>go('templates')]]]]:[]),
  ...(P_ON()?[['Πρωτόκολλο',[['Νέο εισερχόμενο','Ctrl+I',()=>newEntry('in')],['Νέο εξερχόμενο','Ctrl+E',()=>newEntry('out')],null,['Βιβλίο πρωτοκόλλου',()=>go('protocol')],['Φύλλο αντιγραφής',()=>go('copy')],['Κατάλογος έτους (εκτύπωση)',printRegister]]]]:[]),
- ['Νομοθεσία',[['Αναζήτηση νομοθεσίας','Ctrl+L',()=>go('law')],['Κατάλογος',()=>go('lawcat')],null,['Ρυθμίσεις νομοθεσίας',()=>go('settings')]]],
+ ['Νομοθεσία',[['Αναζήτηση νομοθεσίας','Ctrl+L',()=>go('law')],['Κατάλογος',()=>go('lawcat')],null,['Ρυθμίσεις νομοθεσίας',()=>go('settings','law')]]],
  ['Προβολή',[['Φωτεινή εμφάνιση',()=>setLook('theme','light'),S.suite.theme==='light'],['Σκοτεινή εμφάνιση',()=>setLook('theme','dark'),S.suite.theme==='dark'],['Όπως τα Windows',()=>setLook('theme','auto'),S.suite.theme==='auto'],null,['Μεγαλύτερα γράμματα',()=>setLook('scale',S.suite.scale==='large'?'normal':'large'),S.suite.scale==='large']]],
- ['Βοήθεια',[['Οδηγός χρήσης','F1',openManual],['Γρήγορη αναζήτηση','Ctrl+K',openFind],['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings')]]]];
+ ['Βοήθεια',[['Οδηγός χρήσης','F1',openManual],['Γρήγορη αναζήτηση','Ctrl+K',openFind],['Σχετικά',about],['Έλεγχος για νέα έκδοση',()=>go('settings','g')]]]];
 function openMenu(btn,items){closeMenu();btn.classList.add('open');const r=btn.getBoundingClientRect(),m=document.createElement('div');m.className='popmenu';m.id='popmenu';m.setAttribute('role','menu');
  m.innerHTML=items.map((x,i)=>typeof x==='string'?`<div class="ph">${esc(x)}</div>`:x?`<button role="menuitem" data-i="${i}">${x.length===3&&typeof x[2]==='boolean'?(x[2]?'✓ ':'&nbsp;&nbsp; ')+esc(x[0]):esc(x[0])}${typeof x[1]==='string'?`<kbd>${x[1]}</kbd>`:''}</button>`:'<hr>').join('');
  m.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];closeMenu();(typeof x[1]==='function'?x[1]:x[2])();};document.body.append(m);
@@ -1095,7 +1095,7 @@ function lawDocHead(d,inSearch){const rel=[...d.amended_by.map(r=>`<div class="l
   <button class="btn small" data-pdf="${d.id}" data-pg="1">${ic('book')} PDF</button></div>
   ${d.title&&(d.kind||d.act)?`<div class="small" style="margin-top:2px">${esc(d.title)}</div>`:''}${d.category?`<div class="muted small">${esc(d.category)}</div>`:''}${rel}`;}
 function lawWire(){$$('[data-pdf]').forEach(b=>b.onclick=()=>window.open(`/api/law/pdf?t=${TOKEN}&doc=${b.dataset.pdf}#page=${b.dataset.pg||1}`,'_blank','width=1000,height=900'));
- $$('[data-ld]').forEach(b=>b.onclick=()=>{ui.lawFocus=+b.dataset.ld;go('lawcat');});if($('#law-set'))$('#law-set').onclick=()=>go('settings');}
+ $$('[data-ld]').forEach(b=>b.onclick=()=>{ui.lawFocus=+b.dataset.ld;go('lawcat');});if($('#law-set'))$('#law-set').onclick=()=>go('settings','law');}
 async function pLaw(){const st=await lawStatus();if(!st.ok){$('#content').innerHTML=lawSetupBox(st);lawWire();return;}
  const f=ui.lawQ||{q:'',mode:'all',category:'',order:'date'};
  $('#content').innerHTML=`<div class="section" style="max-width:1100px"><div class="row"><input id="lw-q" type="search" style="flex:1 1 320px;min-width:220px" placeholder="Λέξεις ή φράση — π.χ. εφημερίες, «εσωτερικός κανονισμός»" value="${esc(f.q)}">
@@ -1397,7 +1397,12 @@ function editTeacher(t){const d=$('#dlg');
  $('#ok').onclick=()=>run(async()=>{await api('/api/teachers/save',{id:t.id,name:$('#t-name').value,gender:$('#t-gender').value,gen:$('#t-gen').value,acc:$('#t-acc').value,klados:$('#t-klados').value,am:$('#t-am').value,start:$('#t-start').value,relation:$('#t-relation').value,program:$('#t-program').value,active:$('#t-active').checked});d.close();toast('Αποθηκεύτηκε.');await load();});}
 
 // ---------------------------------------------------------------- Ρυθμίσεις εφαρμογής
-function pSettings(){const su=S.suite;
+// Ρυθμίσεις σε καρτέλες: κάθε ενότητα (.section) ανήκει σε μία, με βάση τον τίτλο της
+const SETTABS=[['g','Γενικά'],['d','Δεδομένα και μεταφορά'],['law','Νομοθεσία'],['adv','Για προχωρημένους']];
+const SETOF=h=>/^Εμφάνιση|^Ενημέρωση|^Σχετικά/.test(h)?'g':/^Δεδομένα|^Μεταφορά/.test(h)?'d':/^Νομοθεσία/.test(h)?'law':'adv';
+function setTabApply(){const t=ui.setTab||'g';$$('#content > .section').forEach(s=>{const h=(s.querySelector('h2')||{}).textContent||'';s.style.display=SETOF(h.trim())===t?'':'none';});
+ $$('#tabs [data-stab]').forEach(b=>{b.classList.toggle('on',b.dataset.stab===t);b.toggleAttribute('aria-current',b.dataset.stab===t);});$('#content').scrollTop=0;}
+function pSettings(){const su=S.suite;if(SETTABS.some(t=>t[0]===ui.arg))ui.setTab=ui.arg;
  $('#content').innerHTML=`<div class="section"><h2>Εμφάνιση</h2><p class="muted small" style="margin-top:0">Κοινή με το Ωρολόγιο και τις Εφημερίες σε αυτόν τον υπολογιστή.</p>
  <div class="row"><div class="seg">${[['light','Φωτεινή'],['dark','Σκοτεινή'],['auto','Όπως τα Windows']].map(([k,t])=>`<button data-theme="${k}" class="${su.theme===k?'on':''}">${t}</button>`).join('')}</div>
  <label><input type="checkbox" id="large" ${su.scale==='large'?'checked':''}> Μεγαλύτερα γράμματα</label></div></div>
@@ -1428,6 +1433,7 @@ function pSettings(){const su=S.suite;
  <div class="row"><button class="btn" id="chk">Έλεγχος τώρα</button>${S.update?'<button class="btn go" id="upd">Ενημέρωση τώρα</button>':''}<label><input type="checkbox" id="auto" ${S.settings.check_updates?'checked':''}> Έλεγχος μία φορά την ημέρα</label></div>
  <div class="drop" id="drop">Υπολογιστής χωρίς Internet: σύρετε εδώ το αρχείο <b>Grammateia_Enimerosi.zip</b> — ή <button class="btn link" id="pick">επιλογή αρχείου</button><input type="file" id="file" hidden accept=".zip"></div><div id="updinfo"></div></div>
  <div class="section"><h2>Σχετικά</h2><p><b>Γραμματεία Σχολείου</b> ${esc(S.version)} · μέρος της σουίτας «Σχολικές Εφαρμογές».<br>${esc(S.credit)}.<br><span class="muted small">Άδεια χρήσης GPL-3.0. Τα δεδομένα μένουν στον υπολογιστή σας (ή στον κοινό φάκελο του σχολείου).</span></p></div>`;
+ setTabApply();
  $$('[data-theme]').forEach(b=>b.onclick=()=>setLook('theme',b.dataset.theme));$('#large').onchange=e=>setLook('scale',e.target.checked?'large':'normal');
  const lst=st=>{$('#lrst').innerHTML=st.ok?`<span class="okc">✓ ${st.docs} έγγραφα · τελευταία ενημέρωση βάσης ${esc(st.built||'—')}</span>${st.fts?'':' <span class="err">(χωρίς FTS5: πιο αργή αναζήτηση)</span>'}`:(st.root?'<span class="err">'+esc(st.error)+'</span>':'<span class="muted">Δεν έχει οριστεί.</span>');};
  lawStatus(true).then(st=>{lst(st);if(!st.ok)api('/api/law/guess').then(g=>{if(!g.found.length||!$('#lrg'))return;
