@@ -662,7 +662,7 @@ function inboxSetup(c,win){return `<section class="section" style="max-width:760
 async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')return;
  const c=d.config,st=d.status,ready=c.on&&c.has_password,show=ui.ibAll?d.items:d.items.filter(x=>x.status==='new');
  const nNew=d.items.filter(x=>x.status==='new').length;
- const pcard=x=>{const f=x.data||{},olo=x.form==='allday'||x.form==='allday_update',when=olo?(f.leave_time_label||f.leave_time||[1,2,3,4].map(i=>f['c'+i+'_time']).filter(Boolean).join(', ')):[f.activity,f.activity_date?fmt(f.activity_date):''].filter(Boolean).join(' · ');
+ const pcard=x=>{if(x.form==='takeover_perm'||x.form==='takeover_sub')return tcard(x);const f=x.data||{},olo=x.form==='allday'||x.form==='allday_update',when=olo?(f.leave_time_label||f.leave_time||[1,2,3,4].map(i=>f['c'+i+'_time']).filter(Boolean).join(', ')):[f.activity,f.activity_date?fmt(f.activity_date):''].filter(Boolean).join(' · ');
   return `<article class="ib ${x.status}"><div class="ib-main"><div class="ib-who"><b>${esc(x.person)}</b><span class="muted">${esc([x.klados,x.type_label].filter(Boolean).join(', '))}</span></div>
   <div class="ib-when"><b>${esc(when)}</b>${x.form==='participation'||x.form==='trip_multi'?`<span class="muted">${f.consent==='yes'?'συναινεί':f.consent==='no'?'δεν συναινεί':''}</span>`:''}</div>
   <div class="ib-tags"><span class="tag">${olo?'Ολοήμερο':'Δράση/εκδρομή'}</span>${x.signed?'<span class="tag done">Υπογραφή gov.gr</span>':''}${x.status==='done'?'<span class="tag done">Καταχωρίστηκε</span>':''}</div>
@@ -670,6 +670,13 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
   <div class="ib-act">${x.status==='new'&&x.form==='allday'?`<button class="btn primary" data-olo="${x.id}">${ic('clock')} Στο Ολοήμερο</button>`:''}${x.status==='new'&&x.form==='allday_update'?`<button class="btn primary" data-oloup="${x.id}">${ic('clock')} Ενημέρωση Ολοημέρου</button>`:''}
   ${x.form==='participation'||x.form==='trip_multi'?`<button class="btn" data-symgo="1">Δηλώσεις συμμετοχής</button>`:''}<button class="btn" data-pdf="${x.id}">${ic('minutes')} PDF</button>
   ${x.status==='new'?`<button class="btn small" data-st="dismissed" data-id="${x.id}" title="Χωρίς καταχώριση (π.χ. διπλή αποστολή)">Αρχειοθέτηση</button>`:''}<button class="btn small danger" data-del="${x.id}" title="Σβήσιμο από την εφαρμογή" aria-label="Σβήσιμο">✕</button></div></article>`;};
+ const tcard=x=>{const f=x.data||{},sub=x.form==='takeover_sub',t=S.teachers.find(t=>fold(t.name)===fold(x.person)||fold(t.name).split(' ').reverse().join(' ')===fold(x.person));
+  return `<article class="ib ${x.status}"><div class="ib-main"><div class="ib-who"><b>${esc(x.person)}</b><span class="muted">${esc([x.klados,x.type_label].filter(Boolean).join(', '))}</span></div>
+  <div class="ib-when"><b>${x.from?'ανάληψη '+fmt(x.from):''}</b>${sub&&(f.act||f.ada)?`<span class="muted">${esc([f.act?'πράξη '+f.act+(f.act_date?' της '+fmt(f.act_date):''):'',f.ada?'ΑΔΑ '+f.ada:''].filter(Boolean).join(' · '))}</span>`:''}</div>
+  <div class="ib-tags"><span class="tag">Ανάληψη υπηρεσίας</span>${t?'':'<span class="tag fix" title="Δεν βρέθηκε με αυτό το όνομα στους εκπαιδευτικούς">Νέο όνομα</span>'}${x.status==='done'?'<span class="tag done">Καταχωρίστηκε</span>':x.status==='dismissed'?'<span class="tag off">Αρχειοθετήθηκε</span>':''}</div>
+  <div class="small muted">Παραλαβή ${esc(x.received)}${x.code?'. Κωδικός '+esc(x.code):''}. Υπογράφεται με το χέρι· η βεβαίωση του/της Διευθυντή/ντριας στο έντυπο.</div></div>
+  <div class="ib-act">${x.status==='new'?`<button class="btn primary" data-tko="${x.id}">${ic('users')} Στους εκπαιδευτικούς</button>`:''}<button class="btn" data-pdf="${x.id}">${ic('minutes')} PDF</button>
+  ${x.status==='new'?`<button class="btn small" data-st="dismissed" data-id="${x.id}" title="Χωρίς καταχώριση (π.χ. διπλή αποστολή)">Αρχειοθέτηση</button>`:`<button class="btn small" data-st="new" data-id="${x.id}">Επαναφορά στα νέα</button>`}<button class="btn small danger" data-del="${x.id}" title="Σβήσιμο από την εφαρμογή" aria-label="Σβήσιμο">✕</button></div></article>`;};
  const card=x=>{if(x.form&&x.form!=='teacher_leave')return pcard(x);const t=S.teachers.find(t=>fold(t.name)===fold(x.person)||fold(t.name).split(' ').reverse().join(' ')===fold(x.person));
   return `<article class="ib ${x.status}"><div class="ib-main"><div class="ib-who"><b>${esc(x.person)}</b><span class="muted">${esc([x.klados,x.type_label].filter(Boolean).join(', '))}</span></div>
   <div class="ib-when"><b>${x.from?fmt(x.from):''}${x.to&&x.to!==x.from?' έως '+fmt(x.to):''}</b>${x.days?`<span class="muted">${esc(x.days)} ${x.days==='1'?'ημέρα':'ημέρες'}</span>`:''}</div>
@@ -680,7 +687,7 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
  $('#content').innerHTML=(!ready||ui.ibSetup?inboxSetup(c,d.windows):`<div class="ibbar"><div><b>${nNew?nNew+(nNew===1?' αίτηση περιμένει':' αιτήσεις περιμένουν')+' έγκριση':'Δεν περιμένει καμία αίτηση'}</b><div class="small muted">${esc(c.user)}@ ${esc(c.host)}. ${st.checking?'Γίνεται έλεγχος…':st.last?'Τελευταίος έλεγχος '+esc(st.last)+'.':'Ο πρώτος έλεγχος γίνεται σε λίγο.'} Αυτόματος έλεγχος κάθε 10 λεπτά.</div>${st.error?`<div class="err small">${esc(st.error)}</div>`:''}</div>
   <div class="row"><div class="seg"><button class="${ui.ibAll?'':'on'}" data-all="0">Νέες</button><button class="${ui.ibAll?'on':''}" data-all="1">Όλες</button></div><button class="btn" id="ib-check">${ic('search')} Έλεγχος τώρα</button><button class="btn" id="ib-set">Ρυθμίσεις email</button></div></div>
   <div class="iblist">${show.length?show.map(card).join(''):`<p class="empty">${ui.ibAll?'Δεν έχουν έρθει ακόμη αιτήσεις από το email.':'Όλες οι αιτήσεις έχουν διεκπεραιωθεί.'}</p>`}</div>
-  <p class="small muted" style="max-width:900px">Εμφανίζονται τα μηνύματα των τελευταίων 30 ημερών με θέμα «[e-Έντυπα]»: αιτήσεις αδειών, εγγραφές και επικαιροποιήσεις Ολοημέρου. Οι δηλώσεις συμμετοχής σε δράσεις πηγαίνουν μόνες τους στους Μαθητές → «Δηλώσεις συμμετοχής». Όταν εκδοθεί απόφαση, η αίτηση σβήνεται από την εφαρμογή· το πρωτότυπο μένει στο email. Η γνησιότητα της υπογραφής ελέγχεται στο gov.gr με τον κωδικό του εγγράφου.</p>`);
+  <p class="small muted" style="max-width:900px">Εμφανίζονται τα μηνύματα των τελευταίων 30 ημερών με θέμα «[e-Έντυπα]»: αιτήσεις αδειών, αναφορές ανάληψης υπηρεσίας, εγγραφές και επικαιροποιήσεις Ολοημέρου. Οι δηλώσεις συμμετοχής σε δράσεις πηγαίνουν μόνες τους στους Μαθητές → «Δηλώσεις συμμετοχής». Όταν εκδοθεί απόφαση, η αίτηση σβήνεται από την εφαρμογή· το πρωτότυπο μένει στο email. Η γνησιότητα της υπογραφής ελέγχεται στο gov.gr με τον κωδικό του εγγράφου.</p>`);
  if($('#ib-save')){$('#ib-save').onclick=()=>run(async()=>{const b=$('#ib-save');b.disabled=true;b.textContent='Σύνδεση…';try{const pw=$('#ib-pw').value;
    const r=await api('/api/inbox/config',{on:true,test:true,host:$('#ib-host').value,port:$('#ib-port').value,user:$('#ib-user').value,...(pw?{password:pw}:{})});
    ui.ibSetup=false;toast(r.checked.found?`Βρέθηκαν ${r.checked.found} νέες αιτήσεις.`:'Η σύνδεση πέτυχε. Δεν βρέθηκαν νέες αιτήσεις.');S=await api('/api/state');renderSide();pInbox();}finally{if($('#ib-save')){b.disabled=false;b.textContent='Αποθήκευση και έλεγχος τώρα';}}});
@@ -694,6 +701,7 @@ async function pInbox(){const d=await api('/api/inbox/list');if(page!=='inbox')r
  $$('#content [data-del]').forEach(b=>b.onclick=()=>run(async()=>{if(!confirm('Να σβηστεί η αίτηση από την εφαρμογή;\nΔεν θα ξαναεμφανιστεί στα Εισερχόμενα. Το μήνυμα μένει στο email του σχολείου.'))return;
   await api('/api/inbox/delete',{id:b.dataset.del});S=await api('/api/state');renderSide();toast('Η αίτηση σβήστηκε από την εφαρμογή.');pInbox();}));
  $$('#content [data-symgo]').forEach(b=>b.onclick=()=>{ui.stTab='sym';go('students');});
+ $$('#content [data-tko]').forEach(b=>b.onclick=()=>run(async()=>takeoverDlg(await api('/api/inbox/takeover_prepare',{id:b.dataset.tko}))));
  $$('#content [data-olo]').forEach(b=>b.onclick=()=>run(async()=>{const r=await api('/api/olo/from_inbox',{sy:S.sy,id:b.dataset.olo});ui.olo=r.state;oloKid({...r.kid,inbox_id:b.dataset.olo},async()=>{S=await api('/api/state');renderSide();pInbox();});}));
  $$('#content [data-oloup]').forEach(b=>b.onclick=()=>run(async()=>{const id=b.dataset.oloup,r=await api('/api/olo/from_inbox',{sy:S.sy,id}),d=$('#dlg');
   d.innerHTML=`<form method="dialog" style="min-width:min(560px,94vw)"><h2 style="margin-top:0">Επικαιροποίηση Ολοημέρου</h2><table class="tbl"><thead><tr><th>Παιδί</th><th>Τάξη</th><th>Νέα ώρα</th><th>Στο Ολοήμερο</th></tr></thead><tbody>
@@ -1116,15 +1124,16 @@ async function pAnList(){const E=await api('/api/espa/month',{ym:espaYm()});if(p
 async function anWizard(tid,step){const E=ui.espa&&ui.espa.recs?ui.espa:await api('/api/espa/month',{ym:espaYm()});ui.espa=E;
  const t=S.teachers.find(x=>x.id===tid)||{},r=(E.recs||{})[tid]||{};
  const w={id:t.id||'',name:t.name||'',gender:t.gender||'',klados:t.klados||'',relation:ANAPL(t)?t.relation:'αναπληρωτής',afm:r.afm||'',program:t.program||'',
-  start:r.start||'',end:r.end||'',decision:r.decision||'',hours:[0,1,2,3,4].map(i=>(r.hours||[])[i]||'')};
+  start:r.start||'',end:r.end||'',decision:r.decision||'',decision_date:r.decision_date||'',ada:r.ada||'',hours:[0,1,2,3,4].map(i=>(r.hours||[])[i]||'')};
  const P=(S.programs||[]).filter(p=>!p.year||p.year===S.sy||p.id===w.program),others=S.teachers.filter(x=>x.active!==false&&!ANAPL(x));
  const kindOf=id=>(E.programs.find(p=>p.id===id)||{}).kind,STEPS=['Ατομικά στοιχεία','Πρόγραμμα','Ημέρες και ώρες','Σύνοψη'],d=$('#dlg');
  const read=()=>{const v=id=>$('#'+id)?$('#'+id).value:null;
   if(step===1){w.name=v('aw-n');w.gender=v('aw-g');w.klados=v('aw-k');w.relation=v('aw-r');w.afm=v('aw-a').replace(/\D/g,'');}
-  if(step===2){w.program=v('aw-p');w.start=v('aw-s');w.end=v('aw-e');w.decision=v('aw-d');}
+  if(step===2){w.program=v('aw-p');w.start=v('aw-s');w.end=v('aw-e');w.decision=v('aw-d');w.decision_date=v('aw-dd');w.ada=v('aw-ada').replace(/\s+/g,'').toUpperCase();}
   if(step===3){w.hours=[0,1,2,3,4].map(i=>v('aw-h'+i).replace(',','.'));}};
  const check=()=>{if(step===1){if(!w.name.trim())return 'Γράψτε το ονοματεπώνυμο.';if(!w.klados.trim())return 'Γράψτε τον κλάδο/ειδικότητα (π.χ. ΠΕ70).';if(w.afm&&w.afm.length!==9)return 'Ο ΑΦΜ έχει 9 ψηφία.';}
   if(step===2&&w.start&&w.end&&w.end<w.start)return 'Η λήξη είναι πριν από την ανάληψη.';
+  if(step===2&&w.ada&&!/^[0-9A-ZΑ-Ω]+(-[0-9A-ZΑ-Ω]+)*$/.test(w.ada))return 'Ο ΑΔΑ έχει μόνο γράμματα, αριθμούς και παύλα.';
   if(step===3&&w.hours.some(h=>h!==''&&!(+h>=0&&+h<=12)))return 'Οι ώρες ανά ημέρα είναι από 0 έως 12.';return '';};
  const total=()=>w.hours.reduce((a,b)=>a+(+b||0),0);
  const body=()=>{if(step===1)return `${!w.id&&others.length?`<label class="field"><span>Υπάρχει ήδη στους Εκπαιδευτικούς; (π.χ. από το Ωρολόγιο)</span><select id="aw-x"><option value="">— όχι, νέο πρόσωπο —</option>${others.map(x=>`<option value="${x.id}">${esc(x.name)}${x.klados?' · '+esc(x.klados):''}</option>`).join('')}</select></label>`:''}
@@ -1138,14 +1147,17 @@ async function anWizard(tid,step){const E=ui.espa&&ui.espa.recs?ui.espa:await ap
    ${P.length?'':'<p class="small" style="color:var(--bad,#a33)">Δεν υπάρχει πρόγραμμα για φέτος. Φτιάξτε το πρώτα στο tab «Προγράμματα».</p>'}
    <div class="row" style="gap:10px;flex-wrap:wrap"><label class="field" style="margin:0"><span>Ανάληψη υπηρεσίας</span><input type="date" id="aw-s" value="${esc(w.start)}"></label>
     <label class="field" style="margin:0"><span>Λήξη (αν είναι γνωστή)</span><input type="date" id="aw-e" value="${esc(w.end)}"></label></div>
-   <label class="field" style="margin-top:10px"><span>Απόφαση τοποθέτησης (αρ. και ημερομηνία, προαιρετικά)</span><input id="aw-d" value="${esc(w.decision)}" placeholder="π.χ. 1234/10-9-2026"></label>`;
+   <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px"><label class="field" style="margin:0;width:150px"><span>Αρ. πράξης</span><input id="aw-d" value="${esc(w.decision)}" placeholder="π.χ. 45"></label>
+    <label class="field" style="margin:0"><span>Ημερομηνία πράξης</span><input type="date" id="aw-dd" value="${esc(w.decision_date)}"></label>
+    <label class="field" style="margin:0;width:190px"><span>ΑΔΑ</span><input id="aw-ada" value="${esc(w.ada)}" placeholder="π.χ. 9ΛΖΓ46ΜΤΛΗ-ΙΘΠ" autocomplete="off"></label></div>
+   <p class="small muted">Από την πράξη ανάληψης του e-Forms συμπληρώνονται μόνα τους· αλλιώς γράψτε τα εδώ (προαιρετικά).</p>`;
   if(step===3)return `<p class="small muted" style="margin-top:0">Οι ώρες κάθε ημέρας όπως στην απόφαση τοποθέτησης. Μένουν σταθερές όλη τη χρονιά, ό,τι κι αν αλλάξει στο ωρολόγιο. Αν συμπληρώνει ωράριο σε άλλο σχολείο, γράψτε μόνο τις ώρες του δικού μας.</p>
    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${DN5.map((n,i)=>`<label class="field" style="margin:0;width:72px"><span>${n}</span><input id="aw-h${i}" value="${esc(w.hours[i])}" inputmode="decimal" aria-label="Ώρες ${n}"></label>`).join('')}
     <div class="small" style="padding:0 0 10px 6px">Σύνολο εβδομάδας: <b id="aw-t">${total()}</b></div></div>`;
   const p=P.find(x=>x.id===w.program),k=p&&kindOf(p.id);
   return `<table class="tbl awsum"><tbody><tr><th>Ονοματεπώνυμο</th><td>${esc(w.name)}</td></tr><tr><th>Κλάδος</th><td>${esc(w.klados.toUpperCase())} · ${esc(w.relation)}</td></tr><tr><th>ΑΦΜ</th><td>${esc(w.afm)||'<span class="tag fix">λείπει</span>'}</td></tr>
    <tr><th>Πρόγραμμα</th><td>${p?esc(p.name)+(k?' · παρουσιολόγιο '+esc(E.kinds[k]):' · χωρίς παρουσιολόγιο ΕΣΠΑ'):'<span class="tag fix">δεν ορίστηκε</span>'}</td></tr>
-   <tr><th>Διάστημα</th><td>${w.start?'από '+fmt(w.start):'<span class="tag fix">λείπει η ανάληψη</span>'}${w.end?' έως '+fmt(w.end):''}</td></tr>${w.decision?`<tr><th>Απόφαση</th><td>${esc(w.decision)}</td></tr>`:''}
+   <tr><th>Διάστημα</th><td>${w.start?'από '+fmt(w.start):'<span class="tag fix">λείπει η ανάληψη</span>'}${w.end?' έως '+fmt(w.end):''}</td></tr>${w.decision||w.decision_date||w.ada?`<tr><th>Πράξη τοποθέτησης</th><td>${esc([w.decision,w.decision_date?'της '+fmt(w.decision_date):''].filter(Boolean).join(' '))}${w.ada?' · ΑΔΑ '+esc(w.ada):''}</td></tr>`:''}
    <tr><th>Ώρες</th><td>${esc(hSum(w.hours))||'<span class="tag fix">δεν ορίστηκαν</span>'}</td></tr></tbody></table>
    ${k&&(!w.afm||!w.start||!total())?'<p class="small muted">Μπορείτε να αποθηκεύσετε και τώρα· ό,τι λείπει φαίνεται στο tab «Έλεγχος».</p>':''}`;};
  const draw=()=>{d.innerHTML=`<div class="dlg" style="width:min(640px,94vw)"><header>${w.id?esc(w.name):'Νέος αναπληρωτής'}</header>
@@ -1159,7 +1171,7 @@ async function anWizard(tid,step){const E=ui.espa&&ui.espa.recs?ui.espa:await ap
   if($('#aw-x'))$('#aw-x').onchange=e=>{const x=others.find(o=>o.id===e.target.value);if(x){w.id=x.id;w.name=x.name;w.gender=x.gender||'';w.klados=x.klados||'';$('#aw-n').value=x.name;$('#aw-k').value=w.klados;$('#aw-g').value=w.gender;}else w.id='';};
   if(step===3)$$('#aw-b input').forEach(x=>x.oninput=()=>{read();$('#aw-t').textContent=total();});
   if($('#aw-save'))$('#aw-save').onclick=()=>run(async()=>{const tr=await api('/api/teachers/save',{...(S.teachers.find(x=>x.id===w.id)||{}),id:w.id,name:w.name,gender:w.gender,klados:w.klados,relation:w.relation,program:w.program,active:true});
-   ui.espa=await api('/api/espa/teacher',{ym:espaYm(),id:tr.teacher.id,afm:w.afm,hours:w.hours.map(h=>h||0),start:w.start,end:w.end,decision:w.decision});
+   ui.espa=await api('/api/espa/teacher',{ym:espaYm(),id:tr.teacher.id,afm:w.afm,hours:w.hours.map(h=>h||0),start:w.start,end:w.end,decision:w.decision,decision_date:w.decision_date,ada:w.ada});
    d.close();S=await api('/api/state');renderSide();toast('Αποθηκεύτηκε.');render();});};
  draw();}
 async function pAnCheck(){const E=await api('/api/espa/month',{ym:espaYm()});if(page!=='ancheck')return;ui.espa=E;
@@ -1289,22 +1301,42 @@ function pTeachers(){const T=S.teachers,dis=!isDir();
  ${T.map(t=>`<tr class="click" data-id="${t.id}"><td><b>${esc(t.name)}</b>${t.active?'':' <span class="tag off">ανενεργός</span>'}</td><td>${esc(t.klados)}</td><td>${t.relation&&t.relation!=='μόνιμος'?'<span class="muted small">δεν έχει</span>':esc(t.am)||'<span class="tag todo">λείπει</span>'}</td><td>${esc(t.relation)}</td><td>${t.gender==='m'?'του':'της'} ${esc(t.gen)}</td><td>${t.gender==='m'?'στον':'στην'} ${esc(t.acc)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Δεν υπάρχουν εκπαιδευτικοί.'+(S.snapshot?' Πατήστε «Από το Ωρολόγιο».':'')+'</div>'}</div>`;
  if($('#imp'))$('#imp').onclick=()=>run(async()=>{const r=await api('/api/teachers/import');toast(`Από το Ωρολόγιο: ${r.added} νέοι${r.updated?', '+r.updated+' με κλάδο':''}. Ελέγξτε το φύλο και τις πτώσεις.`);await load();});
  if($('#add'))$('#add').onclick=()=>editTeacher({});$$('tr[data-id]').forEach(r=>r.onclick=()=>!dis&&editTeacher(T.find(t=>t.id===r.dataset.id)));}
+function takeoverDlg(r){const d=$('#dlg'),sub=r.kind==='sub',F=(id,label,val,extra='')=>`<label class="field"${extra}><span>${label}</span><input id="${id}" value="${esc(val||'')}"></label>`,
+  D=(id,label,val)=>`<label class="field"><span>${label}</span><input type="date" id="${id}" value="${esc(val||'')}"></label>`;
+ d.innerHTML=`<div class="dlg"><header>${sub?'Πράξη ανάληψης υπηρεσίας αναπληρωτή':'Ανάληψη υπηρεσίας μονίμου'}</header><div class="body" style="min-width:min(640px,92vw)">
+  <p class="small" style="margin-top:0">${r.match?`Βρέθηκε στους Εκπαιδευτικούς: <b>${esc(r.match)}</b>. Τα στοιχεία του/της ενημερώνονται.`:'<span class="tag fix">Νέο όνομα</span> Θα προστεθεί στους Εκπαιδευτικούς. Αν υπάρχει ήδη με άλλη γραφή, διαλέξτε τον/την:'}</p>
+  ${r.match?'':`<label class="field"><span>Υπάρχει ήδη;</span><select id="tk-tid"><option value="">— όχι, νέο πρόσωπο —</option>${S.teachers.map(x=>`<option value="${x.id}">${esc(x.name)}${x.klados?' · '+esc(x.klados):''}</option>`).join('')}</select></label>`}
+  <div class="grid2">${F('tk-name','Ονοματεπώνυμο (επώνυμο πρώτα)',r.name)}${F('tk-klados','Κλάδος',r.klados)}
+  ${sub?`<label class="field"><span>Σχέση εργασίας</span><select id="tk-rel"><option ${r.relation!=='ωρομίσθιος'?'selected':''}>αναπληρωτής</option><option ${r.relation==='ωρομίσθιος'?'selected':''}>ωρομίσθιος</option></select></label>`:F('tk-am','Αριθμός Μητρώου',r.am)}
+  ${D('tk-start','Ημερομηνία ανάληψης *',r.start)}</div>
+  ${sub?`<h3 style="margin:14px 0 6px;font-size:15px">Πράξη τοποθέτησης – διάθεσης</h3><div class="grid2">${F('tk-dec','Αριθμός',r.decision)}${D('tk-decd','Ημερομηνία πράξης',r.decision_date)}${F('tk-ada','ΑΔΑ',r.ada)}${D('tk-end','Λήξη (αν είναι γνωστή)',r.end)}</div>
+   <p class="small muted">Ό,τι δεν έγραψε ο/η εκπαιδευτικός συμπληρώνεται εδώ ή αργότερα στους Αναπληρωτές. Το πρόγραμμα, ο ΑΦΜ και οι ώρες ορίζονται εκεί.</p>`
+  :`<p class="small muted">${r.organic?'Οργανική θέση: '+esc(r.organic)+'. ':''}Η ημερομηνία ανάληψης κρατιέται στα στοιχεία του/της εκπαιδευτικού.</p>`}</div>
+  <footer><span class="small" id="tk-err" role="alert" style="color:var(--bad,#a33);margin-right:auto"></span><button class="btn" id="tk-cx">Άκυρο</button><button class="btn primary" id="tk-ok">Καταχώριση</button></footer></div>`;
+ d.showModal();$('#tk-cx').onclick=()=>d.close();const v=id=>$('#'+id)?$('#'+id).value:undefined;
+ if($('#tk-tid'))$('#tk-tid').onchange=e=>{const x=S.teachers.find(t=>t.id===e.target.value);if(x){$('#tk-name').value=x.name;if(!$('#tk-klados').value)$('#tk-klados').value=x.klados||'';}};
+ $('#tk-ok').onclick=()=>run(async()=>{if(!v('tk-start')){$('#tk-err').textContent='Γράψτε την ημερομηνία ανάληψης.';return;}
+  const q={inbox_id:r.inbox_id,tid:r.tid||v('tk-tid')||'',name:v('tk-name'),klados:v('tk-klados'),start:v('tk-start')};
+  if(sub)Object.assign(q,{relation:v('tk-rel'),decision:v('tk-dec'),decision_date:v('tk-decd'),ada:(v('tk-ada')||'').replace(/\s+/g,'').toUpperCase(),end:v('tk-end')});else q.am=v('tk-am');
+  const res=await api('/api/inbox/takeover',q);d.close();ui.espa=null;S=await api('/api/state');renderSide();
+  toast(sub?(res.new?'Προστέθηκε στους Αναπληρωτές· ορίστε πρόγραμμα, ΑΦΜ και ώρες.':'Ενημερώθηκαν τα στοιχεία του/της αναπληρωτή.'):(res.new?'Προστέθηκε στους Εκπαιδευτικούς.':'Καταχωρίστηκε η ανάληψη υπηρεσίας.'));pInbox();});}
 function editTeacher(t){const d=$('#dlg');
  d.innerHTML=`<div class="dlg"><header>${t.id?'Εκπαιδευτικός':'Νέος/νέα εκπαιδευτικός'}</header><div class="body" style="min-width:min(620px,90vw)"><div class="grid2">
  <label class="field"><span>Ονοματεπώνυμο (Επώνυμο Όνομα) <b>*</b></span><input id="t-name" value="${esc(t.name)}"></label>
  <label class="field"><span>Φύλο (για «στον/στην», «του/της»)</span><select id="t-gender"><option value="f" ${t.gender!=='m'?'selected':''}>Γυναίκα</option><option value="m" ${t.gender==='m'?'selected':''}>Άνδρας</option></select></label>
  <label class="field"><span>Γενική</span><input id="t-gen" value="${esc(t.gen)}"></label><label class="field"><span>Αιτιατική</span><input id="t-acc" value="${esc(t.acc)}"></label>
  <label class="field"><span>Κλάδος</span><input id="t-klados" value="${esc(t.klados)}" placeholder="π.χ. ΠΕ70"></label><label class="field" id="t-amf"><span>Αριθμός Μητρώου</span><input id="t-am" value="${esc(t.am)}"></label>
+ <label class="field" id="t-stf"><span>Ανάληψη υπηρεσίας (φέτος)</span><input type="date" id="t-start" value="${esc(t.start||'')}"></label>
  <label class="field"><span>Σχέση εργασίας</span><select id="t-relation">${S.relations.map(r=>`<option ${t.relation===r?'selected':''}>${r}</option>`).join('')}</select></label>
  <label class="field" id="t-progf"><span>Πρόγραμμα (λογότυπο στην απόφαση) · <button type="button" class="btn link" id="t-progs">διαχείριση</button></span><select id="t-program"><option value="">— χωρίς πρόγραμμα —</option>${(S.programs||[]).map(p=>`<option value="${p.id}" ${t.program===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  <label class="field"><span>&nbsp;</span><label><input type="checkbox" id="t-active" ${t.active!==false?'checked':''}> Ενεργός/ή φέτος</label></label></div>
  <p class="muted small">Οι πτώσεις προτείνονται αυτόματα από το ονοματεπώνυμο και το φύλο· διορθώστε τες αν χρειάζεται. <button class="btn link" id="sugg">Νέα πρόταση</button></p></div>
  <footer>${t.id?'<button class="btn danger" id="del">Διαγραφή</button><span class="grow"></span>':''}<button class="btn" id="cx">Άκυρο</button><button class="btn primary" id="ok">Αποθήκευση</button></footer></div>`;
  d.showModal();$('#cx').onclick=()=>d.close();const sug=async(force)=>{const r=await api('/api/teachers/cases',{name:$('#t-name').value,gender:(t.id||ui.gTouched)?$('#t-gender').value:''});if(!t.id&&!ui.gTouched)$('#t-gender').value=r.gender;if(force||!$('#t-gen').value)$('#t-gen').value=r.gen;if(force||!$('#t-acc').value)$('#t-acc').value=r.acc;};
- $('#t-progs').onclick=()=>{d.close();go('programs');};const rel=()=>{const perm=$('#t-relation').value==='μόνιμος';$('#t-progf').style.display=perm?'none':'';$('#t-amf').style.display=perm?'':'none';};rel();$('#t-relation').onchange=rel;
+ $('#t-progs').onclick=()=>{d.close();go('programs');};const rel=()=>{const perm=$('#t-relation').value==='μόνιμος';$('#t-progf').style.display=perm?'none':'';$('#t-amf').style.display=perm?'':'none';$('#t-stf').style.display=perm?'':'none';};rel();$('#t-relation').onchange=rel;
  $('#t-name').onchange=()=>run(()=>sug(!t.id));ui.gTouched=false;$('#t-gender').onchange=()=>{ui.gTouched=true;run(()=>sug(true));};$('#sugg').onclick=()=>run(()=>sug(true));
  if($('#del'))$('#del').onclick=()=>{if(confirm('Διαγραφή του/της '+t.name+';'))run(async()=>{await api('/api/teachers/delete',{id:t.id});d.close();await load();});};
- $('#ok').onclick=()=>run(async()=>{await api('/api/teachers/save',{id:t.id,name:$('#t-name').value,gender:$('#t-gender').value,gen:$('#t-gen').value,acc:$('#t-acc').value,klados:$('#t-klados').value,am:$('#t-am').value,relation:$('#t-relation').value,program:$('#t-program').value,active:$('#t-active').checked});d.close();toast('Αποθηκεύτηκε.');await load();});}
+ $('#ok').onclick=()=>run(async()=>{await api('/api/teachers/save',{id:t.id,name:$('#t-name').value,gender:$('#t-gender').value,gen:$('#t-gen').value,acc:$('#t-acc').value,klados:$('#t-klados').value,am:$('#t-am').value,start:$('#t-start').value,relation:$('#t-relation').value,program:$('#t-program').value,active:$('#t-active').checked});d.close();toast('Αποθηκεύτηκε.');await load();});}
 
 // ---------------------------------------------------------------- Ρυθμίσεις εφαρμογής
 function pSettings(){const su=S.suite;

@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -457,6 +457,10 @@ class Handler(BaseHTTPRequestHandler):
             if a == '/api/inbox/config':
                 inbox.save_config(req)
                 return inbox_state()
+            if a == '/api/inbox/takeover_prepare':
+                return analipsi.prepare(req['id'])
+            if a == '/api/inbox/takeover':
+                r = analipsi.apply(req); log('takeover', r['kind'], 'new' if r['new'] else 'existing'); return r
             if a == '/api/inbox/take':
                 return inbox.take(req['id'])
             if a == '/api/inbox/status':

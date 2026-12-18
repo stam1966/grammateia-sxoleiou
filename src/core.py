@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.27'
+VERSION = '0.2.28'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -272,7 +272,7 @@ def save_school(req):
 
 # ---------------------------------------------------------------- εκπαιδευτικοί
 RELATIONS = ('μόνιμος', 'αναπληρωτής', 'ωρομίσθιος')
-TEACHER_FIELDS = ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation', 'program', 'active', 'notes')
+TEACHER_FIELDS = ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation', 'program', 'active', 'notes', 'start')
 
 
 def teachers():
@@ -295,6 +295,8 @@ def _clean_teacher(t, old=None):
     t['active'] = t.get('active', True) is not False
     t['notes'] = str(t.get('notes') or '').strip()[:500]
     t['program'] = str(t.get('program') or '')[:40] if t['relation'] != 'μόνιμος' else ''
+    # ανάληψη υπηρεσίας μονίμου (των αναπληρωτών είναι στα στοιχεία ΕΣΠΑ, parousiologio)
+    t['start'] = check_date(t.get('start'), 'Ανάληψη υπηρεσίας', False) if t['relation'] == 'μόνιμος' else ''
     if t['relation'] != 'μόνιμος':
         t['am'] = ''                     # οι αναπληρωτές και οι ωρομίσθιοι δεν έχουν αριθμό μητρώου
     return t

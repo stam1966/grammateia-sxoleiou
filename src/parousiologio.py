@@ -72,6 +72,29 @@ def save_program(req):
     return store.update(path(), fn, {})[1]
 
 
+def clean_ada(s):
+    """ΑΔΑ της Διαύγειας (π.χ. 9ΛΖΓ46ΜΤΛΗ-ΙΘΠ): κεφαλαία, χωρίς κενά."""
+    s = re.sub(r'\s+', '', str(s or '')).upper()[:30]
+    if s and not re.fullmatch(r'[0-9A-ZΑ-Ω]+(-[0-9A-ZΑ-Ω]+)*', s):
+        raise ValueError('Ο ΑΔΑ έχει μόνο γράμματα, αριθμούς και παύλα (π.χ. 9ΛΖΓ46ΜΤΛΗ-ΙΘΠ).')
+    return s
+
+
+def split_act(act, act_date=''):
+    """«45/12-09-2026» → ('45', '2026-09-12'), όταν η ημερομηνία δεν δόθηκε χωριστά."""
+    act = ' '.join(str(act or '').split())
+    if act_date:
+        return act, act_date
+    m = re.match(r'^(.*?)\s*/\s*(\d{1,2})[-./](\d{1,2})[-./](\d{2}|\d{4})$', act)
+    if not m or not m.group(1):
+        return act, ''
+    y = m.group(4) if len(m.group(4)) == 4 else '20' + m.group(4)
+    try:
+        return m.group(1), dt.date(int(y), int(m.group(3)), int(m.group(2))).isoformat()
+    except ValueError:
+        return act, ''
+
+
 def save_teacher(req):
     tid = str(req.get('id') or '')
     if not any(t['id'] == tid for t in core.teachers()):
@@ -89,6 +112,8 @@ def save_teacher(req):
     if afm and len(afm) != 9:
         raise ValueError('Ο ΑΦΜ έχει 9 ψηφία.')
     rec = {'afm': afm, 'hours': hours, 'decision': ' '.join(str(req.get('decision') or '').split())[:120],
+           'decision_date': core.check_date(req.get('decision_date'), 'Ημερομηνία πράξης', False),
+           'ada': clean_ada(req.get('ada')),
            'start': core.check_date(req['start'], 'Ανάληψη υπηρεσίας') if req.get('start') else '',
            'end': core.check_date(req['end'], 'Λήξη') if req.get('end') else ''}
     if rec['start'] and rec['end'] and rec['end'] < rec['start']:

@@ -31,6 +31,9 @@ PARENT_FIELDS = {'student', 'student_gender', 'student_gender_label', 'class', '
                  'tel', 'date', 'leave_time', 'leave_time_label', 'street', 'no', 'city', 'tk', 'kids', 'p_name', 'drasi', 'drasi_label', 'activity',
                  'activity_date', 'activity_date_to', 'activity_place', 'consent'} | {'zone_%d%s' % (i, s) for i in range(6) for s in ('', '_label')} \
     | {'c%d_%s' % (i, k) for i in range(1, 5) for k in ('name', 'class', 'class_label', 'time', 'pick')}
+# Ανάληψη υπηρεσίας εκπαιδευτικών (e-Forms 0.9.23+): μόνο όσα χρειάζονται (όχι ΑΔΤ, διεύθυνση, τηλέφωνα)
+TAKEOVER_FORMS = {'takeover_perm': 'Ανάληψη υπηρεσίας (μόνιμος)', 'takeover_sub': 'Πράξη ανάληψης υπηρεσίας (αναπληρωτής)'}
+TAKEOVER_FIELDS = {'surname', 'name', 'fullname', 'branch', 'organic', 'registry', 'role', 'role_label', 'date', 'act', 'act_date', 'ada'}
 LOCK = threading.Lock()
 STATUS = {'checking': False, 'last': '', 'error': '', 'found': 0}
 
@@ -148,6 +151,15 @@ def _body_line(text, label):
     return m.group(1).strip() if m else ''
 
 
+def klados_of(branch):
+    """«ΠΕ70 – Δασκάλων» → «ΠΕ70»· αλλιώς ό,τι γράφτηκε, χωρίς κενά."""
+    b = ' '.join(str(branch or '').split())
+    m = re.search(r'\b(ΠΕ|ΤΕ|ΔΕ|ΥΕ|PE|TE|DE)\s*(\d{2,3}(?:\.\d{1,2})?)', b.upper())
+    if m:
+        return {'PE': 'ΠΕ', 'TE': 'ΤΕ', 'DE': 'ΔΕ'}.get(m.group(1), m.group(1)) + m.group(2)
+    return b.split(' – ')[0].split(' - ')[0].replace(' ', '').upper()[:20]
+
+
 def parse_message(raw):
     """Ένα μήνυμα (bytes) → στοιχεία αίτησης άδειας, ή None αν δεν είναι αίτηση άδειας του e-Forms."""
     m = email.message_from_bytes(raw, policy=email.policy.default)
@@ -182,6 +194,16 @@ def parse_message(raw):
             'received': _body_line(text, 'Ημερομηνία παραλαβής')[:40] or _dec(m.get('Date'))[:60],
             'sender': (_body_line(text, 'Αποστολέας') or '')[:120], 'sender_email': (_body_line(text, 'Email αποστολέα') or '')[:200],
             'signed': eforms.signed(pdf[1]), 'pdf_name': pdf[0][:120], '_pdf': pdf[1]}
+    base_form = str(data.get('base') or data.get('form') or '')
+    if base_form.startswith('takeover_sub'):                      # και αντίγραφα του εντύπου (π.χ. takeover_sub_plain)
+        base_form = 'takeover_sub'
+    if base_form in TAKEOVER_FORMS:
+        keep = {k: ' '.join(str(v).split())[:160] for k, v in f.items() if k in TAKEOVER_FIELDS and isinstance(v, (str, int, float))}
+        who = keep.get('fullname') or ' '.join(x for x in (keep.get('surname'), keep.get('name')) if x)
+        if not who:
+            return None
+        return {**base, 'form': base_form, 'type_label': TAKEOVER_FORMS[base_form], 'person': who[:160],
+                'klados': klados_of(keep.get('branch'))[:40], 'from': keep.get('date', '')[:10], 'to': '', 'days': '', 'data': keep}
     if data.get('form') in PARENT_FORMS:
         keep = {k: ' '.join(str(v).split())[:160] for k, v in f.items() if k in PARENT_FIELDS and isinstance(v, (str, int, float))}
         if not (keep.get('student') or keep.get('c1_name')):
@@ -326,7 +348,7 @@ def check(connect=None):
                 h = email.message_from_bytes(hd[0][1], policy=email.policy.default)
                 subject = _dec(h.get('Subject'))
                 low = subject.lower()
-                if SUBJECT_MARK not in subject or not any(w in low for w in ('άδει', 'ολοήμερ', 'συμμετοχ', 'εκδρομ')):
+                if SUBJECT_MARK not in subject or not any(w in low for w in ('άδει', 'ολοήμερ', 'συμμετοχ', 'εκδρομ', 'ανάληψ')):
                     continue
                 mid = (h.get('Message-ID') or '').strip()
                 if mid and hashlib.sha1(mid.encode('utf-8', 'replace')).hexdigest()[:16] in known:
