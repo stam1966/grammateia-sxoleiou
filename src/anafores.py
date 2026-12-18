@@ -32,7 +32,7 @@ PRESETS = [
                                                      _c('mother'), _c('mother_surname')]},
 ]
 for _p in PRESETS:
-    _p.update(preset=True, sections=[], per_section=True, numbered=True, title=_p.get('title') or _p['name'])
+    _p.update(preset=True, sections=[], per_section=True, numbered=True, header=False, sign=False, title=_p.get('title') or _p['name'])
 
 
 def path():
@@ -70,7 +70,8 @@ def clean(req):
         raise ValueError('Μέχρι 20 στήλες.')
     return {'name': name, 'title': ' '.join(str(req.get('title') or name).split())[:120], 'cols': cols,
             'sections': [str(s)[:20] for s in req.get('sections') or []][:30], 'per_section': bool(req.get('per_section', True)),
-            'numbered': bool(req.get('numbered', True))}
+            'numbered': bool(req.get('numbered', True)),
+            'header': bool(req.get('header')), 'sign': bool(req.get('sign'))}
 
 
 def save(req):
@@ -165,9 +166,43 @@ def _e(s):
     return html.escape(str(s or ''), quote=True)
 
 
+_EMBLEM = []
+
+
+def emblem_uri():
+    """Το εθνόσημο της βάσης των αποφάσεων, ως data URI (κενό αν λείπει)."""
+    if not _EMBLEM:
+        try:
+            import base64, compose
+            with zipfile.ZipFile(compose.DEFAULT_BASE) as z:
+                _EMBLEM.append('data:image/png;base64,' + base64.b64encode(z.read('word/media/image1.png')).decode())
+        except Exception:
+            _EMBLEM.append('')
+    return _EMBLEM[0]
+
+
+def header_html(school):
+    """Κεφαλίδα όπως στις αποφάσεις: εθνόσημο, Ελληνική Δημοκρατία, Υπουργείο, Περιφερειακή Δ/νση, Δ/νση Εκπαίδευσης,
+    σχολείο. Χωρίς διεύθυνση, τηλέφωνο, email και πληροφορίες."""
+    lines = ['ΕΛΛΗΝΙΚΗ ΔΗΜΟΚΡΑΤΙΑ']
+    for k in ('ministry', 'region', 'directorate_head'):
+        lines += [x for x in str(school.get(k) or '').splitlines() if x.strip()]
+    img = emblem_uri()
+    return '<div class="hd">%s%s<div class="hs">%s</div></div>' % (
+        '<img src="%s" alt="">' % img if img else '', ''.join('<div>%s</div>' % _e(x) for x in lines), _e(school.get('name')))
+
+
+def sign_html(school, today):
+    import docgen
+    name = school.get('director_formal') or school.get('director') or ''
+    return '<div class="sg"><div>%s, %s</div><div>%s</div><div class="sp"></div><div>%s</div></div>' % (
+        _e(school.get('place') or 'Λαμία'), today.strftime('%d/%m/%Y'), _e(docgen.director_title(school)), _e(name))
+
+
 def print_html(rid, only=''):
     rep = get(rid)
     school = core.school()
+    hd, sg = header_html(school), sign_html(school, dt.date.today())
     land = len(rep['cols']) + rep.get('numbered', True) > 6
     pages = []
     today = dt.date.today()
@@ -176,24 +211,33 @@ def print_html(rid, only=''):
         body = ''.join('<tr>%s%s</tr>' % ('<td class="n">%d</td>' % i if rep.get('numbered', True) else '',
                                           ''.join('<td>%s</td>' % _e(value(s, c['key'])) for c in rep['cols']))
                        for i, s in enumerate(rows, 1))
-        pages.append('<section class="page"><div class="sch">%s</div><h1>%s</h1>%s<table><thead><tr>%s%s</tr></thead><tbody>%s</tbody></table>'
-                     '<div class="ft">%d %s · %s</div></section>' % (
-                         _e(school.get('name')), _e(rep['title']), ('<div class="sub">Τμήμα %s</div>' % _e(sec)) if sec else '',
+        pages.append('<section class="page">%s<div class="sch">%s</div><h1>%s</h1>%s<table><thead><tr>%s%s</tr></thead><tbody>%s</tbody></table>'
+                     '<div class="ft">%d %s · %s</div>%s</section>' % (
+                         hd, _e(school.get('name')), _e(rep['title']), ('<div class="sub">Τμήμα %s</div>' % _e(sec)) if sec else '',
                          '<th class="n">Α/Α</th>' if rep.get('numbered', True) else '', head,
                          body or '<tr><td colspan="30">Κανένας μαθητής.</td></tr>', len(rows), 'μαθητής' if len(rows) == 1 else 'μαθητές',
-                         today.strftime('%d/%m/%Y')))
+                         today.strftime('%d/%m/%Y'), sg))
     css = ('@page{size:A4 %s;margin:12mm}body{margin:0;font:11.5px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea}'
            '.page{background:#fff;margin:10px auto;padding:10mm;box-sizing:border-box;break-after:page;width:%s}'
            '.sch{font-size:11px;color:#333}h1{font-size:15px;margin:6px 0 2px}.sub{font-weight:bold;margin-bottom:8px}'
            'table{border-collapse:collapse;width:100%%;margin-top:6px}th,td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top}'
            'th{background:#eee;font-size:10.5px}td.n,th.n{width:28px;text-align:center}tr{break-inside:avoid}.ft{margin-top:6px;font-size:10px;color:#444}'
            '.bar{position:sticky;top:0;background:#1F4A4D;color:#fff;padding:8px 14px;font:14px Arial;display:flex;gap:12px;align-items:center}'
-           '.bar button{font:inherit;padding:4px 12px;cursor:pointer}'
+           '.bar button{font:inherit;padding:4px 12px;cursor:pointer}.bar label{display:flex;gap:5px;align-items:center;cursor:pointer}.bar .grow{flex:1}'
+           '.hd{width:100mm;text-align:center;font-size:10.5px;line-height:1.3;margin-bottom:10px}.hd img{width:15mm;height:auto;display:block;margin:0 auto 3px}'
+           '.hd .hs{font-weight:bold;margin-top:1px}.sg{width:70mm;margin:14px 0 0 auto;text-align:center;font-size:12px;line-height:1.5;break-inside:avoid}'
+           '.sg .sp{height:16mm}body:not(.h) .hd,body:not(.s) .sg,body.h .sch{display:none}'
            '@media print{body{background:#fff}.bar{display:none}.page{margin:0;width:auto;padding:0}}') % (
         ('landscape', '273mm') if land else ('portrait', '186mm'))
-    return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>%s</title><style>%s</style><div class="bar"><b>%s</b>'
-            '<span>Εκτύπωση ή «Αποθήκευση ως PDF».</span><button onclick="print()">Εκτύπωση</button></div>%s</html>') % (
-        _e(rep['name']), css, _e(rep['name']), ''.join(pages))
+    js = ('<script>(function(){var k="rep_hs_%s",b=document.body,v={h:%s,s:%s};try{var o=JSON.parse(localStorage.getItem(k)||"null");if(o)v=o}catch(e){}'
+          'function set(){b.classList.toggle("h",!!v.h);b.classList.toggle("s",!!v.s);document.getElementById("o-h").checked=!!v.h;document.getElementById("o-s").checked=!!v.s}'
+          'set();["h","s"].forEach(function(n){document.getElementById("o-"+n).onchange=function(e){v[n]=e.target.checked;set();try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}})})()</script>') % (
+        re.sub(r'\W', '', rid) + '_%d%d' % (bool(rep.get('header')), bool(rep.get('sign'))),     # αλλαγή στην αναφορά → ξανά οι ρυθμίσεις της
+        'true' if rep.get('header') else 'false', 'true' if rep.get('sign') else 'false')
+    return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>%s</title><style>%s</style><body><div class="bar"><b>%s</b>'
+            '<label><input type="checkbox" id="o-h"> Κεφαλίδα (εθνόσημο, Υπουργείο, σχολείο)</label><label><input type="checkbox" id="o-s"> Υπογραφή Διευθυντή</label>'
+            '<span class="grow"></span><button onclick="print()">Εκτύπωση</button></div>%s%s</body></html>') % (
+        _e(rep['name']), css, _e(rep['name']), ''.join(pages), js)
 
 
 # ---------------------------------------------------------------- Excel

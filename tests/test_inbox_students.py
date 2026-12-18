@@ -203,6 +203,13 @@ class Students(Base):
         h = anafores.print_html('p3')
         self.assertIn('Τηλ. πατέρα/κηδεμόνα (σταθερό - κινητό)', h); self.assertIn('Άλλο τηλ. 1', h)
         self.assertNotIn('κηδεμόνας</th>', h)                                                 # χωρίς ονόματα γονέων
+        core.save_school({'name': 'Σχολείο Χ', 'director': 'Ιωάννου Μαρία', 'directorate_head': 'Δ/ΝΣΗ Π.Ε. Χ', 'phone': '2231099999'})
+        r2 = anafores.save({'name': 'Με κεφαλίδα', 'cols': [{'key': 'surname', 'label': 'Επώνυμο'}], 'header': True, 'sign': True})['saved']
+        self.assertTrue(r2['header'] and r2['sign'])
+        h = anafores.print_html(r2['id'])
+        self.assertIn('ΕΛΛΗΝΙΚΗ ΔΗΜΟΚΡΑΤΙΑ', h); self.assertIn('Δ/ΝΣΗ Π.Ε. Χ', h); self.assertIn('data:image/png;base64,', h)
+        self.assertIn('Η Διευθύντρια', h); self.assertIn('Ιωάννου Μαρία', h); self.assertNotIn('2231099999', h)   # χωρίς τηλέφωνο σχολείου
+        self.assertIn('v={h:true,s:true}', h); self.assertIn('v={h:false,s:false}', anafores.print_html('p1'))
         students.drop_field('g1_mobile'); self.assertNotIn('g1_mobile', students.load()['students'][0])
         with self.assertRaises(ValueError):
             students.drop_field('am')
