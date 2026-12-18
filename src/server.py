@@ -473,7 +473,7 @@ class Handler(BaseHTTPRequestHandler):
         if a.startswith('/api/cal/'):                               # ημερολόγιο και υπενθυμίσεις
             ym = req.get('ym') or core.today()[:7]
             if a == '/api/cal/pending':
-                return imerologio.pending()
+                return imerologio.pending(ahead=max(1, min(31, int(req.get('ahead') or 7))))
             if a == '/api/cal/done':
                 imerologio.set_done(req.get('key'), bool(req.get('value', True)))
             elif a == '/api/cal/task':

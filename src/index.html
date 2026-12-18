@@ -248,6 +248,8 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .rphelp{max-width:1100px;margin-bottom:12px}.rphelp ol{margin:6px 0 0;padding-left:20px}.rphelp li{margin:2px 0}
 .repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;max-width:1100px}.repcard{background:var(--surface,#fff);border:1px solid var(--line,#D6DDD8);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:118px}
 .rbgrid{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:12px}@media(max-width:760px){.rbgrid{grid-template-columns:1fr}}
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}.tchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit;color:var(--ink);text-align:left}.tchip:hover{border-color:var(--slate)}.tchip span{font-size:12.5px;color:var(--muted)}
+.todaybox{margin-bottom:6px}
 .rbpick{max-height:34vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 10px 8px;margin-top:6px;columns:2 220px}.rbpick .sh{break-inside:avoid;margin:6px 0 2px;display:flex;gap:8px;align-items:center}.rbpick label{display:flex;gap:6px;break-inside:avoid}
 .rbav{max-height:44vh;overflow:auto;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 10px 8px}
 .symact summary{display:flex;gap:8px;align-items:center;cursor:pointer;flex-wrap:wrap}.rbsel{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}.rbsel li{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#D6DDD8);border-radius:8px;padding:4px 6px;background:var(--surface,#fff)}
@@ -402,7 +404,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
  const base=addD(today,today.getDay()===0?1:today.getDay()===6?2:1-today.getDay()),mon=addD(base,7*(ui.wk||0)),fri=addD(mon,4);
  let L={entries:[]};
  if(S.leaves_ok){try{L=await api('/api/leaves/list',{year:S.sy,teacher_id:''});}catch(e){}}
- let C={due:[],soon:[]};try{C=await api('/api/cal/pending',{});}catch(e){}
+ let C={due:[],soon:[]};try{C=await api('/api/cal/pending',{ahead:14});}catch(e){}
  if(page!=='home')return;
  const live=L.entries.filter(e=>!e.cancelled);
  const wk=live.filter(e=>e.from<=iso(fri)&&e.to>=iso(mon)).sort((a,b)=>a.from.localeCompare(b.from)||a.teacher.name.localeCompare(b.teacher.name,'el'));
@@ -426,7 +428,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
  const big=(f,t,sub,kb,main)=>`<button class="big ${main?'pri':''}" data-f="${f}"><span><b>${t}</b><small>${sub}</small></span>${kb?`<kbd>${kb}</kbd>`:''}</button>`;
  const nowk=!ui.wk;
  $('#content').innerHTML=`<div class="today">
- <div class="tcol">${calHome(C)}${S.leaves_ok?`<section aria-labelledby="wk-h"><div class="th"><h2 id="wk-h">${nowk?'Ποιοι λείπουν αυτή την εβδομάδα':'Ποιοι λείπουν, '+weekRange(mon)}</h2>
+ <div class="tcol">${todayBox(live.filter(e=>e.from<=S.today&&e.to>=S.today).sort((a,b)=>a.teacher.name.localeCompare(b.teacher.name,'el')),C,S.leaves_ok)}${soonBox(C)}${S.leaves_ok?`<section aria-labelledby="wk-h"><div class="th"><h2 id="wk-h">${nowk?'Ποιοι λείπουν αυτή την εβδομάδα':'Ποιοι λείπουν, '+weekRange(mon)}</h2>
    <button class="iconbtn" id="wk-p" title="Προηγούμενη εβδομάδα" aria-label="Προηγούμενη εβδομάδα">${ic('left')}</button>${nowk?'':'<button class="btn small" id="wk-0">Αυτή η εβδομάδα</button>'}<button class="iconbtn" id="wk-n" title="Επόμενη εβδομάδα" aria-label="Επόμενη εβδομάδα">${ic('right')}</button></div>
    <div class="wholist">${rows||`<p class="muted" style="padding:14px 2px">${nowk?'Κανείς δεν έχει άδεια αυτή την εβδομάδα.':'Δεν υπάρχουν άδειες την εβδομάδα '+weekRange(mon)+'.'}</p>`}</div></section>`:''}
   ${notes.map(n=>`<div class="callout">${n}</div>`).join('')}
@@ -868,6 +870,17 @@ function calItem(o,today){const late=!o.done&&o.date<today;
  return `<div class="calit ${o.done?'done':late?'late':''}"><div class="grow"><b>${esc(o.title)}</b><div class="small muted">${o.date===today?'σήμερα':calDay(o.date)}${late?' · εκκρεμεί'+(o.older?` (και ${o.older} ${o.older===1?'προηγούμενη':'προηγούμενες'})`:''):''}${o.done?' · έγινε':''}${o.note?' · '+esc(o.note):''}</div></div>
   ${o.page&&calOk(o.page)?`<button class="btn small" data-cgo="${o.page}">${esc(PAGES[o.page][0])}</button>`:''}
   <button class="btn small ${o.done?'':'primary'}" data-cdone="${esc(o.key)}" data-v="${o.done?0:1}">${o.done?'Αναίρεση':'Έγινε'}</button></div>`;}
+// Αρχική: «Σήμερα» (ποιοι λείπουν, τι εκκρεμεί) και «Έρχονται» (υποχρεώσεις 14 ημερών)
+function todayBox(absent,C,leavesOk){const wd=d=>['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'][dt(d).getDay()]+' '+dt(d).getDate()+'/'+(dt(d).getMonth()+1);
+ const who=absent.map(e=>`<button class="tchip" data-e="${e.id}" title="Άνοιγμα της απόφασης"><b>${esc(e.teacher.name)}</b><span>${e.to===S.today?'μόνο σήμερα':'έως '+wd(e.to)}</span></button>`).join('');
+ const empty=!absent.length&&!C.due.length;
+ return `<section class="calhome todaybox" aria-labelledby="td-h"><div class="th"><h2 id="td-h">Σήμερα</h2></div>
+  ${leavesOk?`<div class="small muted" style="margin:2px 0 6px">${absent.length?(absent.length===1?'Λείπει 1 εκπαιδευτικός':'Λείπουν '+absent.length+' εκπαιδευτικοί'):'Δεν λείπει κανείς.'}</div>${who?`<div class="tchips">${who}</div>`:''}`:''}
+  ${C.due.length?`<div class="small muted" style="margin:12px 0 4px">Εκκρεμεί</div>${C.due.map(o=>calItem(o,C.today)).join('')}`:leavesOk?'':'<p class="muted">Δεν εκκρεμεί τίποτα.</p>'}
+  ${empty&&leavesOk?'<div class="small muted" style="margin-top:6px">Καμία υποχρέωση για σήμερα.</div>':''}</section>`;}
+function soonBox(C){if(!C.soon.length)return '';
+ return `<section class="calhome" aria-labelledby="cal-h"><div class="th"><h2 id="cal-h">Έρχονται</h2><span class="small muted">τις επόμενες 14 ημέρες</span><span class="grow"></span><button class="btn small" data-f2="cal">${ic('cal')} Ημερολόγιο</button></div>
+  ${C.soon.map(o=>calItem(o,C.today)).join('')}</section>`;}
 function calHome(C){if(!C.due.length&&!C.soon.length)return '';
  return `<section class="calhome" aria-labelledby="cal-h"><div class="th"><h2 id="cal-h">${C.due.length?'Εκκρεμότητες':'Έρχονται'}</h2><span class="grow"></span><button class="btn small" data-f2="cal">${ic('cal')} Ημερολόγιο</button></div>
   ${C.due.map(o=>calItem(o,C.today)).join('')}${C.due.length&&C.soon.length?'<div class="small muted" style="margin:10px 0 4px">Τις επόμενες ημέρες</div>':''}${C.soon.map(o=>calItem(o,C.today)).join('')}</section>`;}
