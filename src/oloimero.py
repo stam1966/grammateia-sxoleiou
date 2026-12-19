@@ -33,6 +33,34 @@ def path(sy):
     return core.data_dir() / 'oloimero' / ('%s.json' % check_sy(sy))
 
 
+def _enrich(kids):
+    """Διεύθυνση, τηλέφωνο και φύλο που λείπουν, από τους «Μαθητές» (με το ονοματεπώνυμο). Δεν αποθηκεύονται εδώ:
+    αν αλλάξουν στους Μαθητές, φαίνονται αμέσως. Ό,τι έχει γραφτεί στο ολοήμερο έχει προτεραιότητα."""
+    try:
+        import students, anafores
+        rows = students.load()['students']
+    except Exception:
+        return kids
+    if not rows:
+        return kids
+    idx = {}
+    for x in rows:
+        tels = []
+        for k in ('g1_mobile', 'g2_mobile', 'g1_phone1', 'g2_phone1', 'mobile', 'phone1'):
+            v = ' '.join(str(x.get(k) or '').split())
+            if v and v not in tels:
+                tels.append(v)
+        idx[_key(' '.join((x.get('surname', '') + ' ' + x.get('name', '')).split()))] = {
+            'address': anafores.value(x, 'address'), 'phone': ' - '.join(tels[:2]), 'gender': _gender(x.get('gender'))}
+    out = []
+    for k in kids:
+        m = idx.get(_key(k['name']))
+        if m:
+            k = {**k, **{f: m[f] for f in ('address', 'phone', 'gender') if not k.get(f) and m[f]}}
+        out.append(k)
+    return out
+
+
 def load(sy):
     d = store.read(path(sy), {}) or {}
     cfg = {**DEFAULT_CFG, **(d.get('cfg') or {})}
@@ -363,6 +391,7 @@ def active(k, on):
 
 def state(sy, on=None):
     d = load(sy)
+    d['kids'] = _enrich(d.get('kids') or [])
     cfg, kids = d['cfg'], sorted(d['kids'], key=_order)
     on = on or core.today()
     now = [k for k in kids if active(k, on)]
@@ -474,6 +503,7 @@ def print_list(sy, kind='all', on=None):
     """«Πίνακας εγγραφέντων ολοήμερου τμήματος», όπως το φύλλο του σχολείου, με σύνολα ανά τάξη και φύλο."""
     school = core.school()
     d = load(sy)
+    d['kids'] = _enrich(d.get('kids') or [])
     on = on or core.today()
     kids, sub = _pick(kind, d['cfg'], sorted(d['kids'], key=_order), on)
     rows = ''.join('<tr><td class="c">%d</td><td>%s</td><td class="c">%s</td><td class="c">%s</td><td>%s</td><td>%s</td><td class="c">%s</td><td class="c">%s</td></tr>' % (
@@ -526,6 +556,7 @@ def print_month(sy, ym, group='all'):
     """Μηνιαίο παρουσιολόγιο ανά ομάδα (πρόωρη υποδοχή / τμήμα), με σκιασμένα Σαββατοκύριακα και αργίες."""
     school = core.school()
     d = load(sy)
+    d['kids'] = _enrich(d.get('kids') or [])
     days = month_days(ym, school)
     first, last = days[0]['date'], days[-1]['date']
     cfg = d['cfg']

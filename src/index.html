@@ -963,7 +963,7 @@ async function oloQuick(){const O=ui.olo,c=O.cfg;if(!ui.oloL)ui.oloL=await api('
    'Διαλέξτε τμήμα και πατήστε την <b>ώρα αποχώρησης</b> δίπλα σε κάθε παιδί. Για πρωινή ζώνη πατήστε «Πρόωρη 7:00». Αποθηκεύεται αμέσως.',
    'Αλλαγή ώρας μέσα στη χρονιά: πατήστε την καινούργια ώρα.',
    'Αν ένα παιδί σταματήσει, πατήστε «Όχι»: γράφεται διακοπή φοίτησης από σήμερα και το ιστορικό μένει σωστό. Αν το γράψατε κατά λάθος σήμερα, απλώς σβήνεται.',
-   'Τηλέφωνο, διεύθυνση και τμήμα ολοημέρου στην καρτέλα «Εγγεγραμμένοι» → «Διόρθωση».'])+
+   'Διεύθυνση, τηλέφωνο και φύλο έρχονται από τους Μαθητές και μπαίνουν στον πίνακα για τη Διεύθυνση. Για αλλαγή ή για τμήμα ολοημέρου: καρτέλα «Εγγεγραμμένοι» → «Διόρθωση».'])+
   (!c.exits.length?`<div class="section warnbox" style="max-width:1100px">Δεν έχουν οριστεί ώρες αποχώρησης. <button class="btn small" id="oq-set">Ώρες και τμήματα</button></div>`:'')+
   `<div class="section" style="max-width:1100px;padding:0"><div class="row" style="padding:10px 12px;gap:8px;flex-wrap:wrap"><div class="seg" style="flex-wrap:wrap">${L.sections.map(s=>`<button class="${s===sec?'on':''}" data-oqs="${esc(s)}">${esc(s)} <span class="muted">${cnt(s)}</span></button>`).join('')}</div><span class="grow"></span><button class="btn small" id="oq-set2" title="Ώρες αποχώρησης, τμήματα και όρια από την εγκύκλιο.">${ic('gear')} Ώρες και τμήματα</button></div>
   <div style="overflow:auto"><table class="tbl oqt"><thead><tr><th>Ονοματεπώνυμο</th><th>Πρόωρη υποδοχή</th><th>Αποχώρηση</th><th></th></tr></thead><tbody>

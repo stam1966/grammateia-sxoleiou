@@ -75,7 +75,8 @@ class QuickTest(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp()); self.old = core.real_data_dir
         core.real_data_dir = lambda: self.tmp
         import students
-        self.st = [{'id': 's1', 'surname': 'Αλφα', 'name': 'Άννα', 'grade': 'Α', 'section': 'Α1', 'gender': 'Κ'},
+        self.st = [{'id': 's1', 'surname': 'Αλφα', 'name': 'Άννα', 'grade': 'Α', 'section': 'Α1', 'gender': 'Κ',
+                    'street': 'Οδός Παραδείγματος 1', 'tk': '35100', 'area': 'Λαμία', 'g1_mobile': '6900000001', 'g2_mobile': '6900000002'},
                    {'id': 's2', 'surname': 'Βήτα', 'name': 'Βασίλης', 'grade': 'Β', 'section': 'Β1', 'gender': 'Α'}]
         self.p = unittest.mock.patch.object(students, 'load', lambda: {'students': self.st})
         self.p.start()
@@ -106,3 +107,13 @@ class QuickTest(unittest.TestCase):
         self.assertEqual(r['action'], 'stopped'); self.assertEqual(self.kid(r, 'Βήτα Βασίλης')['end'], core.today())
         r = O.quick(SY, {'id': k['id'], 'exit': '15:00'})
         self.assertEqual(r['action'], 'back'); self.assertEqual(self.kid(r, 'Βήτα Βασίλης')['end'], '')
+
+    def test_print_fills_from_students(self):
+        r = O.quick(SY, {'student': 's1', 'exit': '15:00'})
+        def wipe(d):
+            d['kids'][0]['gender'] = ''
+        O.store.update(O.path(SY), wipe, {})
+        k = self.kid(O.state(SY), 'Αλφα Άννα')
+        self.assertEqual((k['address'], k['phone'], k['gender']), ('Οδός Παραδείγματος 1, 35100 Λαμία', '6900000001 - 6900000002', 'Κ'))
+        html = O.print_list(SY, 'all', core.today())
+        self.assertIn('Οδός Παραδείγματος 1', html); self.assertIn('6900000001', html); self.assertIn('ΚΟΡΙΤΣΙ', html.upper())
