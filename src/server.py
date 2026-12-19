@@ -443,6 +443,11 @@ class Handler(BaseHTTPRequestHandler):
             leaves_only(); parousiologio.save_program(req); return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/teacher':
             leaves_only(); parousiologio.save_teacher(req); return parousiologio.month_state(req.get('ym'))
+        if a == '/api/espa/notes':
+            leaves_only(); parousiologio.save_notes(req); return parousiologio.month_state(req.get('ym'))
+        if a == '/api/espa/bulk':
+            leaves_only(); parousiologio.bulk_note(req.get('ym'), req.get('from'), req.get('to'), req.get('note'), bool(req.get('no_hours')), req.get('tids') or None)
+            return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/mark':
             leaves_only(); parousiologio.set_mark(req.get('ym'), req.get('tid'), req.get('day'), req.get('reason'), req.get('hours'), req.get('note'))
             return parousiologio.month_state(req.get('ym'))

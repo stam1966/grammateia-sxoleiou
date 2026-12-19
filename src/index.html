@@ -213,7 +213,7 @@ html.dark .cal .cg button.in{background:#1F3B3D}html.dark .toast{background:#E4E
 html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}html.large dialog{zoom:1.15;max-height:calc(94vh / 1.15)}html.large .dlg{max-height:calc(94vh / 1.15)}
 @media print{body{overflow:visible}}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}.eday{border:1px solid var(--line,#D6DDD8);background:var(--panel,#fff);border-radius:6px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:12px;cursor:pointer;color:inherit}
-.eday .dn{font-size:11px;color:var(--muted,#5B6B6C)}.eday .dh{font-weight:700}.eday.off{background:var(--soft,#E3E7E5);cursor:default}.eday.rs{background:#FBEFD5;border-color:#E3C67A}.eday.mk{outline:2px solid #D4A017}
+.eday .dn{font-size:11px;color:var(--muted,#5B6B6C)}.eday .dh{font-weight:700}.eday.off{background:var(--soft,#E3E7E5);cursor:default}.eday{position:relative}.eday.nt{background:#E6F2EF;border-color:#9CC9BE}.eday .dnote{position:absolute;top:1px;right:3px;font-size:9px}.eday.rs{background:#FBEFD5;border-color:#E3C67A}.eday.mk{outline:2px solid #D4A017}
 .espaprog{border-top:1px solid var(--line,#D6DDD8);padding:10px 0}.espaprog:first-of-type{border-top:0}
 .olstats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.olstats>div{background:var(--panel,#fff);border:1px solid var(--line,#D6DDD8);border-radius:10px;padding:8px 14px;min-width:110px}
 .olstats b{display:block;font-size:22px}.olstats span{font-size:12px;color:var(--muted,#5B6B6C)}
@@ -1208,21 +1208,24 @@ function espaRender(){const E=ui.espa,ym=E.ym;
  const mname=new Date(ym+'-01T12:00').toLocaleDateString('el-GR',{month:'long',year:'numeric'});
  const shift=k=>{const d=new Date(ym+'-01T12:00');d.setMonth(d.getMonth()+k);ui.espaYm=d.toISOString().slice(0,7);pEspa();};
  const person=x=>{const s=x.sheet,r=x.rec;
-  const cells=s.rows.map(d=>`<button class="eday${d.off?' off':''}${d.reason?' rs':''}${d.mark?' mk':''}" data-ed="${x.id}" data-day="${d.date}" ${d.off&&!d.holiday?'disabled':''} title="${esc(d.dmy+(d.holiday?' · '+d.holiday:'')+(d.reason?' · '+d.reason:'')+(d.note?' · '+d.note:''))}">
-    <span class="dn">${d.day} ${+d.date.slice(8)}</span><span class="dh">${d.reason?esc(d.reason.split(' ')[0].slice(0,9)):(d.holiday?'αργία':esc(d.hours||'·'))}</span></button>`).join('');
+  const cells=s.rows.map(d=>`<button class="eday${d.off?' off':''}${d.reason?' rs':''}${d.note?' nt':''}${d.mark?' mk':''}" data-ed="${x.id}" data-day="${d.date}" ${d.off?'disabled':''} title="${esc(d.dmy+(d.holiday?' · '+d.holiday:'')+(d.reason?' · '+d.reason:'')+(d.note?' · '+d.note:''))}">
+    <span class="dn">${d.day} ${+d.date.slice(8)}</span><span class="dh">${d.reason?esc(d.reason.split(' ')[0].slice(0,9)):d.note?esc(d.note.split(' ')[0].slice(0,9)):(d.holiday?'αργία':esc(d.hours||'·'))}</span>${d.note&&(d.hours||d.reason)?'<span class="dnote" aria-hidden="true">✎</span>':''}</button>`).join('');
   return `<article class="section espap" aria-label="${esc(x.name)}"><div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(x.name)}</h3><span class="tag">${esc(x.program)}</span>
    ${s.missing.length?`<span class="tag fix">λείπει: ${esc(s.missing.join(', '))}</span>`:''}<span class="grow"></span><span class="small muted">Σύνολο ωρών μήνα: <b>${esc(s.total)}</b></span>
    <button class="btn small" data-ew="${x.id}" title="ΑΦΜ, πρόγραμμα, πράξη τοποθέτησης, ανάληψη, ημέρες και ώρες.">Στοιχεία</button><button class="btn small" data-eprint="${x.id}">${ic('print')} Εκτύπωση</button></div>
-   <p class="small muted" style="margin:6px 0">${esc(hSum(r.hours)||'Δεν έχουν οριστεί ώρες.')}${r.start?' · ανάληψη '+fmt(r.start):''}${r.end?' · λήξη '+fmt(r.end):''}. Πατήστε μια ημέρα για απεργία, στάση εργασίας ή απουσία.</p>
+   <p class="small muted" style="margin:6px 0">${esc(hSum(r.hours)||'Δεν έχουν οριστεί ώρες.')}${r.start?' · ανάληψη '+fmt(r.start):''}${r.end?' · λήξη '+fmt(r.end):''}. Πατήστε μια ημέρα για απεργία, στάση εργασίας, απουσία ή διευκρίνιση.</p>
    <div class="egrid">${cells}</div></article>`;};
  $('#content').innerHTML=helpBox('espa','Παρουσιολόγια του μήνα',[
    'Διαλέξτε τον μήνα με τα βελάκια ‹ ›.',
-   'Ελέγξτε τις ημέρες: οι ώρες, οι <b>άδειες από το Βιβλίο αδειών</b> και οι αργίες μπαίνουν μόνες τους. Για <b>απεργία, στάση εργασίας ή απουσία</b> πατήστε την ημέρα.',
+   'Ελέγξτε τις ημέρες: οι ώρες, οι <b>άδειες από το Βιβλίο αδειών</b> και οι αργίες μπαίνουν μόνες τους. Για <b>απεργία, στάση εργασίας, απουσία ή διευκρίνιση</b> πατήστε την ημέρα.',
+   'Στις αργίες και τις διακοπές η στήλη «Διευκρινίσεις» γράφει το κείμενο της Διεύθυνσης (π.χ. «ΔΙΑΚΟΠΕΣ ΧΡΙΣΤΟΥΓΕΝΝΩΝ») μόνο στις ημέρες με δηλωμένες ώρες. Τα κείμενα αλλάζουν από το «Κείμενα αργιών».',
+   'Για οδηγία που αφορά πολλές ημέρες ή όλους (π.χ. «ΕΝΑΡΞΗ ΑΠΟ 9:00 ΜΕ ΑΠΟΦΑΣΗ ΔΗΜΟΥ», «ΚΛΕΙΣΤΟ ΛΟΓΩ ΔΙΑΚΟΠΗΣ ΡΕΥΜΑΤΟΣ») πατήστε «Διευκρίνιση για πολλές ημέρες».',
    '«Εκτύπωση όλων» ή «Εκτύπωση» σε έναν αναπληρωτή. Αν δείτε κόκκινο «λείπει», το tab «Έλεγχος» δείχνει πού συμπληρώνεται.'])+`<div class="row" style="max-width:1100px;margin-bottom:10px;gap:8px"><button class="btn small" id="em-p" aria-label="Προηγούμενος μήνας" title="Προηγούμενος μήνας">‹</button><h2 style="margin:0;min-width:190px;text-align:center">${esc(mname)}</h2><button class="btn small" id="em-n" aria-label="Επόμενος μήνας" title="Επόμενος μήνας">›</button>
-  <span class="grow"></span>${E.people.length?`<button class="btn primary" id="e-all" title="Όλα τα παρουσιολόγια του μήνα, ένα ανά αναπληρωτή, σε μορφή του οδηγού ΕΣΠΑ.">${ic('print')} Εκτύπωση όλων (${E.people.length})</button>`:''}</div>
-  <p class="muted" style="max-width:1000px;margin:0 0 12px">Η εφαρμογή συμπληρώνει μόνη της τις ώρες κάθε ημέρας, τις άδειες από το Βιβλίο αδειών και τις αργίες. Τα Σαββατοκύριακα και οι αργίες βγαίνουν σκιασμένα. Η εκτύπωση ακολουθεί τη μορφή των οδηγών ΕΣΠΑ· από το παράθυρο εκτύπωσης βγαίνει και PDF.</p>
+  <span class="grow"></span>${E.people.length?`<button class="btn" id="e-bulk" title="Το ίδιο κείμενο στη στήλη «Διευκρινίσεις» για πολλές ημέρες και αναπληρωτές.">Διευκρίνιση για πολλές ημέρες</button>`:''}<button class="btn" id="e-notes" title="Τι γράφεται στις αργίες και τις διακοπές.">Κείμενα αργιών</button>${E.people.length?`<button class="btn primary" id="e-all" title="Όλα τα παρουσιολόγια του μήνα, ένα ανά αναπληρωτή, σε μορφή του οδηγού ΕΣΠΑ.">${ic('print')} Εκτύπωση όλων (${E.people.length})</button>`:''}</div>
+  <p class="muted" style="max-width:1000px;margin:0 0 12px">Η εφαρμογή συμπληρώνει μόνη της τις ώρες κάθε ημέρας, τις άδειες από το Βιβλίο αδειών και τις αργίες. Μόνο τα Σαββατοκύριακα βγαίνουν σκιασμένα· οι αργίες και οι διακοπές όχι, όπως ζητούν οι οδηγίες. Η εκτύπωση ακολουθεί τη μορφή των οδηγών ΕΣΠΑ· από το παράθυρο εκτύπωσης βγαίνει και PDF.</p>
   ${E.people.map(person).join('')||`<div class="section" style="max-width:1100px"><div class="empty">Δεν υπάρχουν ακόμη αναπληρωτές με παρουσιολόγιο. Στο tab «Προγράμματα» ορίστε ποιο πρόγραμμα βγάζει παρουσιολόγιο ΕΣΠΑ και στο «Αναπληρωτές» σε ποιο πρόγραμμα ανήκει κάθε αναπληρωτής.</div></div>`}`;
  $('#em-p').onclick=()=>shift(-1);$('#em-n').onclick=()=>shift(1);
+ if($('#e-bulk'))$('#e-bulk').onclick=()=>espaBulk();$('#e-notes').onclick=()=>espaNotes();
  if($('#e-all'))$('#e-all').onclick=()=>window.open(`/print/espa?t=${TOKEN}&ym=${ym}`,'_blank');
  $$('[data-eprint]').forEach(b=>b.onclick=()=>window.open(`/print/espa?t=${TOKEN}&ym=${ym}&tid=${b.dataset.eprint}`,'_blank'));
  $$('[data-ew]').forEach(b=>b.onclick=()=>anWizard(b.dataset.ew,1));
@@ -1324,11 +1327,31 @@ function espaMark(tid,day){const E=ui.espa,x=E.people.find(p=>p.id===tid),r=x.sh
  const d=$('#dlg');d.innerHTML=`<form method="dialog" style="min-width:min(440px,90vw)"><h2 style="margin-top:0">${esc(x.name)} · ${esc(r.day)} ${esc(r.dmy)}</h2>
   ${r.holiday?`<p class="muted small" style="margin-top:0">Αργία: ${esc(r.holiday)}</p>`:''}
   <label class="field"><span>Αιτιολογία</span><input id="em-r" list="em-rl" value="${esc(r.mark?r.reason:'')}" placeholder="π.χ. ΑΠΕΡΓΙΑ"><datalist id="em-rl">${['ΑΠΕΡΓΙΑ','ΣΤΑΣΗ ΕΡΓΑΣΙΑΣ','ΑΠΟΥΣΙΑ'].map(v=>`<option value="${v}">`).join('')}</datalist></label>
-  <label class="field"><span>Ώρες της ημέρας (μόνο αν διαφέρουν, π.χ. στάση εργασίας)</span><input id="em-h" inputmode="decimal" value=""></label>
+  <label class="field"><span>Ώρες της ημέρας (μόνο αν διαφέρουν, π.χ. στάση εργασίας· 0 = χωρίς ώρες)</span><input id="em-h" inputmode="decimal" value=""></label>
   <label class="field"><span>Διευκρινίσεις</span><input id="em-n" value="${esc(r.mark?r.note:'')}"></label>
   <p class="small muted">Οι άδειες έρχονται μόνες τους από το Βιβλίο αδειών. Αφήστε τα πεδία κενά και πατήστε «Αποθήκευση» για να σβήσετε τη σημείωση.</p>
   <div class="row"><span class="grow"></span><button class="btn" value="x">Άκυρο</button><button class="btn primary" id="em-ok" value="ok">Αποθήκευση</button></div></form>`;
  d.showModal();$('#em-ok').onclick=e=>{e.preventDefault();run(async()=>{ui.espa=await api('/api/espa/mark',{ym:E.ym,tid,day,reason:$('#em-r').value,hours:$('#em-h').value,note:$('#em-n').value});d.close();espaRender();});};}
+function espaBulk(){const E=ui.espa,ym=E.ym,last=new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
+ const d=$('#dlg');d.innerHTML=`<form method="dialog" style="min-width:min(520px,92vw)"><h2 style="margin-top:0">Διευκρίνιση για πολλές ημέρες</h2>
+  <p class="small muted" style="margin-top:0">Γράφεται στη στήλη «ΔΙΕΥΚΡΙΝΙΣΕΙΣ» μόνο στις ημέρες που ο αναπληρωτής έχει δηλωμένες ώρες.</p>
+  <div class="row" style="gap:10px"><label class="field grow"><span>Από</span><input type="date" id="eb-a" value="${ym}-01" min="${ym}-01" max="${ym}-${last}"></label>
+  <label class="field grow"><span>Έως</span><input type="date" id="eb-b" value="${ym}-01" min="${ym}-01" max="${ym}-${last}"></label></div>
+  <label class="field"><span>Κείμενο</span><input id="eb-t" list="eb-tl" placeholder="π.χ. ΕΝΑΡΞΗ ΑΠΟ 9:00 ΜΕ ΑΠΟΦΑΣΗ ΔΗΜΟΥ"><datalist id="eb-tl">${['ΔΙΑΚΟΠΕΣ ΧΡΙΣΤΟΥΓΕΝΝΩΝ','ΔΙΑΚΟΠΕΣ ΠΑΣΧΑ','ΤΟΠΙΚΗ ΕΟΡΤΗ','ΕΝΑΡΞΗ ΑΠΟ 9:00 ΜΕ ΑΠΟΦΑΣΗ ΔΗΜΟΥ','ΤΗΛΕΚΠΑΙΔΕΥΣΗ','ΚΛΕΙΣΤΟ ΛΟΓΩ ΔΙΑΚΟΠΗΣ ΡΕΥΜΑΤΟΣ','ΚΛΕΙΣΤΗ ΣΧΟΛΙΚΗ ΜΟΝΑΔΑ ΛΟΓΩ ΚΑΙΡΙΚΩΝ ΣΥΝΘΗΚΩΝ'].map(v=>`<option value="${v}">`).join('')}</datalist></label>
+  <label class="row" style="gap:8px;margin:4px 0 10px"><input type="checkbox" id="eb-h"> Χωρίς ώρες αυτές τις ημέρες (π.χ. κλειστό σχολείο, διακοπές)</label>
+  <fieldset style="border:1px solid var(--line,#ccc);border-radius:8px;padding:6px 10px"><legend class="small">Αναπληρωτές</legend>${E.people.map(p=>`<label class="row" style="gap:8px"><input type="checkbox" data-ebt="${p.id}" checked> ${esc(p.name)}</label>`).join('')}</fieldset>
+  <p class="small muted">Με κενό κείμενο σβήνουν οι διευκρινίσεις σας του διαστήματος.</p>
+  <div class="row"><span class="grow"></span><button class="btn" value="x">Άκυρο</button><button class="btn primary" id="eb-ok" value="ok">Εφαρμογή</button></div></form>`;
+ d.showModal();$('#eb-a').onchange=e=>{if($('#eb-b').value<e.target.value)$('#eb-b').value=e.target.value;};
+ $('#eb-ok').onclick=e=>{e.preventDefault();const tids=$$('[data-ebt]').filter(x=>x.checked).map(x=>x.dataset.ebt);if(!tids.length){toast('Διαλέξτε τουλάχιστον έναν αναπληρωτή.');return;}
+  run(async()=>{ui.espa=await api('/api/espa/bulk',{ym,from:$('#eb-a').value,to:$('#eb-b').value,note:$('#eb-t').value,no_hours:$('#eb-h').checked,tids});d.close();espaRender();toast('Ενημερώθηκαν τα παρουσιολόγια.');});};}
+function espaNotes(){const E=ui.espa,K=E.note_keys||[];
+ const d=$('#dlg');d.innerHTML=`<form method="dialog" style="min-width:min(560px,92vw)"><h2 style="margin-top:0">Κείμενα αργιών και διακοπών</h2>
+  <p class="small muted" style="margin-top:0">Τι γράφεται στη στήλη «ΔΙΕΥΚΡΙΝΙΣΕΙΣ» στις ημέρες με δηλωμένες ώρες, χωρίς ώρες. Αφήστε κενό για την προεπιλογή.</p>
+  ${K.map(k=>`<label class="field"><span>${esc(k.label)}</span><input data-nk="${esc(k.key)}" value="${esc(E.notes[k.key]===k.default?'':E.notes[k.key])}" placeholder="${esc(k.default)}"></label>`).join('')}
+  <div class="row"><span class="grow"></span><button class="btn" value="x">Άκυρο</button><button class="btn primary" id="en-ok" value="ok">Αποθήκευση</button></div></form>`;
+ d.showModal();$('#en-ok').onclick=e=>{e.preventDefault();const notes={};$$('[data-nk]').forEach(x=>notes[x.dataset.nk]=x.value);
+  run(async()=>{ui.espa=await api('/api/espa/notes',{ym:E.ym,notes});d.close();espaRender();toast('Αποθηκεύτηκε.');});};}
 async function pPrograms(){ui.espaCfg=await api('/api/espa/month',{ym:espaYm()});if(page==='programs')pProgramsDraw();}
 function pProgramsDraw(){const P=S.programs||[],sy=S.sy,T=S.teachers.filter(t=>t.active!==false&&ANAPL(t));
  const cur=P.filter(p=>!p.year||p.year===sy),old=P.filter(p=>p.year&&p.year!==sy);

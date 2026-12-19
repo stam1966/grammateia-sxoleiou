@@ -51,7 +51,41 @@ def check_month(ym):
 
 def data():
     d = store.read(path(), {}) or {}
-    return {'programs': d.get('programs') or {}, 'teachers': d.get('teachers') or {}}
+    return {'programs': d.get('programs') or {}, 'teachers': d.get('teachers') or {}, 'notes': d.get('notes') or {}}
+
+
+# Κείμενα της στήλης «ΔΙΕΥΚΡΙΝΙΣΕΙΣ» για τις μη εργάσιμες ημέρες (οδηγίες ΕΣΠΑ / Διεύθυνσης). Τα αλλάζει ο χρήστης.
+NOTE_KEYS = [('Χριστούγεννα', 'Διακοπές Χριστουγέννων', 'ΔΙΑΚΟΠΕΣ ΧΡΙΣΤΟΥΓΕΝΝΩΝ'),
+             ('Πάσχα', 'Διακοπές Πάσχα', 'ΔΙΑΚΟΠΕΣ ΠΑΣΧΑ'),
+             ('Καθαρά Δευτέρα', 'Καθαρά Δευτέρα', 'ΚΑΘΑΡΑ ΔΕΥΤΕΡΑ'),
+             ('25η Μαρτίου', '25η Μαρτίου', '25η ΜΑΡΤΙΟΥ'),
+             ('Πρωτομαγιά', 'Πρωτομαγιά', 'ΠΡΩΤΟΜΑΓΙΑ'),
+             ('Αγίου Πνεύματος', 'Αγίου Πνεύματος', 'ΑΓΙΟΥ ΠΝΕΥΜΑΤΟΣ'),
+             ('28η Οκτωβρίου', '28η Οκτωβρίου', '28η ΟΚΤΩΒΡΙΟΥ'),
+             ('local', 'Τοπική αργία', 'ΤΟΠΙΚΗ ΕΟΡΤΗ')]
+
+
+def notes():
+    """{κλειδί: κείμενο} για όλα τα είδη μη εργάσιμων ημερών, με τις προεπιλογές όπου δεν έχει γραφτεί κάτι."""
+    own = data()['notes']
+    return {k: (own.get(k) or default) for k, _, default in NOTE_KEYS}
+
+
+def save_notes(req):
+    keys = {k for k, _, _ in NOTE_KEYS}
+
+    def fn(d):
+        n = d.setdefault('notes', {})
+        for k, v in (req.get('notes') or {}).items():
+            if k in keys:
+                v = ' '.join(str(v or '').split())[:160]
+                if v:
+                    n[k] = v
+                else:
+                    n.pop(k, None)
+        return n
+    store.update(path(), fn, {})
+    return notes()
 
 
 def save_program(req):
@@ -142,9 +176,34 @@ def set_mark(ym, tid, day, reason, hours=None, note=''):
         if not reason and not note and hours in (None, ''):
             m.pop(day, None)
         else:
-            m[day] = {'reason': reason, 'note': note, 'hours': '' if hours in (None, '') else str(hours)[:4]}
+            m[day] = {'reason': reason, 'note': note, 'hours': '' if hours in (None, '') else str(hours).strip()[:4]}
         return m
     return store.update(month_path(ym), fn, {})[1]
+
+
+def bulk_note(ym, start, end, note, no_hours=False, tids=None):
+    """Ίδια διευκρίνιση σε πολλές ημέρες, για όλους (ή όσους δοθούν), μόνο στις ημέρες με δηλωμένες ώρες.
+    no_hours: οι ημέρες βγαίνουν χωρίς ώρες (π.χ. κλειστό σχολείο). Κενό κείμενο σβήνει τις σημειώσεις του διαστήματος."""
+    check_month(ym)
+    a = dt.date.fromisoformat(core.check_date(start, 'Από')); b = dt.date.fromisoformat(core.check_date(end or start, 'Έως'))
+    if b < a:
+        raise ValueError('Το «έως» είναι πριν από το «από».')
+    note = ' '.join(str(note or '').split())[:160]
+    n = 0
+    for p in people():
+        if tids and p['teacher']['id'] not in tids:
+            continue
+        h, rec = p['rec'].get('hours') or [0] * 5, p['rec']
+        st = dt.date.fromisoformat(rec['start']) if rec.get('start') else None
+        en = dt.date.fromisoformat(rec['end']) if rec.get('end') else None
+        d = a
+        while d <= b:
+            if d.isoformat().startswith(ym) and d.weekday() < 5 and float(h[d.weekday()] or 0) and \
+                    not ((st and d < st) or (en and d > en)):
+                set_mark(ym, p['teacher']['id'], d.isoformat(), '', '0' if (note and no_hours) else None, note)
+                n += 1
+            d += dt.timedelta(days=1)
+    return n
 
 
 def _leaves_in(tid, first, last):
@@ -182,7 +241,10 @@ def sheet(ym, person, school=None):
     first = dt.date(y, m, 1); last = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1))
     school = school or core.school()
     t, rec, cfg = person['teacher'], person['rec'], person['cfg']
-    hol = leaves.holidays(y, [x for x in str(school.get('local_holidays') or '').splitlines()])
+    local = [x for x in str(school.get('local_holidays') or '').splitlines()]
+    hol = leaves.holidays(y, local)
+    official = leaves.holidays(y)
+    texts = notes()
     lv = _leaves_in(t['id'], first, last)
     mk = marks(ym).get(t['id'], {})
     start = dt.date.fromisoformat(rec['start']) if rec.get('start') else None
@@ -193,10 +255,17 @@ def sheet(ym, person, school=None):
         wd = d.weekday(); iso = d.isoformat()
         r = {'date': iso, 'day': DAYS[wd], 'dmy': d.strftime('%d/%m/%Y'), 'hours': '', 'reason': '', 'note': '',
              'off': wd >= 5, 'holiday': '', 'mark': iso in mk}
+        serving = wd < 5 and not ((start and d < start) or (end and d > end))
+        h = (rec.get('hours') or [0] * 5)[wd] if wd < 5 else 0
         if wd < 5 and d in hol:
-            r['off'] = True; r['holiday'] = hol[d]; r['note'] = upper(hol[d])
-        elif wd < 5 and not ((start and d < start) or (end and d > end)):
-            h = (rec.get('hours') or [0] * 5)[wd]
+            # Οδηγίες ΕΣΠΑ: χωρίς ώρες· το κείμενο μόνο στις ημέρες που ο αναπληρωτής έχει δηλωμένες ώρες. Δεν γκριζάρεται.
+            r['holiday'] = hol[d]
+            key = hol[d] if d in official and official[d] == hol[d] else 'local'
+            if serving and d in lv:
+                r['reason'] = lv[d]                     # μακροχρόνιες άδειες Διεύθυνσης: συνεχίζονται και στις διακοπές
+            elif serving and h:
+                r['note'] = texts.get(key) or upper(hol[d])
+        elif serving:
             if d in lv:
                 r['reason'] = lv[d]
             elif h:
@@ -206,7 +275,7 @@ def sheet(ym, person, school=None):
             if x.get('reason'):
                 r['reason'] = x['reason']; r['hours'] = ''
             if x.get('hours') not in (None, ''):
-                r['hours'] = x['hours']
+                r['hours'] = '' if str(x['hours']).strip() in ('0', '-') else x['hours']
             if x.get('note'):
                 r['note'] = x['note']
         rows.append(r); d += dt.timedelta(days=1)
@@ -232,11 +301,19 @@ def month_state(ym):
                              'foreas': '%s: %s' % (v['foreas'], school.get('directorate') or '')} for k, v in KINDS.items()},
             'people': [{'id': p['teacher']['id'], 'name': p['teacher']['name'], 'program': p['program']['name'],
                         'rec': p['rec'], 'sheet': sheet(ym, p, school)} for p in people()],
-            'recs': d['teachers']}
+            'recs': d['teachers'], 'notes': notes(), 'note_keys': [{'key': k, 'label': l, 'default': df} for k, l, df in NOTE_KEYS]}
 
 
 def _e(s):
     return str(s or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+
+
+def pdf_name(teacher, month):
+    """Όνομα αρχείου που ζητά η Διεύθυνση: «ΠΑΠΑΔΟΠΟΥΛΟΣ Δ.- ΑΠΟΥΣΙΟΛΟΓΙΟ ΟΚΤΩΒΡΙΟΥ» (επώνυμο πρώτο στο όνομα)."""
+    w = upper(teacher).split()
+    if not w:
+        return 'ΑΠΟΥΣΙΟΛΟΓΙΟ ' + re.sub('Σ$', 'Υ', month)
+    return '%s%s- ΑΠΟΥΣΙΟΛΟΓΙΟ %s' % (w[0], (' ' + w[1][0] + '.') if len(w) > 1 else '', re.sub('Σ$', 'Υ', month))
 
 
 def print_html(ym, tid='', token=''):
@@ -278,7 +355,7 @@ def print_html(ym, tid='', token=''):
             'fax': (' · FAX: <b>' + _e(school.get('fax')) + '</b>') if school.get('fax') else '', 'mail': _e(school.get('email')),
             'dir': _e(upper(director)), 'name': _e(upper(s['teacher'])), 'klados': _e(s['klados']), 'afm': _e(s['afm']),
             'year': s['year'], 'month': s['month'], 'htitle': s['hours_title'], 'rows': rows, 'who': who, 'cert': cert, 'logo': logo})
-    return '''<!doctype html><html lang="el"><meta charset="utf-8"><title>Παρουσιολόγια ΕΣΠΑ %s</title><style>
+    return '''<!doctype html><html lang="el"><meta charset="utf-8"><title>%s</title><style>
 @page{size:A4 portrait;margin:10mm 10mm 8mm}
 body{margin:0;font:10.5px/1.25 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{background:#fff;width:190mm;margin:10px auto;padding:6mm;box-sizing:border-box;break-after:page;position:relative}
@@ -295,4 +372,4 @@ tr.off td{background:#d9d9d9}
 </style><div class="bar"><b>Παρουσιολόγια ΕΣΠΑ · %s</b><span>Εκτύπωση ή «Αποθήκευση ως PDF» από το παράθυρο εκτύπωσης.</span>
 <button id="bw" onclick="tog()">Ασπρόμαυρη</button><button onclick="print()">Εκτύπωση</button></div>%s<script>
 function tog(){var b=document.body.classList.toggle('bw');document.getElementById('bw').textContent=b?'Έγχρωμη':'Ασπρόμαυρη';try{localStorage.setItem('espa_bw',b?'1':'')}catch(e){}}
-try{if(localStorage.getItem('espa_bw'))tog()}catch(e){}</script></html>''' % (ym, ym, ''.join(pages))
+try{if(localStorage.getItem('espa_bw'))tog()}catch(e){}</script></html>''' % (_e(pdf_name(ps[0]['teacher']['name'], MONTHS[int(ym[5:]) - 1]) if tid else 'Παρουσιολόγια ΕΣΠΑ ' + ym), ym, ''.join(pages))
