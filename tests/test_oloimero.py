@@ -1,4 +1,4 @@
-import io, shutil, sys, tempfile, unittest, zipfile
+import unittest.mock, io, shutil, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
@@ -68,3 +68,41 @@ class OloimeroTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class QuickTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()); self.old = core.real_data_dir
+        core.real_data_dir = lambda: self.tmp
+        import students
+        self.st = [{'id': 's1', 'surname': 'Αλφα', 'name': 'Άννα', 'grade': 'Α', 'section': 'Α1', 'gender': 'Κ'},
+                   {'id': 's2', 'surname': 'Βήτα', 'name': 'Βασίλης', 'grade': 'Β', 'section': 'Β1', 'gender': 'Α'}]
+        self.p = unittest.mock.patch.object(students, 'load', lambda: {'students': self.st})
+        self.p.start()
+        O.save_cfg(SY, {'exits': ['15:00', '16:00'], 'sections': []})
+
+    def tearDown(self):
+        self.p.stop(); core.real_data_dir = self.old; shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def kid(self, r, name):
+        return next(k for k in r['kids'] if k['name'] == name)
+
+    def test_one_click(self):
+        r = O.quick(SY, {'student': 's1', 'exit': '15:00'})
+        self.assertEqual(r['action'], 'added')
+        k = self.kid(r, 'Αλφα Άννα'); self.assertEqual((k['exit'], k['early'], k['gender'], k['cls']), ('15:00', False, 'Κ', 'Α'))
+        r = O.quick(SY, {'student': 's1', 'id': k['id'], 'exit': '16:00', 'early': True})
+        self.assertEqual(r['action'], 'changed'); self.assertEqual(self.kid(r, 'Αλφα Άννα')['exit'], '16:00')
+        r = O.quick(SY, {'student': 's1', 'id': k['id'], 'exit': '', 'early': False})       # γράφτηκε σήμερα → σβήνεται
+        self.assertEqual(r['action'], 'removed'); self.assertEqual(r['kids'], [])
+
+    def test_stop_and_back(self):
+        r = O.quick(SY, {'student': 's2', 'exit': '', 'early': True})
+        k = self.kid(r, 'Βήτα Βασίλης'); self.assertEqual(k['exit'], '')
+        def old(d):
+            d['kids'][0]['added'] = '2026-09-11'
+        O.store.update(O.path(SY), old, {})
+        r = O.quick(SY, {'id': k['id'], 'exit': '', 'early': False})
+        self.assertEqual(r['action'], 'stopped'); self.assertEqual(self.kid(r, 'Βήτα Βασίλης')['end'], core.today())
+        r = O.quick(SY, {'id': k['id'], 'exit': '15:00'})
+        self.assertEqual(r['action'], 'back'); self.assertEqual(self.kid(r, 'Βήτα Βασίλης')['end'], '')

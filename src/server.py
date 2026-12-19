@@ -514,6 +514,8 @@ class Handler(BaseHTTPRequestHandler):
                 return oloimero.delete_kid(sy, str(req.get('id') or ''))
             if a == '/api/olo/students':
                 return oloimero.add_students(sy, req.get('ids'), req.get('exit'), req.get('early'))
+            if a == '/api/olo/quick':
+                return oloimero.quick(sy, req)
             if a == '/api/olo/auto':
                 return oloimero.auto_sections(sy, req.get('n'))
             if a == '/api/olo/import':
@@ -757,15 +759,21 @@ def pick_folder(title, start=''):
         raise ValueError('Η επιλογή φακέλου γίνεται μόνο στα Windows· γράψτε τη διαδρομή.')
     # Το παράθυρο έχει «ιδιοκτήτη» μια αόρατη φόρμα που εμφανίζεται πάνω από όλα και ενεργοποιείται·
     # αλλιώς τα Windows το ανοίγουν πίσω από το παράθυρο της εφαρμογής και φαίνεται σαν να μη δουλεύει.
+    # Τα Windows δεν αφήνουν μια διεργασία του παρασκηνίου να έρθει μπροστά· ένα «πάτημα» του Alt το επιτρέπει
+    # (keybd_event), και μετά SetForegroundWindow. Η φόρμα-ιδιοκτήτης είναι διάφανη, στο κέντρο της οθόνης, πάνω από όλα.
     ps = ("Add-Type -AssemblyName System.Windows.Forms;Add-Type -AssemblyName System.Drawing;"
+          "Add-Type -Namespace GR -Name W -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr h);"
+          "[DllImport(\"user32.dll\")] public static extern void keybd_event(byte k,byte s,uint f,UIntPtr e);';"
           "[Console]::OutputEncoding=[Text.Encoding]::UTF8;[System.Windows.Forms.Application]::EnableVisualStyles();"
-          "$o=New-Object System.Windows.Forms.Form;$o.TopMost=$true;$o.ShowInTaskbar=$false;$o.FormBorderStyle='None';"
-          "$o.StartPosition='Manual';$o.Location=New-Object System.Drawing.Point(-32000,-32000);$o.Size=New-Object System.Drawing.Size(1,1);"
-          "$o.Show();$o.Activate();"
+          "$o=New-Object System.Windows.Forms.Form;$o.TopMost=$true;$o.ShowInTaskbar=$true;$o.Text=$env:GR_TITLE;$o.FormBorderStyle='None';"
+          "$o.Opacity=0;$o.StartPosition='CenterScreen';$o.Size=New-Object System.Drawing.Size(1,1);"
+          "$o.Show();[GR.W]::keybd_event(0x12,0,0,[UIntPtr]::Zero);[GR.W]::keybd_event(0x12,0,2,[UIntPtr]::Zero);"
+          "[void][GR.W]::SetForegroundWindow($o.Handle);$o.Activate();"
           "$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.Description=$env:GR_TITLE;$d.ShowNewFolderButton=$false;"
           "if($env:GR_START -and (Test-Path -LiteralPath $env:GR_START)){$d.SelectedPath=$env:GR_START};"
           "$r=$d.ShowDialog($o);$o.Close();if($r -eq 'OK'){$d.SelectedPath}")
-    r = subprocess.run(['powershell', '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-Command', ps], capture_output=True, timeout=600,
+    enc = base64.b64encode(ps.encode('utf-16-le')).decode()          # χωρίς προβλήματα με τα εισαγωγικά της γραμμής εντολών
+    r = subprocess.run(['powershell', '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], capture_output=True, timeout=600,
                        env={**os.environ, 'GR_TITLE': title, 'GR_START': str(start or '')}, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if r.returncode != 0 and not r.stdout.strip():
         log('folder picker failed', r.returncode, r.stderr.decode('utf-8', 'replace')[:300])

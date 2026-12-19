@@ -67,7 +67,7 @@ table{border-collapse:collapse}.tbl{width:100%;background:var(--surface)}.tbl th
 .tbl td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top}.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#F2F7F6}
 .tbl td.aa{font:600 17px var(--serif);width:58px;text-align:center}.tbl td.when{white-space:nowrap;color:var(--muted);font-size:12.5px}.tbl .sum{display:block}.tbl .who{display:block;font-size:12.5px;color:var(--muted)}
 .tbl tr.cancel td{opacity:.55}.tbl tr.cancel td.aa{text-decoration:line-through}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;border-right:1px solid var(--line);font-weight:600;font-size:13px}.seg button:last-child{border-right:0}.seg button.on{background:var(--slate);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;border-right:1px solid var(--line);font-weight:600;font-size:13px}.seg button:last-child{border-right:0}.seg button.on{background:var(--slate);color:#fff}.seg.small button{padding:4px 10px;font-size:12.5px}.oqt tr.oqon td{background:color-mix(in srgb,var(--slate) 7%,transparent)}
 .empty{padding:30px;text-align:center;color:var(--muted)}.note{background:var(--pencil-soft);border:1px solid #EAD28A;border-radius:10px;padding:10px 14px;margin:8px 0}
 .err{color:var(--danger)}.okc{color:var(--ok)}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin:1px 2px 1px 0}
@@ -947,8 +947,44 @@ function calTask(t){t=t||{title:'',days:[1],months:[9,10,11,12,1,2,3,4,5,6],shif
  if($('#ct-x'))$('#ct-x').onclick=e=>{e.preventDefault();if(!confirm('Να διαγραφεί η εργασία «'+t.title+'»;'))return;run(async()=>{await calSave('/api/cal/task/delete',{id:t.id});d.close();});};}
 
 // ---------------------------------------------------------------- Ολοήμερο
-async function pOlo(){const O=await api('/api/olo/state',{sy:S.sy});if(page!=='oloimero')return;ui.olo=O;oloRender();}
-function oloRender(){const O=ui.olo,c=O.cfg,T=O.totals,secName=id=>(c.sections.find(x=>x.id===id)||{}).name||'';
+async function pOlo(){const O=await api('/api/olo/state',{sy:S.sy});if(page!=='oloimero')return;ui.olo=O;ui.oloL=null;oloRender();}
+function oloTabs(){const O=ui.olo,m=ui.oloMode||(O.students_count?'quick':'list');
+ return `<div class="seg" style="margin-bottom:12px" role="tablist"><button class="${m==='quick'?'on':''}" data-olm="quick" role="tab">Εγγραφές ανά τμήμα</button><button class="${m==='list'?'on':''}" data-olm="list" role="tab">Εγγεγραμμένοι και εκτυπώσεις <span class="muted">${O.totals.all}</span></button></div>`;}
+function oloTabsBind(){$$('[data-olm]').forEach(b=>b.onclick=()=>{ui.oloMode=b.dataset.olm;oloRender();});}
+// Εγγραφή με ένα κλικ: ένας πίνακας ανά τμήμα του σχολείου, η ώρα αποχώρησης και η πρόωρη υποδοχή είναι κουμπιά
+async function oloQuick(){const O=ui.olo,c=O.cfg;if(!ui.oloL)ui.oloL=await api('/api/students/list');const L=ui.oloL;
+ const key=n=>n.replace(/\s+/g,' ').trim().toUpperCase(),today=new Date().toISOString().slice(0,10);
+ const byName=new Map(O.kids.map(k=>[key(k.name),k]));const kidOf=x=>byName.get(key(x.surname+' '+x.name));
+ const live=k=>k&&!(k.end&&k.end<today),stopped=k=>k&&k.end;
+ const sec=L.sections.includes(ui.oloSec)?ui.oloSec:L.sections[0];ui.oloSec=sec;
+ const cnt=s=>L.students.filter(x=>x.section===s&&live(kidOf(x))&&!stopped(kidOf(x))).length;
+ const rows=L.students.filter(x=>x.section===sec);
+ $('#content').innerHTML=oloTabs()+helpBox('oloq','Εγγραφή στο ολοήμερο με ένα κλικ',[
+   'Διαλέξτε τμήμα και πατήστε την <b>ώρα αποχώρησης</b> δίπλα σε κάθε παιδί. Για πρωινή ζώνη πατήστε «Πρόωρη 7:00». Αποθηκεύεται αμέσως.',
+   'Αλλαγή ώρας μέσα στη χρονιά: πατήστε την καινούργια ώρα.',
+   'Αν ένα παιδί σταματήσει, πατήστε «Όχι»: γράφεται διακοπή φοίτησης από σήμερα και το ιστορικό μένει σωστό. Αν το γράψατε κατά λάθος σήμερα, απλώς σβήνεται.',
+   'Τηλέφωνο, διεύθυνση και τμήμα ολοημέρου στην καρτέλα «Εγγεγραμμένοι» → «Διόρθωση».'])+
+  (!c.exits.length?`<div class="section warnbox" style="max-width:1100px">Δεν έχουν οριστεί ώρες αποχώρησης. <button class="btn small" id="oq-set">Ώρες και τμήματα</button></div>`:'')+
+  `<div class="section" style="max-width:1100px;padding:0"><div class="row" style="padding:10px 12px;gap:8px;flex-wrap:wrap"><div class="seg" style="flex-wrap:wrap">${L.sections.map(s=>`<button class="${s===sec?'on':''}" data-oqs="${esc(s)}">${esc(s)} <span class="muted">${cnt(s)}</span></button>`).join('')}</div><span class="grow"></span><button class="btn small" id="oq-set2" title="Ώρες αποχώρησης, τμήματα και όρια από την εγκύκλιο.">${ic('gear')} Ώρες και τμήματα</button></div>
+  <div style="overflow:auto"><table class="tbl oqt"><thead><tr><th>Ονοματεπώνυμο</th><th>Πρόωρη υποδοχή</th><th>Αποχώρηση</th><th></th></tr></thead><tbody>
+  ${rows.map(x=>{const k=kidOf(x),on=live(k)&&!stopped(k),ex=on?k.exit:'',er=on&&k.early;
+   return `<tr${on?' class="oqon"':''}><td><b>${esc((x.surname+' '+x.name).trim())}</b>${stopped(k)?` <span class="tag">διακοπή ${fmt(k.end)}</span>`:''}</td>
+   <td><button class="btn small ${er?'primary':''}" data-oqe="${x.id}" aria-pressed="${er}">Πρόωρη 7:00</button></td>
+   <td><div class="seg small">${['',...c.exits].map(t=>`<button class="${(on?ex:'')===t&&(t||on||!er)?'on':''}" data-oqx="${x.id}|${esc(t)}">${t?esc(t):'Όχι'}</button>`).join('')}</div></td>
+   <td class="small muted">${on&&!ex?'μόνο πρωί':''}</td></tr>`;}).join('')}</tbody></table></div></div>
+  <p class="small muted" style="max-width:1100px">Οι μαθητές έρχονται από τη σελίδα «Μαθητές». Παιδιά που δεν είναι εκεί γράφονται από την καρτέλα «Εγγεγραμμένοι» → «+ Παιδί».</p>`;
+ oloTabsBind();if($('#oq-set'))$('#oq-set').onclick=oloSettings;$('#oq-set2').onclick=oloSettings;
+ $$('[data-oqs]').forEach(b=>b.onclick=()=>{ui.oloSec=b.dataset.oqs;oloQuick();});
+ const set=(x,ex,early)=>{const k=kidOf(x),y=window.scrollY;run(async()=>{const r=await api('/api/olo/quick',{sy:S.sy,student:x.id,id:k?k.id:'',exit:ex,early});ui.olo=r;
+  const w={added:'Γράφτηκε',changed:'Άλλαξε',back:'Ξαναγράφτηκε',stopped:'Διακοπή φοίτησης από σήμερα',removed:'Σβήστηκε'}[r.action];toast(w?w+': '+(x.surname+' '+x.name).trim():'Καμία αλλαγή.');
+  await oloQuick();window.scrollTo(0,y);});};
+ const sx=id=>L.students.find(s=>s.id===id);
+ $$('[data-oqx]').forEach(b=>b.onclick=()=>{const[id,t]=b.dataset.oqx.split('|'),x=sx(id),k=kidOf(x),on=live(k)&&!stopped(k);
+  const er=on&&k.early;if(!t&&!er&&on&&k.added!==today&&!confirm(`Διακοπή φοίτησης για «${k.name}» από σήμερα;`))return;set(x,t,er);});
+ $$('[data-oqe]').forEach(b=>b.onclick=()=>{const x=sx(b.dataset.oqe),k=kidOf(x),on=live(k)&&!stopped(k);const ex=on?k.exit:'',er=!(on&&k.early);
+  if(!er&&!ex&&k.added!==today&&!confirm(`Διακοπή φοίτησης για «${k.name}» από σήμερα;`))return;set(x,ex,er);});}
+function oloRender(){if((ui.oloMode||(ui.olo.students_count?'quick':'list'))==='quick'&&ui.olo.students_count)return oloQuick();
+ const O=ui.olo,c=O.cfg,T=O.totals,secName=id=>(c.sections.find(x=>x.id===id)||{}).name||'';
  const f=ui.oloF||'all',q=(ui.oloQ||'').toLowerCase();
  const segs=[['all','Όλοι',T.all],['early','Πρόωρη υποδοχή',T.early],...c.exits.map(t=>['exit:'+t,'Αποχώρηση '+t,T.by_exit[t]||0]),...O.sections.map(x=>['sec:'+x.id,x.name,x.count])];
  const today=new Date().toISOString().slice(0,10),on=k=>(!k.start||k.start<=today)&&(!k.end||k.end>=today);
@@ -956,14 +992,14 @@ function oloRender(){const O=ui.olo,c=O.cfg,T=O.totals,secName=id=>(c.sections.f
  const ym=ui.oloYm||(()=>{const d=new Date();return d.toISOString().slice(0,7);})();
  const groups=[['all','Όλα (πρόωρη και τμήματα)'],['early','Πρόωρη υποδοχή'],...(c.sections.length?c.sections.map(x=>['sec:'+x.id,x.name]):[['pm','Απόγευμα (χωρίς τμήματα)']])];
  const lists=[['all','Όλοι οι εγγεγραμμένοι'],['early','Πρόωρη υποδοχή'],...c.exits.map(t=>['exit:'+t,'Αποχώρηση '+t]),...c.sections.map(x=>['sec:'+x.id,x.name])];
- $('#content').innerHTML=helpBox('olo','Πώς δουλεύει το Ολοήμερο',[
+ $('#content').innerHTML=(O.students_count?oloTabs():'')+helpBox('olo','Πώς δουλεύει το Ολοήμερο',[
    '<b>Μία φορά τον Σεπτέμβριο:</b> «Ώρες και τμήματα»: ώρες αποχώρησης, τμήματα και όρια μαθητών από τη φετινή εγκύκλιο.',
-   '<b>Εγγραφές:</b> «+ Παιδί» ένα-ένα, «Από τους Μαθητές» (από το myschool) ή «Από Excel». Οι αιτήσεις εγγραφής και επικαιροποίησης του e-Forms έρχονται στα <b>Εισερχόμενα</b> και περνούν με ένα κλικ.',
+   '<b>Εγγραφές:</b> πιο εύκολα στην καρτέλα «Εγγραφές ανά τμήμα» με ένα κλικ στην ώρα· εδώ «+ Παιδί» ένα-ένα ή «Από Excel». Οι αιτήσεις εγγραφής και επικαιροποίησης του e-Forms έρχονται στα <b>Εισερχόμενα</b> και περνούν με ένα κλικ.',
    '<b>Μέσα στη χρονιά:</b> «Διόρθωση» για αλλαγή ώρας ή τμήματος. Αν ένα παιδί σταματήσει, «Διόρθωση» → «Διακοπή φοίτησης», όχι διαγραφή, για να μένει σωστό το ιστορικό.',
    '<b>Την 1η κάθε μήνα:</b> «Λίστες» → «Όλοι οι εγγεγραμμένοι» στην ημερομηνία που θέλετε: ο πίνακας εγγραφέντων για τη Διεύθυνση. Στα «Μηνιαία παρουσιολόγια» τυπώνετε τις σελίδες του μήνα. Η υπενθύμιση είναι στο Ημερολόγιο.'],
   'Περάστε το ποντίκι πάνω από ένα κουμπί για να δείτε τι κάνει.')+`<div class="row" style="max-width:1100px;margin-bottom:12px;gap:8px;flex-wrap:wrap"><span class="muted">Σχολικό έτος ${esc(O.sy)}</span><span class="grow"></span>
   <button class="btn" id="ol-set" title="Ώρες αποχώρησης, τμήματα και όρια μαθητών ανά τμήμα (από την εγκύκλιο). Μία φορά στην αρχή της χρονιάς.">${ic('gear')} Ώρες και τμήματα</button><button class="btn" id="ol-imp" title="Φέρνει τα παιδιά από το Excel που ήδη κρατάτε για το ολοήμερο.">${ic('inbox')} Από Excel</button>
-  ${O.students_count?`<button class="btn" id="ol-st" title="Διαλέγετε παιδιά από τους Μαθητές (myschool), χωρίς να γράψετε ονόματα.">${ic('cap')} Από τους Μαθητές</button>`:''}<button class="btn primary" id="ol-new" title="Νέα εγγραφή με το χέρι: όνομα, τάξη, ώρα αποχώρησης, πρόωρη υποδοχή.">+ Παιδί</button></div>
+<button class="btn primary" id="ol-new" title="Νέα εγγραφή με το χέρι: όνομα, τάξη, ώρα αποχώρησης, πρόωρη υποδοχή.">+ Παιδί</button></div>
   <div class="olstats" style="max-width:1100px">
    <div><b>${T.all}</b><span>εγγεγραμμένοι</span></div><div><b>${T.early}</b><span>πρόωρη υποδοχή 7:00</span></div>
    ${c.exits.map(t=>`<div><b>${T.by_exit[t]||0}</b><span>αποχώρηση ${esc(t)}</span></div>`).join('')}
@@ -987,7 +1023,7 @@ function oloRender(){const O=ui.olo,c=O.cfg,T=O.totals,secName=id=>(c.sections.f
  $('#ol-new').onclick=()=>oloKid();$$('[data-ole]').forEach(b=>b.onclick=()=>oloKid(O.kids.find(k=>k.id===b.dataset.ole)));
  $$('[data-old]').forEach(b=>b.onclick=()=>{const k=O.kids.find(x=>x.id===b.dataset.old);if(!confirm(`Να διαγραφεί ο/η «${k.name}» από το ολοήμερο; Αν απλώς σταμάτησε να έρχεται, προτιμήστε «Διόρθωση» → «Διακοπή φοίτησης».`))return;
   run(async()=>{ui.olo=await api('/api/olo/delete',{sy:S.sy,id:k.id});oloRender();toast('Διαγράφηκε.');});});
- $('#ol-set').onclick=oloSettings;if($('#ol-st'))$('#ol-st').onclick=oloStudents;
+ $('#ol-set').onclick=oloSettings;oloTabsBind();
  $('#ol-imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xlsm';i.onchange=()=>run(async()=>{const fl=i.files[0];if(!fl)return;
   const r=await api('/api/olo/import',{sy:S.sy,data:await b64(fl)});ui.olo=r;oloRender();toast(`Νέα παιδιά: ${r.report.new}, ενημερώθηκαν: ${r.report.updated}.`);});i.click();};
  $('#ol-lp').onclick=()=>window.open(`/print/oloimero?t=${TOKEN}&sy=${O.sy}&kind=${encodeURIComponent($('#ol-lk').value)}&on=${$('#ol-on').value}`,'_blank');

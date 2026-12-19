@@ -189,10 +189,51 @@ def add_students(sy, ids, ex, early):
             if not name or _key(name) in have:
                 continue
             kids.append({'id': core.uid(), 'name': name, 'cls': _cls(s.get('grade') or s.get('section')), 'exit': ex,
-                         'early': bool(early), 'gender': '', 'address': '', 'phone': '', 'section': '', 'start': '', 'end': ''})
+                         'early': bool(early), 'gender': _gender(s.get('gender')), 'address': '', 'phone': '', 'section': '', 'start': '', 'end': ''})
             have.add(_key(name)); added.append(name)
     store.update(path(sy), fn, {})
     return {**state(sy), 'added': len(added)}
+
+
+def quick(sy, req):
+    """Εγγραφή με ένα κλικ από τον πίνακα ανά τμήμα: ώρα αποχώρησης και πρόωρη υποδοχή για έναν μαθητή.
+    Χωρίς ώρα και χωρίς πρόωρη: όποιος γράφτηκε σήμερα σβήνεται (λάθος κλικ), οι άλλοι παίρνουν διακοπή φοίτησης από σήμερα."""
+    ex, early, kid_id, sid = _time(req.get('exit')), bool(req.get('early')), str(req.get('id') or ''), str(req.get('student') or '')
+    today = core.today()
+    s = None
+    if sid and not kid_id:
+        import students
+        s = next((x for x in students.load()['students'] if x['id'] == sid), None)
+        if not s:
+            raise ValueError('Ο μαθητής δεν βρέθηκε στους Μαθητές.')
+    out = {'action': ''}
+
+    def fn(d):
+        kids = d.setdefault('kids', [])
+        cur = next((k for k in kids if k['id'] == kid_id), None) if kid_id else None
+        if kid_id and not cur:
+            raise ValueError('Το παιδί δεν βρέθηκε.')
+        if s and not cur:
+            name = ' '.join((s.get('surname', '') + ' ' + s.get('name', '')).split())
+            cur = next((k for k in kids if _key(k['name']) == _key(name)), None)
+        if not ex and not early:
+            if not cur or (cur.get('end') and cur['end'] <= today):
+                return
+            if cur.get('added') == today:
+                kids.remove(cur); out['action'] = 'removed'
+            else:
+                cur['end'] = today; out['action'] = 'stopped'
+            return
+        if cur:
+            out['action'] = 'back' if cur.get('end') else 'changed'
+            cur.update(exit=ex, early=early, end='', section=cur.get('section', '') if ex else '')
+        else:
+            name = ' '.join((s.get('surname', '') + ' ' + s.get('name', '')).split())
+            kids.append({'id': core.uid(), 'name': name, 'cls': _cls(s.get('grade') or s.get('section')), 'exit': ex, 'early': early,
+                         'gender': _gender(s.get('gender')), 'address': '', 'phone': '', 'section': '', 'start': '', 'end': '', 'added': today})
+            out['action'] = 'added'
+    store.update(path(sy), fn, {})
+    return {**state(sy), **out}
 
 
 # ---------------------------------------------------------------- εισαγωγή από τα φύλλα Excel του σχολείου

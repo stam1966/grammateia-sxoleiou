@@ -20,7 +20,7 @@ WRITES = {'/api/tpl/shared/source', '/api/tpl/shared/apply', '/api/leaves/save',
           '/api/protocol/add', '/api/protocol/attach', '/api/protocol/cancel', '/api/protocol/clear_out', '/api/protocol/copied',
           '/api/protocol/side', '/api/protocol/start', '/api/transfer/import', '/api/leaves/open',
           '/api/espa/program', '/api/espa/teacher', '/api/espa/mark',
-          '/api/olo/cfg', '/api/olo/kid', '/api/olo/delete', '/api/olo/students', '/api/olo/auto', '/api/olo/import',
+          '/api/olo/cfg', '/api/olo/kid', '/api/olo/quick', '/api/olo/delete', '/api/olo/students', '/api/olo/auto', '/api/olo/import',
           '/api/cal/done', '/api/cal/task', '/api/cal/task/delete', '/api/cal/event', '/api/cal/event/delete', '/api/cal/defaults',
           '/api/students/drop', '/api/reports/save', '/api/reports/delete',
           '/api/olo/update_apply', '/api/inbox/takeover', '/api/sym/delete_act', '/api/sym/delete'}
