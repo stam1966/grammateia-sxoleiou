@@ -86,5 +86,77 @@ class Shared(unittest.TestCase):
             core.save_school({'level': 'epal'})
 
 
+
+class Programs(unittest.TestCase):
+    """0.2.39: υποφάκελος = πρόγραμμα αναπληρωτών· λατινικά γράμματα στα ονόματα· νέα είδη."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        os.environ['SCHOOLAPPS_CONFIG'] = str(Path(self.tmp.name) / 'cfg' / 'suite.json')
+        self.old = core.ROOT; core.ROOT = Path(self.tmp.name) / 'app'
+        self.share = Path(self.tmp.name) / 'Διευθυνση'
+        a = self.share / '01 - ΕΣΠΑ -Παράλληλη – Αγγλικά'; b = self.share / '03 - Γενική Παιδεία χωρίς λογότυπο'
+        a.mkdir(parents=True); b.mkdir()
+        (self.share / 'ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΓΑΜΟΥ.docx').write_bytes(type_doc())
+        (a / '08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY.docx').write_bytes(type_doc(anapl=True))          # λατινικό Y
+        (b / '08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY-ΑΘΜΙΑ.docx').write_bytes(type_doc(anapl=True, law='ν.4808/2021'))
+        (a / '11-ΑΠΟΦΑΣΗ-ΑΔΕΙΑΣ-ΠΡΟΓΕΝΝΗΤΙΚΏΝ-ΕΞΕΤΑΣΕΩΝ.docx').write_bytes(type_doc(anapl=True))
+
+    def tearDown(self):
+        core.ROOT = self.old; os.environ.pop('SCHOOLAPPS_CONFIG', None); self.tmp.cleanup()
+
+    def test_program_folders(self):
+        import compose
+        koinotypa.set_source(str(self.share))
+        items = {x['rel']: x for x in koinotypa.check()['items']}
+        self.assertTrue(all(x['status'] == 'new' for x in items.values()))
+        g = items['01 - ΕΣΠΑ -Παράλληλη – Αγγλικά/08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY.docx']
+        self.assertEqual((g['type'], g['variant'], g['program']), ('marriage', 'p?', 'ΕΣΠΑ -Παράλληλη – Αγγλικά'))
+        self.assertEqual(items['01 - ΕΣΠΑ -Παράλληλη – Αγγλικά/11-ΑΠΟΦΑΣΗ-ΑΔΕΙΑΣ-ΠΡΟΓΕΝΝΗΤΙΚΏΝ-ΕΞΕΤΑΣΕΩΝ.docx']['type'], 'prenatal')
+        koinotypa.apply(list(items))
+        names = sorted(p['name'] for p in compose.programs())
+        self.assertEqual(names, ['Γενική Παιδεία χωρίς λογότυπο', 'ΕΣΠΑ -Παράλληλη – Αγγλικά'])
+        for p in compose.programs():
+            self.assertTrue(leaves.template('marriage', 'p:' + p['id']))
+        self.assertTrue(leaves.template('marriage', '') and not leaves.template('marriage', 'a'))
+        self.assertEqual({x['status'] for x in koinotypa.check()['items']}, {'same'})
+        # δεύτερο πέρασμα: δεν δημιουργούνται ξανά προγράμματα
+        koinotypa.apply(list(items))
+        self.assertEqual(len(compose.programs()), 2)
+
+    def test_existing_program_by_name(self):
+        import compose
+        p = compose.save_program({'name': 'ΕΣΠΑ -Παράλληλη – Αγγλικά'})
+        koinotypa.set_source(str(self.share))
+        v = {x['rel']: x['variant'] for x in koinotypa.check()['items']}
+        self.assertEqual(v['01 - ΕΣΠΑ -Παράλληλη – Αγγλικά/08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY.docx'], 'p:' + p['id'])
+
+    def test_zip_top_folder_stripped(self):
+        files = [('Υποδείγματα/a.docx', b''), ('Υποδείγματα/01 - ΕΣΠΑ/b.docx', b'')]
+        self.assertEqual([(f, n) for f, n, _ in koinotypa._norm(files)], [('', 'a.docx'), ('01 - ΕΣΠΑ', 'b.docx')])
+
+
+class Names(unittest.TestCase):
+    def test_latin_lookalikes_and_new_types(self):
+        g = leaves.guess_type
+        self.assertEqual(g('06-ΥΠ.ΕΙΔΙΚΗΣ-ΘΑΝΑΤOY.docx'), 'death')
+        self.assertEqual(g('05-ΑΔΕΙΑ-AΙΜΟΔΟΣΙΑΣ-ΑΝΑΠΛΗΡΩΤH.docx'), 'blood')
+        self.assertEqual(g('09-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΣΘΕΝΕΙΑΣ-ΤΕΚΝOΥ.docx'), 'child_sick')
+        self.assertEqual(g('11-ΑΠΟΦΑΣΗ-ΑΔΕΙΑΣ-ΠΡΟΓΕΝΝΗΤΙΚΏΝ-ΕΞΕΤΑΣΕΩΝ.docx'), 'prenatal')
+        self.assertEqual(g('ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΕΞΕΤΑΣΕΩΝ.docx'), 'exams')
+        self.assertEqual(g('ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΠΑΤΡΟΤΗΤΑΣ.docx'), 'paternity')
+        self.assertEqual(g('ΥΠΟΔΕΙΓ.-ΑΠΟΦ.-ΕΙΔ.-ΑΔΕΙΑΣ-ΥΠΟΒΟΗΘΟΥΜΕΝΗΣ-ΑΝΑΠΑΡΑΓΩΓΗΣ.docx'), 'ivf')
+        self.assertEqual(g('03-ΓΟΝΙΚΗ-ΑΝΑΠΛΗΡΩΤH.docx'), 'parental')
+        self.assertEqual(g('ΥΠΟΔΕΙΓ.ΑΠΟΦ.-ΕΙΔΙΚΗΣ-ΣΥΝΔΙΚΑΛΙΣΤΙΚΗΣ.docx'), 'union')
+        self.assertEqual(leaves.guess_variant('01-ΚΑΝΟΝΙΚΗ-ΑΝΑΠΛΗΡΩΤH.docx'), 'a')
+        self.assertEqual(core.greek_fix('Report ΓΑΜΟY v2'), 'Report ΓΑΜΟΥ v2')
+
+    def test_long_dots_no_hang(self):
+        import docgen, re, time
+        s = 'Χορηγούμε στον/στην κ ' + '.' * 200 + ', αναπληρωτ…… εκπαιδευτικό ΕΣΠΑ, ' + '.' * 200 + 'x'
+        t = time.time()
+        for pat in (r'(κ\.)' + docgen.G, r'(εκπαιδευτικό)' + docgen.G, r'από' + docgen.G + r'(?!\s*έως)'):
+            re.sub(pat, 'X', s)
+        self.assertLess(time.time() - t, 1)
+
 if __name__ == '__main__':
     unittest.main()

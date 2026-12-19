@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.2.38'
+VERSION = '0.2.39'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -147,6 +147,14 @@ def school_year_of(s):
 # ---------------------------------------------------------------- ελληνικά: πτώσεις ονομάτων
 def strip_accents(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
+
+
+_LOOK = str.maketrans('ABEHIKMNOPTXYZabeikmnoptxyz', 'ΑΒΕΗΙΚΜΝΟΡΤΧΥΖαβεικμνορτχυζ')
+
+
+def greek_fix(s):
+    """Λατινικά γράμματα που μοιάζουν με ελληνικά, μέσα σε ελληνικές λέξεις (π.χ. «ΓΑΜΟY» με λατινικό Y) → ελληνικά."""
+    return re.sub(r'\w+', lambda m: m.group(0).translate(_LOOK) if re.search('[\u0370-\u03ff\u1f00-\u1fff]', m.group(0)) else m.group(0), str(s or ''))
 
 
 def fold(s):

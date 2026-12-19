@@ -40,8 +40,8 @@ class Extract(unittest.TestCase):
         self.assertTrue(eforms.signed(plain_pdf() + b'<< /Type /Sig /Filter /Adobe.PPKLite /ByteRange [0 1 2 3] >>'))
         self.assertEqual(eforms.map_type({'leave_type': 'sick_decl'}), 'sick_short')
         self.assertEqual(eforms.map_type({'leave_type': 'bereavement'}), 'death')
-        self.assertEqual(eforms.map_type({'leave_type': 'x1', 'leave_type_label': 'Ειδική άδεια για άσκηση εκλογικού δικαιώματος'}), 'union')
-        self.assertIsNone(eforms.map_type({'leave_type': 'paternity', 'leave_type_label': 'Άδεια πατρότητας'}))
+        self.assertEqual(eforms.map_type({'leave_type': 'x1', 'leave_type_label': 'Ειδική άδεια για άσκηση εκλογικού δικαιώματος'}), 'election')
+        self.assertEqual(eforms.map_type({'leave_type': 'paternity', 'leave_type_label': 'Άδεια πατρότητας'}), 'paternity')
 
 
 class Prepare(unittest.TestCase):

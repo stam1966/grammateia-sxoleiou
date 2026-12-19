@@ -18,7 +18,7 @@ TYPE_MAP = {
     'regular': 'regular', 'sick': 'sick', 'sick_decl': 'sick_short', 'child_sick': 'child_sick',
     'child_school': 'school_perf', 'blood': 'blood', 'marriage': 'marriage', 'bereavement': 'death',
     'trial': 'trial', 'disability': 'disability', 'serious_illness': 'illness', 'gyn': 'gyn',
-    'election': 'union', 'union': 'union',
+    'election': 'election', 'union': 'union', 'paternity': 'paternity', 'parental': 'parental', 'prenatal': 'prenatal',
 }
 DOC_KIND = {'sick': 'ιατρική γνωμάτευση', 'sick_decl': 'υπεύθυνη δήλωση'}
 
@@ -81,7 +81,7 @@ def map_type(f):
         return tid
     lab = core.fold(f.get('leave_type_label'))
     if 'εκλογικ' in lab:
-        return 'union'
+        return 'election'
     if 'πενθ' in lab or 'θανατ' in lab:
         return 'death'
     return leaves.guess_type(f.get('leave_type_label') or '')

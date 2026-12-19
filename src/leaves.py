@@ -52,13 +52,24 @@ TYPES = [
                 ('appr_body', 'Φορέας που την εξέδωσε (σε γενική, π.χ. «Υγειονομικής Επιτροπής»)', 'text', True),
                 ('patient', 'Ποιος χρήζει νοσηλείας (π.χ. «η κ. Ελένη Π., θυγατέρα»)', 'text', True)],
      'grant': 'ειδική άδεια νοσήματος {DAYS} με αποδοχές {RANGE}.'},
-    {'id': 'exams', 'label': 'Ειδική άδεια εξετάσεων', 'count': 'work', 'keys': ['εξετάσεων', 'εξετασεων'],
+    {'id': 'prenatal', 'label': 'Άδεια προγεννητικού ελέγχου', 'count': 'work', 'keys': ['προγεννητ'],
+     'grant': 'άδεια προγεννητικών εξετάσεων {DAYS} με αποδοχές {RANGE}.'},
+    {'id': 'exams', 'label': 'Ειδική άδεια εξετάσεων', 'count': 'work', 'keys': ['εξετάσεων', 'εξετασεων'], 'not': ['προγεννητ'],
      'grant': 'ειδική άδεια εξετάσεων {DAYS} με αποδοχές, {RANGE}.'},
     {'id': 'gyn', 'label': 'Άδεια για ετήσιο γυναικολογικό έλεγχο', 'count': 'work', 'single': True, 'keys': ['γυναικολογ'],
      'req_suffix': ', για χορήγηση άδειας για τον ετήσιο γυναικολογικό έλεγχο',
      'grant': 'άδεια για ετήσιο γυναικολογικό έλεγχο {DAYS} {RANGE}.'},
-    {'id': 'union', 'label': 'Ειδική άδεια για άσκηση εκλογικού δικαιώματος', 'count': 'work', 'keys': ['συνδικαλ'],
+    {'id': 'union', 'label': 'Ειδική συνδικαλιστική άδεια', 'count': 'work', 'keys': ['συνδικαλ'],
+     'grant': 'ειδική συνδικαλιστική άδεια {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'election', 'label': 'Ειδική άδεια για άσκηση εκλογικού δικαιώματος', 'count': 'work', 'keys': ['εκλογ'],
      'grant': 'ειδική άδεια {DAYS} με αποδοχές {RANGE} (για άσκηση εκλογικού δικαιώματος).'},
+    {'id': 'paternity', 'label': 'Ειδική άδεια πατρότητας', 'count': 'work', 'keys': ['πατρότητ', 'πατροτητ'],
+     'extras': [('birth_date', 'Ημερομηνία γέννησης του παιδιού', 'date', False)],
+     'grant': 'ειδική άδεια πατρότητας {DAYS} με αποδοχές, {RANGE}.'},
+    {'id': 'ivf', 'label': 'Ειδική άδεια ιατρικώς υποβοηθούμενης αναπαραγωγής', 'count': 'work', 'keys': ['υποβοηθ'],
+     'grant': 'ειδική άδεια {DAYS} με αποδοχές {RANGE}, λόγω υποβολής σε μεθόδους ιατρικώς υποβοηθούμενης αναπαραγωγής.'},
+    {'id': 'parental', 'label': 'Γονική άδεια', 'count': 'work', 'keys': ['γονικ'],
+     'grant': 'γονική άδεια διευκόλυνσης {DAYS} με αποδοχές {RANGE}, για λόγους που αναφέρονται στην αίτησή {TOU}.'},
 ]
 BY_ID = {t['id']: t for t in TYPES}
 
@@ -189,7 +200,7 @@ def base_template():
 
 
 def guess_type(filename):
-    n = core.strip_accents(Path(filename).stem).lower()
+    n = core.strip_accents(core.greek_fix(Path(filename).stem)).lower()
     has = lambda k: re.search(r'(?<![^\W_])' + re.escape(core.strip_accents(k).lower()), n)    # λέξη που ΑΡΧΙΖΕΙ έτσι
     for t in TYPES:
         if any(has(k) for k in t['keys']) and not any(has(k) for k in t.get('not', [])):
@@ -198,7 +209,7 @@ def guess_type(filename):
 
 
 def guess_variant(filename, raw=None):
-    n = core.strip_accents(Path(filename).stem).lower()
+    n = core.strip_accents(core.greek_fix(Path(filename).stem)).lower()
     if re.search(r'αναπλ|εσπα|πδε\b|espa|anapl', n):
         return 'a'
     if raw:

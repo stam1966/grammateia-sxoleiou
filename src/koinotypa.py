@@ -5,7 +5,11 @@
 Κάθε σχολείο δίνει στις Ρυθμίσεις → Υποδείγματα:
   - τον σύνδεσμο κοινής χρήσης του φακέλου (https://…/s/<κωδικός>), οπότε η εφαρμογή κατεβάζει το zip του φακέλου, ή
   - τον τοπικό φάκελο που συγχρονίζει η εφαρμογή Nextcloud.
-Τα αρχεία αναγνωρίζονται από το όνομά τους (όπως στο «Ανέβασμα πολλών»). Υποφάκελος ή όνομα με «αναπληρ» / «ΕΣΠΑ» → αναπληρωτές.
+Τα αρχεία αναγνωρίζονται από το όνομά τους (όπως στο «Ανέβασμα πολλών»), και με λατινικά γράμματα μέσα (0.2.39).
+Υποφάκελος = πρόγραμμα πρόσληψης αναπληρωτών (0.2.39): π.χ. «01 - ΕΣΠΑ Παράλληλη», «02 - Εθνικό Πρόγραμμα Ανάπτυξης».
+Τα υποδείγματά του πάνε στη θέση του προγράμματος· αν το πρόγραμμα δεν υπάρχει, δημιουργείται με το όνομα του φακέλου
+και, αν τα περισσότερα αρχεία του έχουν την ίδια εικόνα στο υποσέλιδο, με αυτήν ως λογότυπο.
+Υποφάκελος «Αναπληρωτές» ή όνομα αρχείου με «αναπληρ» / «ΕΣΠΑ» στον κύριο φάκελο → κοινό υπόδειγμα αναπληρωτών.
 Τίποτα δεν αλλάζει χωρίς έγκριση: ο έλεγχος δείχνει τι είναι νέο ή άλλαξε, και ο χρήστης επιλέγει τι θα περάσει.
 Η βάση (κεφαλίδα και υπογραφή του σχολείου) δεν έρχεται ποτέ από τον κοινό φάκελο.
 """
@@ -94,14 +98,97 @@ def fetch(src=None):
     return out
 
 
-def _variant(rel, raw):
-    parts = core.strip_accents(rel).lower()
-    if re.search(r'αναπλ|εσπα|espa|anapl|πδε\b', parts):
+def _norm(files):
+    """[(φάκελος, όνομα, bytes)]: χωρίς τον κοινό πρώτο φάκελο (το zip του Nextcloud έχει μέσα τον κοινόχρηστο φάκελο)."""
+    parts = [rel.replace('\\', '/').split('/') for rel, _ in files]
+    strip = 1 if parts and all(len(p) > 1 for p in parts) and len({p[0] for p in parts}) == 1 else 0
+    return [('/'.join(p[strip:-1]), p[-1], raw) for p, (_, raw) in zip(parts, files)]
+
+
+def _generic(folder):
+    """Υποφάκελος χωρίς πρόγραμμα: «Αναπληρωτές», «Αναπληρωτές ΕΣΠΑ» κ.λπ. (κοινό υπόδειγμα αναπληρωτών)."""
+    return bool(re.fullmatch(r'(αναπληρωτ\w*|ωρομισθ\w*)(\s+(και|-|–)?\s*\w+)?', core.fold(folder).strip()))
+
+
+def program_name(folder):
+    """«01 - ΕΣΠΑ -Παράλληλη – Αγγλικά» → «ΕΣΠΑ -Παράλληλη – Αγγλικά»."""
+    top = folder.split('/')[0]
+    return ' '.join(re.sub(r'^\s*\d+[\s.)_-]*-?\s*', '', top).split())[:120] or ' '.join(top.split())
+
+
+def find_program(folder):
+    import compose
+    want = core.fold(program_name(folder))
+    progs = compose.programs()
+    return (next((p for p in progs if p.get('shared_folder') and core.fold(p['shared_folder']) == core.fold(folder.split('/')[0])), None)
+            or next((p for p in progs if core.fold(p.get('name')) == want), None))
+
+
+def _variant(folder, name, raw):
+    """'' μόνιμοι, 'a' κοινό αναπληρωτών, 'p:<id>' πρόγραμμα που υπάρχει, 'p?' πρόγραμμα που θα δημιουργηθεί."""
+    if folder and not _generic(folder):
+        p = find_program(folder)
+        return 'p:' + p['id'] if p else 'p?'
+    if folder:
         return 'a'
-    return leaves.guess_variant(Path(rel).name, raw)
+    return leaves.guess_variant(name, raw)
+
+
+def footer_image(raw):
+    """Η εικόνα στο υποσέλιδο ενός .docx (λογότυπο προγράμματος) → (bytes, 'png'|'jpeg') ή None."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            for n in sorted(z.namelist()):
+                if re.fullmatch(r'word/_rels/footer\d*\.xml\.rels', n):
+                    for t in re.findall(r'Target="(media/[^"]+\.(?:png|jpe?g))"', z.read(n).decode('utf-8', 'ignore'), re.I):
+                        img = z.read('word/' + t)
+                        if len(img) > 2000:
+                            return img, 'png' if img[:4] == b'\x89PNG' else 'jpeg'
+    except Exception:
+        pass
+    return None
+
+
+def _program_logo(items):
+    """Λογότυπο του φακέλου: η εικόνα υποσέλιδου που έχουν πάνω από τα μισά υποδείγματά του."""
+    imgs = [footer_image(raw) for raw in items]
+    counts = {}
+    for im in imgs:
+        if im:
+            h = hashlib.sha256(im[0]).hexdigest(); counts[h] = (counts.get(h, (0, im))[0] + 1, im)
+    best = max(counts.values(), key=lambda x: x[0], default=None)
+    return best[1] if best and best[0] * 2 > len(imgs) else None
+
+
+def ensure_program(folder, raws):
+    """Το πρόγραμμα του υποφακέλου· δημιουργείται αν δεν υπάρχει (όνομα από τον φάκελο, λογότυπο από το υποσέλιδο)."""
+    import compose
+    p = find_program(folder)
+    if p:
+        return p, False
+    req = {'name': program_name(folder)}
+    logo = _program_logo(raws)
+    if logo:
+        req['logo'] = base64.b64encode(logo[0]).decode()
+    p = compose.save_program(req)
+    top = folder.split('/')[0]
+    store.update(compose.prog_dir() / 'programmata.json',
+                 lambda d: [x.update(shared_folder=top) for x in d.get('programs', []) if x['id'] == p['id']], {'programs': []})
+    return dict(p, shared_folder=top), True
+
+
+def _label(tid, variant, folder):
+    lab = leaves.BY_ID[tid]['label']
+    if variant == 'a':
+        return lab + ' — αναπληρωτές'
+    if variant.startswith('p'):
+        return lab + ' — ' + program_name(folder)
+    return lab
 
 
 def _local(tid, variant):
+    if variant == 'p?':
+        return False, {}
     m = store.read(leaves.tpl_dir() / (leaves.slot(tid, variant) + '.json'), {}) or {}
     return bool(leaves.template(tid, variant)), m
 
@@ -109,14 +196,14 @@ def _local(tid, variant):
 def check(src=None):
     """Σύγκριση κοινού φακέλου με τα υποδείγματα του σχολείου."""
     items = []
-    for rel, raw in fetch(src):
-        name = Path(rel).name
+    files = fetch(src)
+    for (folder, name, raw), (rel, _) in zip(_norm(files), files):
         tid = leaves.guess_type(name)
         sha = hashlib.sha256(raw).hexdigest()
         if not tid or tid == leaves.BASE:
             items.append({'rel': rel, 'name': name, 'status': 'unknown', 'label': ''})
             continue
-        variant = _variant(rel, raw)
+        variant = _variant(folder, name, raw)
         has, meta = _local(tid, variant)
         if not has:
             status = 'new'
@@ -127,8 +214,17 @@ def check(src=None):
         else:
             status = 'own'                                # δικό του υπόδειγμα του σχολείου: δεν προτείνεται αυτόματα
         items.append({'rel': rel, 'name': name, 'type': tid, 'variant': variant, 'status': status, 'sha': sha,
-                      'label': leaves.BY_ID[tid]['label'] + (' — αναπληρωτές' if variant == 'a' else ''),
-                      'local': meta.get('original', '') if has else ''})
+                      'program': program_name(folder) if variant.startswith('p') else '',
+                      'label': _label(tid, variant, folder), 'local': meta.get('original', '') if has else ''})
+    # δύο αρχεία για την ίδια θέση (π.χ. δύο «κανονικές» στον ίδιο φάκελο): προειδοποίηση
+    seen = {}
+    for x in items:
+        if x.get('type'):
+            k = (x['type'], x['variant'], x.get('program'))
+            if k in seen:
+                x['dup'] = seen[k]
+            else:
+                seen[k] = x['rel']
     order = {'new': 0, 'changed': 1, 'own': 2, 'same': 3, 'unknown': 4}
     items.sort(key=lambda x: (order[x['status']], x.get('label') or x['name']))
     summary = {'at': core.now(), 'new': sum(x['status'] == 'new' for x in items), 'changed': sum(x['status'] == 'changed' for x in items)}
@@ -167,20 +263,29 @@ def apply(rels):
     if not want:
         raise ValueError('Δεν επιλέξατε υπόδειγμα.')
     done = []
-    for rel, raw in fetch():
+    files = fetch()
+    norm = _norm(files)
+    by_folder = {}
+    for folder, name, raw in norm:
+        by_folder.setdefault(folder, []).append(raw)
+    for (folder, name, raw), (rel, _) in zip(norm, files):
         if rel not in want:
             continue
-        name = Path(rel).name
         tid = leaves.guess_type(name)
         if not tid or tid == leaves.BASE:
             continue
-        variant = _variant(rel, raw)
+        variant = _variant(folder, name, raw)
         try:
+            if variant == 'p?':
+                prog, made = ensure_program(folder, by_folder.get(folder, [raw]))
+                variant = 'p:' + prog['id']
+                if made:
+                    done.append({'name': program_name(folder), 'label': 'Νέο πρόγραμμα: ' + prog['name'] +
+                                 (' (με λογότυπο από το υποσέλιδο)' if prog.get('logo') else ' (χωρίς λογότυπο)'), 'program_new': True})
             rep = leaves.save_template(tid, name, base64.b64encode(raw).decode(), variant)
             p = leaves.tpl_dir() / (leaves.slot(tid, variant) + '.json')
             store.update(p, lambda m: m.update(source='shared', shared_sha=hashlib.sha256(raw).hexdigest(), shared_rel=rel), {})
-            done.append({'name': name, 'label': leaves.BY_ID[tid]['label'] + (' — αναπληρωτές' if variant == 'a' else ''),
-                         'changes': rep.get('changes')})
+            done.append({'name': name, 'label': _label(tid, variant, folder), 'changes': rep.get('changes')})
         except ValueError as ex:
             done.append({'name': name, 'error': str(ex)})
     check()
