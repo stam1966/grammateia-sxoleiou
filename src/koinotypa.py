@@ -116,12 +116,28 @@ def program_name(folder):
     return ' '.join(re.sub(r'^\s*\d+[\s.)_-]*-?\s*', '', top).split())[:120] or ' '.join(top.split())
 
 
-def find_program(folder):
+def _key(name):
+    """Όνομα προγράμματος για σύγκριση: χωρίς τόνους, κενά, παύλες και σημεία στίξης (0.2.40)."""
+    return re.sub(r'[\W_]+', '', core.fold(core.greek_fix(name)))
+
+
+def programs_for(folder):
+    """Τα υπάρχοντα προγράμματα που ταιριάζουν στον υποφάκελο: πρώτα όσα δημιουργήθηκαν από αυτόν, μετά με το ίδιο όνομα."""
     import compose
-    want = core.fold(program_name(folder))
+    top = folder.split('/')[0]
     progs = compose.programs()
-    return (next((p for p in progs if p.get('shared_folder') and core.fold(p['shared_folder']) == core.fold(folder.split('/')[0])), None)
-            or next((p for p in progs if core.fold(p.get('name')) == want), None))
+    by_folder = [p for p in progs if p.get('shared_folder') and _key(p['shared_folder']) == _key(top)]
+    by_name = [p for p in progs if _key(p.get('name')) == _key(program_name(folder)) and p not in by_folder]
+    return by_folder + by_name
+
+
+def find_program(folder):
+    """Το πρόγραμμα του υποφακέλου. Με δύο ίδια, προτιμάται αυτό που έχει αναπληρωτές."""
+    found = programs_for(folder)
+    if len(found) > 1:
+        used = {t.get('program') for t in core.teachers()}
+        found.sort(key=lambda p: p['id'] not in used)
+    return found[0] if found else None
 
 
 def _variant(folder, name, raw):
@@ -166,7 +182,7 @@ def ensure_program(folder, raws):
     p = find_program(folder)
     if p:
         return p, False
-    req = {'name': program_name(folder)}
+    req = {'name': program_name(folder), 'year': core.school_year_of(core.today())}
     logo = _program_logo(raws)
     if logo:
         req['logo'] = base64.b64encode(logo[0]).decode()
@@ -215,6 +231,7 @@ def check(src=None):
             status = 'own'                                # δικό του υπόδειγμα του σχολείου: δεν προτείνεται αυτόματα
         items.append({'rel': rel, 'name': name, 'type': tid, 'variant': variant, 'status': status, 'sha': sha,
                       'program': program_name(folder) if variant.startswith('p') else '',
+                      'same_name': len(programs_for(folder)) if variant.startswith('p') and len(programs_for(folder)) > 1 else 0,
                       'label': _label(tid, variant, folder), 'local': meta.get('original', '') if has else ''})
     # δύο αρχεία για την ίδια θέση (π.χ. δύο «κανονικές» στον ίδιο φάκελο): προειδοποίηση
     seen = {}

@@ -130,6 +130,23 @@ class Programs(unittest.TestCase):
         v = {x['rel']: x['variant'] for x in koinotypa.check()['items']}
         self.assertEqual(v['01 - ΕΣΠΑ -Παράλληλη – Αγγλικά/08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY.docx'], 'p:' + p['id'])
 
+    def test_name_variants_year_and_duplicates(self):
+        import compose
+        old = compose.save_program({'name': 'ΕΣΠΑ  Παράλληλη - Αγγλικά', 'year': '2026-2027'})       # άλλα κενά/παύλες
+        core.save_teacher({'name': 'Ιωάννα Βαΐτση', 'klados': 'ΠΕ70', 'relation': 'αναπληρωτής', 'program': old['id']})
+        koinotypa.set_source(str(self.share))
+        v = {x['rel']: x['variant'] for x in koinotypa.check()['items']}
+        self.assertEqual(v['01 - ΕΣΠΑ -Παράλληλη – Αγγλικά/08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY.docx'], 'p:' + old['id'])
+        koinotypa.apply([x['rel'] for x in koinotypa.check()['items']])
+        new = [p for p in compose.programs() if p['id'] != old['id']]
+        self.assertEqual(len(new), 1)                                     # μόνο η Γενική Παιδεία, όχι δεύτερο ΕΣΠΑ
+        self.assertRegex(new[0]['year'], r'^\d{4}-\d{4}$')               # με σχολικό έτος
+        # δύο ίδια ονόματα: προτιμάται αυτό με τους αναπληρωτές, και η εφαρμογή το λέει
+        dup = compose.save_program({'name': 'ΕΣΠΑ -Παράλληλη – Αγγλικά'})
+        items = {x['rel']: x for x in koinotypa.check()['items']}
+        it = items['01 - ΕΣΠΑ -Παράλληλη – Αγγλικά/08-ΥΠ.ΑΠΟΦΑΣΗΣ-ΑΔΕΙΑΣ-ΓΑΜΟY.docx']
+        self.assertEqual((it['variant'], it['same_name']), ('p:' + old['id'], 2))
+
     def test_zip_top_folder_stripped(self):
         files = [('Υποδείγματα/a.docx', b''), ('Υποδείγματα/01 - ΕΣΠΑ/b.docx', b'')]
         self.assertEqual([(f, n) for f, n, _ in koinotypa._norm(files)], [('', 'a.docx'), ('01 - ΕΣΠΑ', 'b.docx')])
