@@ -356,7 +356,7 @@ def print_html(ym, tid='', token=''):
             'dir': _e(upper(director)), 'name': _e(upper(s['teacher'])), 'klados': _e(s['klados']), 'afm': _e(s['afm']),
             'year': s['year'], 'month': s['month'], 'htitle': s['hours_title'], 'rows': rows, 'who': who, 'cert': cert, 'logo': logo})
     return '''<!doctype html><html lang="el"><meta charset="utf-8"><title>%s</title><style>
-@page{size:A4 portrait;margin:10mm 10mm 8mm}
+@page{size:A4 portrait;margin:0}
 body{margin:0;font:10.5px/1.25 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{background:#fff;width:190mm;margin:10px auto;padding:6mm;box-sizing:border-box;break-after:page;position:relative}
 table{border-collapse:collapse;width:100%%}td,th{border:1px solid #000;padding:2px 4px;vertical-align:middle}
@@ -368,7 +368,7 @@ tr.off td{background:#d9d9d9}
 .logo{display:block;max-width:100%%;max-height:22mm;margin:6px auto 0}
 .bar{position:sticky;top:0;background:#1F4A4D;color:#fff;padding:8px 14px;font:14px Arial;display:flex;gap:12px;align-items:center}
 .bar button{font:inherit;padding:4px 12px;cursor:pointer}
-@media print{body{background:#fff}.bar{display:none}.page{margin:0;width:auto;padding:0}}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;width:210mm;padding:10mm 10mm 8mm;height:296mm;overflow:hidden}}
 </style><div class="bar"><b>Παρουσιολόγια ΕΣΠΑ · %s</b><span>Εκτύπωση ή «Αποθήκευση ως PDF» από το παράθυρο εκτύπωσης.</span>
 <button id="bw" onclick="tog()">Ασπρόμαυρη</button><button onclick="print()">Εκτύπωση</button></div>%s<script>
 function tog(){var b=document.body.classList.toggle('bw');document.getElementById('bw').textContent=b?'Έγχρωμη':'Ασπρόμαυρη';try{localStorage.setItem('espa_bw',b?'1':'')}catch(e){}}
