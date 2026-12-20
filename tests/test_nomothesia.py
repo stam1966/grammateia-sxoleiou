@@ -2,7 +2,7 @@
 import os, sqlite3, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-import core, nomothesia
+import core, nomothesia, lawshare
 
 DOCS = [  # id, key, path, category, kind, act, fek, title, date, pages, scanned
     (1, '01', 'ΦΕΚ_PDF/01_Ν_1566.pdf', '1. Βασικό πλαίσιο', 'Ν.', '1566/1985', 'Α΄ 167/1985', 'Δομή και λειτουργία', '1985-09-30', 40, 1),
@@ -61,6 +61,8 @@ class Law(unittest.TestCase):
         core.ROOT = self.old; os.environ.pop('SCHOOLAPPS_CONFIG', None); self.tmp.cleanup()
 
     def test_not_configured(self):
+        old = dict(lawshare.BUILTIN); lawshare.BUILTIN['law_share'] = ''; nomothesia._guess.update(v='', t=9e18)
+        self.addCleanup(lambda: (lawshare.BUILTIN.update(old), nomothesia._guess.update(v=None, t=0)))
         st = nomothesia.status()
         self.assertFalse(st['ok']); self.assertIn('Δεν έχει οριστεί', st['error'])
         with self.assertRaises(ValueError):
@@ -119,3 +121,110 @@ class Law(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FakeGrafis:
+    """Μικρός «Nextcloud»: δημόσιο WebDAV (PROPFIND/GET) για έναν σύνδεσμο, πάνω σε έναν φάκελο."""
+    def __init__(self, root, token='TOK123'):
+        import threading, base64, html
+        from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+        from urllib.parse import unquote, quote
+        self.root, self.token, self.gets = Path(root), token, []
+        me = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _path(self):
+                if self.headers.get('Authorization') != 'Basic ' + base64.b64encode((me.token + ':').encode()).decode():
+                    self.send_response(401); self.end_headers(); return None
+                return me.root / unquote(self.path.split('/public.php/webdav/', 1)[1]).strip('/')
+
+            def do_PROPFIND(self):
+                p = self._path()
+                if p is None:
+                    return
+                if not p.exists():
+                    self.send_response(404); self.end_headers(); return
+                items = [p] + (sorted(p.iterdir()) if p.is_dir() and self.headers.get('Depth') != '0' else [])
+                out = ['<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">']
+                for x in items:
+                    rel = x.relative_to(me.root).as_posix()
+                    st = x.stat()
+                    out.append('<d:response><d:href>/public.php/webdav/%s</d:href><d:propstat><d:prop>%s%s</d:prop></d:propstat></d:response>' % (
+                        quote(rel), '<d:resourcetype><d:collection/></d:resourcetype>' if x.is_dir() else '<d:resourcetype/>',
+                        '' if x.is_dir() else '<d:getetag>"%d-%d"</d:getetag><d:getcontentlength>%d</d:getcontentlength>' % (st.st_mtime_ns, st.st_size, st.st_size)))
+                out.append('</d:multistatus>')
+                b = ''.join(out).encode()
+                self.send_response(207); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+
+            def do_GET(self):
+                p = self._path()
+                if p is None:
+                    return
+                if not p.is_file():
+                    self.send_response(404); self.end_headers(); return
+                me.gets.append(p.name)
+                b = p.read_bytes()
+                self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+
+        self.srv = ThreadingHTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = 'http://127.0.0.1:%d/index.php/s/%s' % (self.srv.server_port, token)
+
+    def close(self):
+        self.srv.shutdown()
+
+
+class LawShare(unittest.TestCase):
+    """0.2.43: νομοθεσία από σύνδεσμο κοινής χρήσης του grafis."""
+    def setUp(self):
+        Law.setUp(self)
+        sub = self.lib / 'Για_εφαρμογή_γραμματείας'; sub.mkdir()
+        (self.lib / 'legislation.db').rename(sub / 'legislation.db')          # όπως στο grafis: η βάση σε υποφάκελο
+        self.g = FakeGrafis(self.lib)
+        nomothesia._guess.update(v='', t=9e18)
+
+    def tearDown(self):
+        self.g.close(); nomothesia._guess.update(v=None, t=0); Law.tearDown(self)
+
+    def test_share_download_update_pdf(self):
+        nomothesia.set_root(self.g.url)                                       # ξεκινά λήψη στο παρασκήνιο
+        lawshare.sync(self.g.url)                                             # (εδώ περιμένουμε να τελειώσει)
+        import time
+        for _ in range(50):
+            if not lawshare.STATE['running']:
+                break
+            time.sleep(0.1)
+        st = nomothesia.status()
+        self.assertTrue(st['ok'], st); self.assertTrue(st['share']); self.assertEqual(st['kind'], 'share'); self.assertEqual(st['docs'], 4)
+        self.assertEqual(self.g.gets.count('legislation.db'), 1)
+        self.assertEqual([d['key'] for d in nomothesia.search('εφημεριες')['docs']], ['03', '15'])
+        # ίδια βάση: δεν ξανακατεβαίνει (ούτε με έλεγχο)
+        lawshare.sync(self.g.url, force=True)
+        self.assertEqual(self.g.gets.count('legislation.db'), 1)
+        # νέα βάση στο grafis: κατεβαίνει
+        time.sleep(0.01)
+        build_path = self.lib / 'Για_εφαρμογή_γραμματείας' / 'legislation.db'
+        con = sqlite3.connect(build_path); con.execute("UPDATE meta SET v='19-12-2026' WHERE k='built'"); con.commit(); con.close()
+        lawshare.sync(self.g.url, force=True)
+        self.assertEqual(self.g.gets.count('legislation.db'), 2)
+        self.assertEqual(nomothesia.status()['built'], '19-12-2026')
+        # PDF: κατεβαίνει όταν ανοίξει, μετά από τον υπολογιστή
+        p = nomothesia.pdf_file(2)
+        self.assertEqual(p.read_bytes(), b'%PDF-1.4 test')
+        nomothesia.pdf_file(2)
+        self.assertEqual(self.g.gets.count('03_Ν_4823.pdf'), 1)
+
+    def test_default_share_and_bad_link(self):
+        old = dict(lawshare.BUILTIN); lawshare.BUILTIN['law_share'] = self.g.url
+        self.addCleanup(lambda: lawshare.BUILTIN.update(old))
+        self.assertEqual(nomothesia.source(), (self.g.url, 'default'))        # χωρίς ρύθμιση: η κοινή βιβλιοθήκη
+        lawshare.sync(self.g.url)
+        self.assertTrue(nomothesia.status()['ok'])
+        bad = self.g.url.replace('TOK123', 'WRONG')
+        lawshare.sync(bad)
+        self.assertIn('δεν ανοίγει', lawshare.state(bad)['error'])
+        self.assertTrue(lawshare.is_share('https://grafis.sch.gr/index.php/s/3GC6R9AMQoKHN7e'))
+        self.assertFalse(lawshare.is_share('https://grafis.sch.gr/index.php/apps/files/files/1?dir=/x'))

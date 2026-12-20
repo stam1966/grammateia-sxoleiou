@@ -5,11 +5,11 @@
 αντικαταστήσει το αρχείο (στα Windows ένα ανοιχτό αρχείο δεν αντικαθίσταται).
 Ανεξάρτητη από τα δεδομένα της Γραμματείας· χωρίς προσωπικά δεδομένα.
 """
-import os, re, sqlite3
+import os, re, sqlite3, time
 from pathlib import Path, PureWindowsPath
 from urllib.parse import quote
 
-import core
+import core, lawshare
 
 DB_NAME = 'legislation.db'
 MAP = str.maketrans('άέήίόύώϊϋΐΰς', 'αεηιουωιυιυσ')      # ίδιο με το build_search.py (ίδιο μήκος)
@@ -78,38 +78,91 @@ def guess(home=None):
     return found
 
 
-def root():
+_guess = {'t': 0, 'v': None}
+
+
+def _guessed():
+    """Βιβλιοθήκη που βρέθηκε μόνη της στον υπολογιστή (κρατιέται 10 λεπτά, για να μη ψάχνει σε κάθε κλήση)."""
+    if _guess['v'] is None or time.time() - _guess['t'] > 600:
+        try:
+            _guess['v'] = (guess() or [''])[0]
+        except OSError:
+            _guess['v'] = ''
+        _guess['t'] = time.time()
+    return _guess['v']
+
+
+def source():
+    """(πηγή, είδος): ό,τι όρισε ο χρήστης (φάκελος ή σύνδεσμος) → βιβλιοθήκη σε φάκελο του υπολογιστή →
+    ο κοινός σύνδεσμος του grafis (προεπιλογή από το defaults.json)."""
     r = str(core.settings().get('law_root') or '').strip()
-    return locate(r)[0] if r else None
+    if r:
+        return r, ('share' if lawshare.is_share(r) else 'folder')
+    g = _guessed()
+    if g:
+        return g, 'auto'
+    d = lawshare.defaults().get('law_share') or ''
+    return d, ('default' if d else '')
+
+
+def _is_share():
+    src, kind = source()
+    return lawshare.is_share(src), src
+
+
+def root():
+    share, src = _is_share()
+    if share:
+        return lawshare.lib_dir()
+    return locate(src)[0] if src else None
 
 
 def db_path():
-    r = str(core.settings().get('law_root') or '').strip()
-    return locate(r)[1] if r else None
+    share, src = _is_share()
+    if share:
+        return lawshare.db(src)
+    return locate(src)[1] if src else None
 
 
 def connect():
-    r = root()
-    if not r:
-        raise ValueError('Δεν έχει οριστεί ο φάκελος της νομοθεσίας (Ρυθμίσεις → Νομοθεσία).')
+    share, src = _is_share()
+    if not src:
+        raise ValueError('Δεν έχει οριστεί η βιβλιοθήκη νομοθεσίας (Ρυθμίσεις → Νομοθεσία).')
     p = db_path()
     if not p:
-        raise ValueError('Δεν βρέθηκε το %s στον φάκελο «%s» ούτε στους υποφακέλους του.' % (DB_NAME, r))
+        if share:
+            lawshare.ensure(src)
+            st = lawshare.state(src)
+            if st['error']:
+                raise ValueError(st['error'])
+            pc = (' (%d%%)' % (100 * st['done'] // st['total'])) if st['total'] else ''
+            raise ValueError('Η βιβλιοθήκη νομοθεσίας κατεβαίνει από το grafis%s. Μόνο την πρώτη φορά· δοκιμάστε σε λίγο.' % pc)
+        raise ValueError('Δεν βρέθηκε το %s στον φάκελο «%s» ούτε στους υποφακέλους του.' % (DB_NAME, root()))
+    if share:
+        lawshare.ensure(src)                   # έλεγχος για νεότερη βάση στο παρασκήνιο (το πολύ ανά 6 ώρες)
     con = sqlite3.connect('file:' + quote(p.resolve().as_posix(), safe='/:') + '?mode=ro', uri=True, timeout=5)
     con.row_factory = sqlite3.Row
     return con
 
 
 def status():
+    src, kind = source()
+    share = lawshare.is_share(src)
     r = root()
-    out = {'root': str(r) if r else '', 'ok': False, 'error': '', 'built': '', 'docs': 0, 'scanned': 0, 'categories': [], 'fts': True}
-    if not r:
-        out['error'] = 'Δεν έχει οριστεί ο φάκελος της νομοθεσίας.'
+    out = {'root': src if share else (str(r) if r else ''), 'ok': False, 'error': '', 'built': '', 'docs': 0, 'scanned': 0,
+           'categories': [], 'fts': True, 'kind': kind, 'share': share, 'sync': lawshare.state(src) if share else None,
+           'default_share': lawshare.defaults().get('law_share', '')}
+    if not src:
+        out['error'] = 'Δεν έχει οριστεί η βιβλιοθήκη νομοθεσίας.'
         return out
     try:
         con = connect()
     except (ValueError, sqlite3.Error) as ex:
         out['error'] = str(ex)
+        if share:
+            out['sync'] = lawshare.state(src)
+            if not out['sync']['have'] and not out['sync']['error']:
+                out['sync']['running'] = True          # η λήψη μόλις ξεκίνησε στο παρασκήνιο
         return out
     try:
         m = con.execute("SELECT v FROM meta WHERE k='built'").fetchone()
@@ -280,6 +333,9 @@ def pdf_file(doc_id):
         con.close()
     if not r or not r[0]:
         raise ValueError('Το έγγραφο δεν βρέθηκε στη βάση.')
+    share, src = _is_share()
+    if share:
+        return lawshare.pdf(src, r[0])
     base = root().resolve()
     rel = PureWindowsPath(r[0]).as_posix() if '\\' in r[0] else r[0]
     p = (base / rel).resolve()
@@ -292,7 +348,15 @@ def pdf_file(doc_id):
 
 def set_root(path):
     path = str(path or '').strip().strip('"')
-    if path and not Path(path).is_dir():
+    if lawshare.is_share(path):
+        path = '%s/index.php/s/%s' % lawshare.parts(path)
+        lawshare.ensure(path, force=True)
+    elif path and not Path(path).is_dir():
         raise ValueError('Ο φάκελος «%s» δεν υπάρχει.' % path)
     core.save_settings(law_root=path)
+    _guess['v'] = None
+    if not path:                               # κενό = αυτόματα (φάκελος του υπολογιστή ή ο κοινός σύνδεσμος)
+        src, kind = source()
+        if lawshare.is_share(src):
+            lawshare.ensure(src, force=True)
     return status()

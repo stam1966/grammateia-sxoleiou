@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -683,6 +683,13 @@ class Handler(BaseHTTPRequestHandler):
         # ---- νομοθεσία (μόνο ανάγνωση· χωρίς περιορισμό ρόλου, χωρίς προσωπικά δεδομένα)
         if a == '/api/law/status':
             return nomothesia.status()
+        if a == '/api/law/sync':
+            src, kind = nomothesia.source()
+            if lawshare.is_share(src):
+                lawshare.ensure(src, force=True)
+            return nomothesia.status()
+        if a == '/api/defaults':
+            return lawshare.defaults()
         if a == '/api/law/search':
             return nomothesia.search(str(req.get('q', ''))[:300], req.get('mode', 'all'), req.get('category', ''), req.get('order', 'date'))
         if a == '/api/law/catalog':
@@ -886,6 +893,16 @@ def main():
         open_window(url)
     LAST_SEEN[0] = time.time()
 
+    def law_start():
+        """Στην εκκίνηση: προεπιλογές από το GitHub και, αν η νομοθεσία έρχεται από σύνδεσμο του grafis, έλεγχος/λήψη της βάσης."""
+        try:
+            lawshare.refresh_defaults()
+            src, kind = nomothesia.source()
+            if lawshare.is_share(src):
+                lawshare.sync(src)
+        except Exception as ex:
+            log('law start', repr(ex))
+
     def housekeeping():
         while True:
             try:
@@ -925,6 +942,7 @@ def main():
                 log('cloud beat error', repr(ex)[:200])
     threading.Thread(target=cloud_beat, daemon=True).start()
     threading.Thread(target=housekeeping, daemon=True).start()
+    threading.Thread(target=law_start, daemon=True).start()
     threading.Thread(target=inbox.poller, kwargs={'allowed': leaves_allowed}, daemon=True).start()   # email του σχολείου, κάθε 10 λεπτά
     if '--stay' not in sys.argv and '--no-browser' not in sys.argv:
         threading.Thread(target=watchdog, args=(server,), daemon=True).start()
