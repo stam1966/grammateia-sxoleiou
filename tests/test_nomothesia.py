@@ -211,6 +211,12 @@ class LawShare(unittest.TestCase):
         lawshare.sync(self.g.url, force=True)
         self.assertEqual(self.g.gets.count('legislation.db'), 2)
         self.assertEqual(nomothesia.status()['built'], '19-12-2026')
+        # μισή βάση στο grafis (ξαναχτίζεται εκείνη τη στιγμή): κρατιέται η προηγούμενη
+        raw = build_path.read_bytes(); build_path.write_bytes(raw[:len(raw) // 3])
+        lawshare.sync(self.g.url, force=True)
+        self.assertIn('ενημερώνεται', lawshare.state(self.g.url)['error'])
+        self.assertEqual(nomothesia.status()['built'], '19-12-2026')
+        build_path.write_bytes(raw)
         # PDF: κατεβαίνει όταν ανοίξει, μετά από τον υπολογιστή
         p = nomothesia.pdf_file(2)
         self.assertEqual(p.read_bytes(), b'%PDF-1.4 test')

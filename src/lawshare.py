@@ -7,7 +7,7 @@
   του αποθετηρίου στο GitHub, ώστε να αλλάζουν χωρίς νέα έκδοση· αν δεν υπάρχει σύνδεση, ισχύει το BUILTIN.
 Όλα είναι δημόσια έγγραφα· κανένα προσωπικό δεδομένο δεν φεύγει από τον υπολογιστή.
 """
-import base64, json, os, re, shutil, threading, time, urllib.parse, urllib.request
+import base64, json, os, re, shutil, sqlite3, threading, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path, PureWindowsPath
 
@@ -152,6 +152,25 @@ def _download(url, rel, dest, progress=False):
                 pass
 
 
+def valid_db(p):
+    """Η βάση που κατέβηκε είναι ολόκληρη; (Το build_search.py ξαναχτίζει το αρχείο επιτόπου· το grafis
+    μπορεί να έχει πάρει μισό αρχείο.) Ελέγχει την κεφαλίδα SQLite, την ακεραιότητα και ότι έχει έγγραφα και ημερομηνία."""
+    try:
+        with open(p, 'rb') as f:
+            if f.read(16) != b'SQLite format 3\x00':
+                return False
+        con = sqlite3.connect('file:' + urllib.parse.quote(Path(p).resolve().as_posix(), safe='/:') + '?mode=ro', uri=True, timeout=5)
+        try:
+            if con.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                return False
+            built = con.execute("SELECT v FROM meta WHERE k='built'").fetchone()
+            return bool(built and built[0]) and con.execute('SELECT COUNT(*) FROM documents').fetchone()[0] > 0
+        finally:
+            con.close()
+    except (OSError, sqlite3.Error):
+        return False
+
+
 def db(url):
     p = cache() / DB_NAME
     return p if p.is_file() and _meta().get('url') == url else None
@@ -177,7 +196,26 @@ def sync(url, force=False):
             rel = _find_db(url); info = [x for x in _list(url, rel, 0) if not x[1]]
         etag = info[0][2] if info else ''
         if not (have and etag and etag == m.get('etag')):
-            _download(url, rel, cache() / DB_NAME, progress=True)
+            new = cache() / (DB_NAME + '.new')
+            _download(url, rel, new, progress=True)
+            if not valid_db(new):              # μισή βάση (ξαναχτίζεται εκείνη την ώρα): κρατάμε την παλιά, ξαναδοκιμάζουμε σε 30'
+                try:
+                    new.unlink()
+                except OSError:
+                    pass
+                m['checked'] = time.time() - CHECK_EVERY + 1800
+                if same:
+                    _save_meta(m)
+                raise ValueError('Η βάση στο grafis ενημερώνεται αυτή τη στιγμή· θα ξαναδοκιμάσει σε λίγο.' +
+                                 (' Η αναζήτηση συνεχίζει με την προηγούμενη βάση.' if have else ''))
+            for i in range(10):                # στα Windows μια ανοιχτή αναζήτηση κρατά το αρχείο για λίγο
+                try:
+                    os.replace(new, cache() / DB_NAME)
+                    break
+                except PermissionError:
+                    time.sleep(0.5)
+            else:
+                raise ValueError('Η βάση νομοθεσίας είναι ανοιχτή και δεν αντικαταστάθηκε· θα ξαναδοκιμάσει αργότερα.')
         m.update(url=url, db_rel=rel, etag=etag, checked=time.time(), synced=time.strftime('%Y-%m-%d %H:%M'))
         _save_meta(m)
     except Exception as ex:
