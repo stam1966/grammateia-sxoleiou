@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -295,6 +295,8 @@ class Handler(BaseHTTPRequestHandler):
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
+                if u.path == '/api/teachers/print':                 # κατάσταση προσωπικού / πίνακας υπογραφών
+                    return self.send(200, ekp_myschool.print_html(q.get('kind', ['list'])[0], q.get('title', [''])[0]), 'text/html; charset=utf-8')
                 if u.path == '/api/transfer/export':               # μεταφορά σε άλλον υπολογιστή (χωρίς νομοθεσία)
                     leaves_only()
                     with LOCK:
@@ -673,6 +675,18 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/teachers/import':
             director_only('Οι εκπαιδευτικοί')
             r = core.import_orologio(); return {**r, 'teachers': core.teachers()}
+        if a == '/api/teachers/myschool':                    # στοιχεία εκπαιδευτικών από αναφορά του myschool (.xlsx)
+            director_only('Οι εκπαιδευτικοί')
+            raw = base64.b64decode(str(req.get('data') or ''))
+            if req.get('preview'):
+                return ekp_myschool.preview(raw)
+            r = ekp_myschool.apply(raw, req.get('add'), req.get('keep_afm', True) is not False)
+            log('teachers myschool', r['updated'], r['added']); return {**r, 'teachers': core.teachers()}
+        if a == '/api/teachers/card':                        # καρτέλα: στοιχεία myschool + άδειες του έτους
+            t = next((x for x in core.teachers() if x['id'] == req.get('id')), None)
+            if not t:
+                raise ValueError('Ο εκπαιδευτικός δεν βρέθηκε.')
+            return {'teacher': t, 'ms': ekp_myschool.card_fields(t)}
         if a == '/api/teachers/cases':
             gender = req.get('gender') if req.get('gender') in ('m', 'f') else core.guess_gender(req.get('name', ''))
             g, c = core.name_cases(req.get('name', ''), gender)
