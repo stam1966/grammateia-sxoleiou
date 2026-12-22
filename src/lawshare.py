@@ -269,9 +269,10 @@ def db(url):
     return p if p.is_file() and _meta().get('url') == url else None
 
 
-def sync(url, force=False):
-    """Κατεβάζει τη βάση αν λείπει ή άλλαξε στο grafis. Ασφαλές να τρέχει στο παρασκήνιο."""
-    if not _lock.acquire(blocking=False):
+def sync(url, force=False, wait=True):
+    """Κατεβάζει τη βάση αν λείπει ή άλλαξε στο grafis. Ασφαλές να τρέχει στο παρασκήνιο.
+    wait=False (από το ensure): αν τρέχει ήδη λήψη, δεν περιμένει."""
+    if not _lock.acquire(blocking=wait, timeout=-1 if not wait else 300):
         return
     try:
         STATE.update(running=True, error='', url=url)
@@ -334,7 +335,7 @@ def ensure(url, force=False):
     if not force and STATE['error'] and STATE['url'] == url and time.time() - STATE.get('err_at', 0) < 120:
         return                                 # μόλις απέτυχε: κρατάμε το μήνυμα, ξαναδοκιμάζει σε 2 λεπτά
     STATE.update(error='', url=url)
-    t = threading.Thread(target=sync, args=(url, force), daemon=True)
+    t = threading.Thread(target=sync, args=(url, force, False), daemon=True)
     _thread['t'] = t; t.start()
 
 
