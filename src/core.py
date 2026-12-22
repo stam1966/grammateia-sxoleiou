@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.3.0'
+VERSION = '0.3.1'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -290,15 +290,53 @@ def save_school(req):
 
 # ---------------------------------------------------------------- εκπαιδευτικοί
 RELATIONS = ('μόνιμος', 'αναπληρωτής', 'ωρομίσθιος')
-TEACHER_FIELDS = ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation', 'program', 'active', 'notes', 'start')
+TEACHER_FIELDS = ('name', 'gen', 'acc', 'gender', 'klados', 'am', 'relation', 'program', 'active', 'notes', 'start', 'off_years')
 
 
-def teachers():
+def teachers(year=None):
+    """«active» λέει αν ο εκπαιδευτικός είναι ενεργός στο σχολικό έτος (προεπιλογή: το τρέχον).
+    Αποθηκεύεται ως off_years: τα σχολικά έτη που ΔΕΝ είναι ενεργός."""
     d = store.read(data_dir() / TEACHERS_FILE, {}) or {}
-    return sorted(d.get('teachers') or [], key=lambda t: fold(t.get('name')))
+    y = year or school_year_of(today())
+    out = []
+    for t in d.get('teachers') or []:
+        t = dict(t)
+        off = _off_years(t)
+        t['off_years'] = off
+        t['active'] = y not in off
+        out.append(t)
+    return sorted(out, key=lambda t: fold(t.get('name')))
+
+
+YEAR_RE = re.compile(r'^\d{4}-\d{4}$')
+
+
+def _off_years(t):
+    off = t.get('off_years')
+    if not isinstance(off, list):            # παλιά αποθήκευση: «ανενεργός» χωρίς έτος → ανενεργός φέτος
+        off = [school_year_of(today())] if t.get('active') is False else []
+    return sorted({str(y) for y in off if YEAR_RE.match(str(y))})
+
+
+def set_active(ids, year, active):
+    """Ενεργός/ανενεργός σε ένα σχολικό έτος, για έναν ή περισσότερους εκπαιδευτικούς."""
+    if not YEAR_RE.match(str(year or '')):
+        raise ValueError('Μη έγκυρο σχολικό έτος.')
+    ids = set(ids or [])
+
+    def fn(d):
+        n = 0
+        for t in d.get('teachers', []):
+            if t['id'] in ids:
+                off = set(_off_years(t))
+                off.discard(year) if active else off.add(year)
+                t['off_years'] = sorted(off); t['active'] = True; n += 1
+        return n
+    return store.update(data_dir() / TEACHERS_FILE, fn, {'teachers': []})[1]
 
 
 def _clean_teacher(t, old=None):
+    req_active = t['active'] if 'active' in t else None
     t = {**(old or {}), **{k: t[k] for k in TEACHER_FIELDS if k in t}}
     t['name'] = ' '.join(str(t.get('name') or '').split())[:120]
     if not t['name']:
@@ -310,7 +348,12 @@ def _clean_teacher(t, old=None):
     t['klados'] = str(t.get('klados') or '').strip().upper().replace(' ', '')[:20]
     t['am'] = str(t.get('am') or '').strip()[:20]
     t['relation'] = t.get('relation') if t.get('relation') in RELATIONS else 'μόνιμος'
-    t['active'] = t.get('active', True) is not False
+    # «active» από τη φόρμα αφορά το τρέχον σχολικό έτος· η αποθήκευση γίνεται στα off_years
+    off = set(_off_years({'off_years': t.get('off_years'), 'active': (old or {}).get('active', True)}))
+    if req_active is not None:
+        sy = school_year_of(today())
+        off.discard(sy) if req_active is not False else off.add(sy)
+    t['off_years'] = sorted(off); t['active'] = True
     t['notes'] = str(t.get('notes') or '').strip()[:500]
     t['program'] = str(t.get('program') or '')[:40] if t['relation'] != 'μόνιμος' else ''
     # ανάληψη υπηρεσίας μονίμου (των αναπληρωτών είναι στα στοιχεία ΕΣΠΑ, parousiologio)

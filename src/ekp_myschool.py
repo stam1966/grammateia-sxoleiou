@@ -227,41 +227,72 @@ def card_fields(t):
 
 
 # ---------------------------------------------------------------- εκτυπώσεις
-def print_html(kind, title=''):
-    """kind: 'list' (κατάσταση προσωπικού) ή 'sign' (πίνακας υπογραφών). Μόνο οι ενεργοί εκπαιδευτικοί."""
+# στήλες που μπορεί να έχει μια εκτύπωση εκπαιδευτικών (Α/Α και ονοματεπώνυμο υπάρχουν πάντα)
+PRINT_COLS = [('father', 'Πατρώνυμο'), ('mother', 'Μητρώνυμο'), ('klados', 'Κλάδος'), ('klados_name', 'Ειδικότητα'),
+              ('relation', 'Σχέση εργασίας'), ('placement', 'Τοποθέτηση'), ('program', 'Πρόγραμμα'), ('am', 'Α.Μ.'),
+              ('afm', 'Α.Φ.Μ.'), ('hours', 'Ωράριο'), ('hours_a', "Ώρες Α' ανάθεσης"), ('years', 'Έτη υπηρεσίας'),
+              ('start', 'Ανάληψη υπηρεσίας'), ('phone', 'Τηλέφωνο'), ('mobile', 'Κινητό'), ('email', 'Email')]
+LIST_COLS = ['father', 'klados', 'relation', 'placement', 'am', 'hours']
+RELS = {'all': None, 'monimoi': ['μόνιμος'], 'anapl': ['αναπληρωτής', 'ωρομίσθιος']}
+
+
+def _val(t, k, progs):
+    ms = t.get('ms') or {}
+    if k == 'klados':
+        return t.get('klados') or ms.get('klados', '')
+    if k == 'relation':
+        return t.get('relation', '')
+    if k == 'am':
+        return t.get('am') or ms.get('am', '')
+    if k == 'program':
+        return progs.get(t.get('program'), '')
+    if k == 'start':
+        return '/'.join(reversed(t['start'].split('-'))) if t.get('start') else ''
+    if k in ('father', 'mother'):
+        return ms.get(k, '').title()
+    return ms.get(k, '')
+
+
+def print_html(kind='list', title='', cols=None, blank=None, rel='all', year=None, landscape=False):
+    """kind 'list': κατάσταση προσωπικού· 'custom': στήλες και κενές στήλες της επιλογής σας.
+    Μόνο όσοι είναι ενεργοί στο σχολικό έτος (προεπιλογή: το τρέχον)."""
     import datetime as dt
-    import anafores
+    import anafores, compose
     e = anafores._e
     school = core.school()
     today = dt.date.today()
-    T = [t for t in core.teachers() if t.get('active') is not False]
+    year = year if year and re.fullmatch(r'\d{4}-\d{4}', str(year)) else core.school_year_of(core.today())
+    T = [t for t in core.teachers(year) if t.get('active') is not False]
+    if RELS.get(rel):
+        T = [t for t in T if t.get('relation') in RELS[rel]]
     rank = {'μόνιμος': 0, 'αναπληρωτής': 1, 'ωρομίσθιος': 2}
     T.sort(key=lambda t: (rank.get(t.get('relation'), 3), core.fold(t.get('name'))))
-    if kind == 'sign':
-        title = title.strip() or 'Πίνακας υπογραφών εκπαιδευτικών'
-        head = '<th class="n">Α/Α</th><th>Ονοματεπώνυμο</th><th>Κλάδος</th><th style="width:45%">Υπογραφή</th>'
-        body = ''.join('<tr class="tall"><td class="n">%d</td><td>%s</td><td>%s</td><td></td></tr>' % (i, e(t['name']), e(t.get('klados')))
-                       for i, t in enumerate(T, 1))
+    known = dict(PRINT_COLS)
+    if kind == 'list':
+        cols, blank, title = LIST_COLS, [], title.strip() or 'Κατάσταση προσωπικού'
     else:
-        title = title.strip() or 'Κατάσταση προσωπικού'
-        head = ('<th class="n">Α/Α</th><th>Ονοματεπώνυμο</th><th>Πατρώνυμο</th><th>Κλάδος</th><th>Σχέση εργασίας</th>'
-                '<th>Τοποθέτηση</th><th>Α.Μ.</th><th>Ωράριο</th>')
-        def row(i, t):
-            ms = t.get('ms') or {}
-            return '<tr><td class="n">%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-                i, e(t['name']), e(ms.get('father', '').title()), e(t.get('klados')), e(t.get('relation')), e(ms.get('placement')),
-                e(t.get('am') or ms.get('am')), e(ms.get('hours')))
-        body = ''.join(row(i, t) for i, t in enumerate(T, 1))
+        cols = [c for c in (cols or []) if c in known]
+        blank = [' '.join(str(b).split())[:40] for b in (blank or []) if str(b).strip()][:4]
+        title = title.strip() or 'Κατάσταση εκπαιδευτικών'
+    progs = {p['id']: p['name'] for p in compose.programs()}
+    head = '<th class="n">Α/Α</th><th>Ονοματεπώνυμο</th>' + ''.join('<th>%s</th>' % e(known[c]) for c in cols) + \
+           ''.join('<th class="bl">%s</th>' % e(b) for b in blank)
+    tall = ' class="tall"' if blank else ''
+    body = ''.join('<tr%s><td class="n">%d</td><td>%s</td>%s%s</tr>' % (
+        tall, i, e(t['name']), ''.join('<td>%s</td>' % e(_val(t, c, progs)) for c in cols), '<td></td>' * len(blank))
+        for i, t in enumerate(T, 1))
+    ncol = 2 + len(cols) + len(blank)
     page = ('<section class="page">%s<div class="sch">%s</div><h1>%s</h1><div class="sub">Σχολικό έτος %s</div>'
             '<table><thead><tr>%s</tr></thead><tbody>%s</tbody></table><div class="ft">%d εκπαιδευτικοί · %s</div>%s</section>') % (
-        anafores.header_html(school), e(school.get('name')), e(title), e(core.school_year_of(core.today())), head,
-        body or '<tr><td colspan="8">Κανένας εκπαιδευτικός.</td></tr>', len(T), today.strftime('%d/%m/%Y'),
+        anafores.header_html(school), e(school.get('name')), e(title), e(year), head,
+        body or '<tr><td colspan="%d">Κανένας εκπαιδευτικός.</td></tr>' % ncol, len(T), today.strftime('%d/%m/%Y'),
         anafores.sign_html(school, today))
-    css = ('@page{size:A4 portrait;margin:12mm}body{margin:0;font:11.5px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea}'
-           '.page{background:#fff;margin:10px auto;padding:10mm;box-sizing:border-box;width:186mm}'
+    land = landscape or ncol > 8
+    css = ('@page{size:A4 %s;margin:12mm}body{margin:0;font:11.5px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#e9ecea}'
+           '.page{background:#fff;margin:10px auto;padding:10mm;box-sizing:border-box;width:%s}' % (('landscape', '273mm') if land else ('portrait', '186mm')) +
            '.sch{font-size:11px;color:#333}h1{font-size:15px;margin:6px 0 2px}.sub{margin-bottom:8px}'
            'table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top}'
-           'th{background:#eee;font-size:10.5px}td.n,th.n{width:28px;text-align:center}tr{break-inside:avoid}tr.tall td{height:9mm;vertical-align:middle}'
+           'th{background:#eee;font-size:10.5px}td.n,th.n{width:28px;text-align:center}th.bl{min-width:30mm}tr{break-inside:avoid}tr.tall td{height:9mm;vertical-align:middle}'
            '.ft{margin-top:6px;font-size:10px;color:#444}'
            '.bar{position:sticky;top:0;background:#1F4A4D;color:#fff;padding:8px 14px;font:14px Arial;display:flex;gap:12px;align-items:center}'
            '.bar button{font:inherit;padding:4px 12px;cursor:pointer}.bar label{display:flex;gap:5px;align-items:center;cursor:pointer}.bar .grow{flex:1}'
@@ -274,3 +305,25 @@ def print_html(kind, title=''):
     return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>%s</title><style>%s</style><body><div class="bar"><b>%s</b>'
             '<label><input type="checkbox" id="o-h"> Κεφαλίδα (εθνόσημο, Υπουργείο, σχολείο)</label><label><input type="checkbox" id="o-s"> Υπογραφή Διευθυντή</label>'
             '<span class="grow"></span><button onclick="print()">Εκτύπωση</button></div>%s%s</body></html>') % (e(title), css, e(title), page, js)
+
+
+def save_print(req):
+    """Αποθηκευμένες εκτυπώσεις (όνομα, στήλες, κενές στήλες, ποιοι, προσανατολισμός)."""
+    name = ' '.join(str(req.get('name') or '').split())[:60]
+    lst = [x for x in prints() if x.get('name') != name]
+    if not req.get('delete'):
+        if not name:
+            raise ValueError('Δώστε όνομα στην εκτύπωση.')
+        known = dict(PRINT_COLS)
+        lst.append({'name': name, 'title': str(req.get('title') or '')[:120], 'cols': [c for c in req.get('cols', []) if c in known],
+                    'blank': [str(b)[:40] for b in req.get('blank', []) if str(b).strip()][:4],
+                    'rel': req.get('rel') if req.get('rel') in RELS else 'all', 'landscape': bool(req.get('landscape'))})
+    store.write(core.data_dir() / PRINTS_FILE, {'prints': lst[:30]})
+    return lst
+
+
+PRINTS_FILE = 'ektyposeis_ekp.json'
+
+
+def prints():
+    return (store.read(core.data_dir() / PRINTS_FILE, None) or {}).get('prints') or []

@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -184,6 +184,14 @@ def leave_preview(req):
     return {'html': preview.to_html(data, marks, logo), 'missing': missing, 'warnings': warnings}
 
 
+def _subs_today():
+    try:
+        D = anaplirwseis.day(core.today())
+        return {'subs_open': D['open'], 'subs_absent': len(D['absent'])}
+    except Exception:
+        return {'subs_open': 0, 'subs_absent': 0}
+
+
 def current_year(s=None):
     return protocol.year_key(core.today(), (s or core.school())['protocol_year'])
 
@@ -208,7 +216,7 @@ def state():
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
             'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode(),
             'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [],
-            'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()),
+            'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()), **_subs_today(),
             'leave_years': leaves.years() if leaves_allowed() else [],
             'inbox_new': inbox.counts()['new'] if leaves_allowed() else 0, 'students_count': students.count(), 'cal_due': len(imerologio.pending()['due']),
             'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0,
@@ -296,7 +304,12 @@ class Handler(BaseHTTPRequestHandler):
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')
                 if u.path == '/api/teachers/print':                 # κατάσταση προσωπικού / πίνακας υπογραφών
-                    return self.send(200, ekp_myschool.print_html(q.get('kind', ['list'])[0], q.get('title', [''])[0]), 'text/html; charset=utf-8')
+                    g = lambda k, d='': q.get(k, [d])[0]
+                    return self.send(200, ekp_myschool.print_html(g('kind', 'list'), g('title'), [c for c in g('cols').split(',') if c],
+                                                                  [b for b in g('blank').split('|') if b.strip()], g('rel', 'all'), g('year'),
+                                                                  g('land') == '1'), 'text/html; charset=utf-8')
+                if u.path == '/api/subs/print':                     # αναπληρώσεις ημέρας
+                    return self.send(200, anaplirwseis.print_html(q.get('date', [core.today()])[0]), 'text/html; charset=utf-8')
                 if u.path == '/api/transfer/export':               # μεταφορά σε άλλον υπολογιστή (χωρίς νομοθεσία)
                     leaves_only()
                     with LOCK:
@@ -682,6 +695,19 @@ class Handler(BaseHTTPRequestHandler):
                 return ekp_myschool.preview(raw)
             r = ekp_myschool.apply(raw, req.get('add'), req.get('keep_afm', True) is not False)
             log('teachers myschool', r['updated'], r['added']); return {**r, 'teachers': core.teachers()}
+        if a == '/api/teachers/year':                        # ενεργός/ανενεργός σε σχολικό έτος
+            director_only('Οι εκπαιδευτικοί')
+            n = core.set_active(req.get('ids'), req.get('year'), req.get('active') is not False)
+            return {'changed': n, 'teachers': core.teachers(req.get('year')), 'year': req.get('year')}
+        if a == '/api/teachers/list':
+            return {'teachers': core.teachers(req.get('year')), 'year': req.get('year')}
+        if a == '/api/teachers/prints':
+            return {'prints': ekp_myschool.save_print(req) if req.get('save') or req.get('delete') else ekp_myschool.prints(),
+                    'cols': [{'key': k, 'label': l} for k, l in ekp_myschool.PRINT_COLS]}
+        if a == '/api/subs/day':
+            return anaplirwseis.day(req.get('date') or core.today())
+        if a == '/api/subs/save':
+            return anaplirwseis.save(req)
         if a == '/api/teachers/card':                        # καρτέλα: στοιχεία myschool + άδειες του έτους
             t = next((x for x in core.teachers() if x['id'] == req.get('id')), None)
             if not t:
