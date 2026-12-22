@@ -447,7 +447,7 @@ async function pHome(){const sm=S.summary,s=S.school,ok=TPL_OK(),today=dt(S.toda
  if(page!=='home')return;
  const kpi=(n,l,sub,f,bad)=>`<button class="kpi ${bad?'bad':''}" ${f?`data-f="${f}"`:''}><small>${l}</small><b>${n}</b>${sub?`<span>${sub}</span>`:''}</button>`;
  const pend=notes.length+C.due.length;
- const lawTxt=!LW?'':!LW.ok?'<span class="tag todo">δεν έχει οριστεί</span>':LW.sync&&LW.sync.running?'<span class="tag">ενημερώνεται…</span>':LW.sync&&LW.sync.error?'<span class="tag fix">πρόβλημα λήψης</span>':`<span class="tag done">${LW.docs} έγγραφα</span>`;
+ const lawTxt=!LW?'':LW.sync&&LW.sync.error?'<span class="tag fix">πρόβλημα λήψης</span>':!LW.ok&&LW.sync&&LW.sync.running?'<span class="tag">κατεβαίνει…</span>':!LW.ok?'<span class="tag todo">δεν έχει οριστεί</span>':LW.sync&&LW.sync.running?'<span class="tag">ενημερώνεται…</span>':LW.sync&&LW.sync.error?'<span class="tag fix">πρόβλημα λήψης</span>':`<span class="tag done">${LW.docs} έγγραφα</span>`;
  $('#content').innerHTML=`<div class="kpis">
   ${kpi(abN.length,'Λείπουν σήμερα',abN.length?esc(abN.map(n=>n.split(' ')[0]).slice(0,3).join(', ')):'όλοι παρόντες','subs',SD&&SD.open>0)}
   ${kpi(pend,'Εκκρεμότητες',pend?'δείτε από κάτω':'τίποτα δεν εκκρεμεί','',pend>0)}

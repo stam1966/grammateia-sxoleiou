@@ -142,6 +142,8 @@ class FakeGrafis:
                 return me.root / unquote(self.path.split('/public.php/webdav/', 1)[1]).strip('/')
 
             def do_PROPFIND(self):
+                if self.headers.get('Authorization') == 'Basic ' + base64.b64encode(b'DROP:').decode():     # «Απόθεση αρχείου»
+                    self.send_response(405); self.end_headers(); return
                 p = self._path()
                 if p is None:
                     return
@@ -194,7 +196,7 @@ class LawShare(unittest.TestCase):
         lawshare.sync(self.g.url)                                             # (εδώ περιμένουμε να τελειώσει)
         import time
         for _ in range(50):
-            if not lawshare.STATE['running']:
+            if not lawshare.busy():
                 break
             time.sleep(0.1)
         st = nomothesia.status()
@@ -231,6 +233,15 @@ class LawShare(unittest.TestCase):
         self.assertTrue(nomothesia.status()['ok'])
         bad = self.g.url.replace('TOK123', 'WRONG')
         lawshare.sync(bad)
-        self.assertIn('δεν ανοίγει', lawshare.state(bad)['error'])
+        self.assertIn('Μόνο ανάγνωση', lawshare.state(bad)['error'])
+        # «Απόθεση αρχείου» (το Nextcloud απαντά 405): καθαρό μήνυμα, όχι «κατεβαίνει…» για πάντα
+        nomothesia.set_root(self.g.url.replace('TOK123', 'DROP'))
+        import time
+        for _ in range(50):
+            if not lawshare.busy():
+                break
+            time.sleep(0.1)
+        st = nomothesia.status()
+        self.assertFalse(st['ok']); self.assertFalse(st['sync']['running']); self.assertIn('Απόθεση αρχείου', st['error'])
         self.assertTrue(lawshare.is_share('https://grafis.sch.gr/index.php/s/3GC6R9AMQoKHN7e'))
         self.assertFalse(lawshare.is_share('https://grafis.sch.gr/index.php/apps/files/files/1?dir=/x'))

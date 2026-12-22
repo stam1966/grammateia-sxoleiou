@@ -940,6 +940,8 @@ def main():
         open_window(url)
     LAST_SEEN[0] = time.time()
 
+    lawshare.LOG = log
+
     def law_start():
         """Στην εκκίνηση: προεπιλογές από το GitHub και, αν η νομοθεσία έρχεται από σύνδεσμο του grafis, έλεγχος/λήψη της βάσης."""
         try:

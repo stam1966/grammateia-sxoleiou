@@ -161,8 +161,11 @@ def status():
         out['error'] = str(ex)
         if share:
             out['sync'] = lawshare.state(src)
-            if not out['sync']['have'] and not out['sync']['error']:
-                out['sync']['running'] = True          # η λήψη μόλις ξεκίνησε στο παρασκήνιο
+            if not out['sync']['have'] and not out['sync']['error'] and not out['sync']['running']:
+                lawshare.ensure(src)                   # δεν τρέχει λήψη: ξεκινά τώρα
+                out['sync'] = lawshare.state(src)
+            if out['sync']['error']:
+                out['error'] = out['sync']['error']
         return out
     try:
         m = con.execute("SELECT v FROM meta WHERE k='built'").fetchone()

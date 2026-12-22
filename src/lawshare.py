@@ -20,6 +20,7 @@ BUILTIN = {'law_share': 'https://grafis.sch.gr/index.php/s/3GC6R9AMQoKHN7e',
            'templates': [{'name': 'Δ.Π.Ε. Φθιώτιδας', 'url': 'https://grafis.sch.gr/index.php/s/WBZ85pMWaFiLLrM'}]}
 CHECK_EVERY = 6 * 3600
 _lock = threading.Lock()
+LOG = None          # ο server βάζει εδώ τη log(), για να γράφονται τα λάθη λήψης στο app.log
 STATE = {'running': False, 'done': 0, 'total': 0, 'error': '', 'url': ''}
 
 
@@ -89,8 +90,9 @@ def _list(url, rel='', depth=1):
         with urllib.request.urlopen(_req(url, rel, 'PROPFIND', {'Depth': str(depth)}), timeout=30) as r:
             root = ET.fromstring(r.read(5_000_000))
     except urllib.error.HTTPError as ex:
-        if ex.code in (401, 403, 404):
-            raise ValueError('Ο σύνδεσμος του grafis δεν ανοίγει (έληξε, έχει κωδικό ή είναι «Απόθεση αρχείου»). Χρειάζεται σύνδεσμος «Μόνο ανάγνωση».')
+        if ex.code in (401, 403, 404, 405):
+            raise ValueError('Ο σύνδεσμος του grafis δεν δίνει τα αρχεία: είναι «Απόθεση αρχείου», έληξε ή έχει κωδικό. '
+                             'Στο grafis, στην κοινή χρήση του φακέλου, ορίστε τον σύνδεσμο «Μόνο ανάγνωση».')
         raise ValueError('Το grafis δεν απάντησε σωστά (%s).' % ex.code)
     except Exception as ex:
         raise ValueError('Δεν έγινε σύνδεση με το grafis (%s). Ελέγξτε το διαδίκτυο.' % type(ex).__name__)
@@ -182,6 +184,8 @@ def sync(url, force=False):
         return
     try:
         STATE.update(running=True, error='', url=url)
+        if LOG:
+            LOG('law share sync', url.rsplit('/', 1)[-1], 'force' if force else '')
         m = _meta()
         same = m.get('url') == url
         have = (cache() / DB_NAME).is_file() and same
@@ -220,20 +224,32 @@ def sync(url, force=False):
         _save_meta(m)
     except Exception as ex:
         STATE['error'] = str(ex) if isinstance(ex, ValueError) else 'Σφάλμα λήψης (%s).' % type(ex).__name__
+        if LOG:
+            LOG('law share error', type(ex).__name__, STATE['error'][:200])
     finally:
         STATE['running'] = False
         _lock.release()
 
 
+_thread = {'t': None}
+
+
+def busy():
+    t = _thread['t']
+    return bool(t and t.is_alive())
+
+
 def ensure(url, force=False):
     """Ξεκινά τη λήψη/τον έλεγχο στο παρασκήνιο, αν δεν τρέχει ήδη."""
-    if url and not STATE['running']:
-        threading.Thread(target=sync, args=(url, force), daemon=True).start()
+    if url and not busy():
+        STATE.update(error='', url=url)
+        t = threading.Thread(target=sync, args=(url, force), daemon=True)
+        _thread['t'] = t; t.start()
 
 
 def state(url):
     m = _meta() if _meta().get('url') == url else {}
-    return {'running': STATE['running'] and STATE['url'] == url, 'done': STATE['done'], 'total': STATE['total'],
+    return {'running': busy() and STATE['url'] == url, 'done': STATE['done'], 'total': STATE['total'],
             'error': STATE['error'] if STATE['url'] == url else '', 'synced': m.get('synced', ''), 'have': bool(db(url))}
 
 
