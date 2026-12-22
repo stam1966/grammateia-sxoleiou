@@ -90,9 +90,11 @@ def _list(url, rel='', depth=1):
         with urllib.request.urlopen(_req(url, rel, 'PROPFIND', {'Depth': str(depth)}), timeout=30) as r:
             root = ET.fromstring(r.read(5_000_000))
     except urllib.error.HTTPError as ex:
+        if LOG:
+            LOG('law share PROPFIND', ex.code, rel[:80])
         if ex.code in (401, 403, 404, 405):
-            raise ValueError('Ο σύνδεσμος του grafis δεν δίνει τα αρχεία: είναι «Απόθεση αρχείου», έληξε ή έχει κωδικό. '
-                             'Στο grafis, στην κοινή χρήση του φακέλου, ορίστε τον σύνδεσμο «Μόνο ανάγνωση».')
+            raise ValueError('Ο σύνδεσμος του grafis δεν δίνει τα αρχεία (%s): είναι «Απόθεση αρχείου», έληξε ή έχει κωδικό. '
+                             'Στο grafis, στην κοινή χρήση του φακέλου, ορίστε τον σύνδεσμο «Μόνο ανάγνωση».' % ex.code)
         raise ValueError('Το grafis δεν απάντησε σωστά (%s).' % ex.code)
     except Exception as ex:
         raise ValueError('Δεν έγινε σύνδεση με το grafis (%s). Ελέγξτε το διαδίκτυο.' % type(ex).__name__)
@@ -107,6 +109,36 @@ def _list(url, rel='', depth=1):
         size = int((prop.findtext('d:getcontentlength', '0', ns) if prop is not None else '0') or 0)
         out.append((path, is_dir, etag, size))
     return out
+
+
+KNOWN = ['Για_εφαρμογή_γραμματείας/' + DB_NAME, DB_NAME]
+
+
+def _head(url, rel):
+    """ETag ενός αρχείου με HEAD (για δίκτυα που κόβουν το PROPFIND)· None αν δεν υπάρχει."""
+    try:
+        with urllib.request.urlopen(_req(url, rel, 'HEAD'), timeout=20) as r:
+            return (r.headers.get('ETag') or r.headers.get('Last-Modified') or 'x').strip('"')
+    except Exception:
+        return None
+
+
+def _locate(url, rel_hint=''):
+    """(διαδρομή της βάσης, etag): με PROPFIND, κι αν αυτό αποτύχει, με HEAD στις γνωστές θέσεις."""
+    try:
+        rel = rel_hint or _find_db(url)
+        info = [x for x in _list(url, rel, 0) if not x[1]]
+        if not info and rel_hint:
+            rel = _find_db(url); info = [x for x in _list(url, rel, 0) if not x[1]]
+        return rel, (info[0][2] if info else '')
+    except ValueError as ex:
+        for rel in ([rel_hint] if rel_hint else []) + KNOWN:
+            et = _head(url, rel)
+            if et:
+                if LOG:
+                    LOG('law share: PROPFIND failed, HEAD ok', rel)
+                return rel, et
+        raise ex
 
 
 def _find_db(url):
@@ -194,11 +226,7 @@ def sync(url, force=False):
         if not same:                           # άλλος σύνδεσμος: τα παλιά PDF δεν ισχύουν
             shutil.rmtree(lib_dir(), ignore_errors=True)
             m = {'url': url}
-        rel = m.get('db_rel') or _find_db(url)
-        info = [x for x in _list(url, rel, 0) if not x[1]]
-        if not info:
-            rel = _find_db(url); info = [x for x in _list(url, rel, 0) if not x[1]]
-        etag = info[0][2] if info else ''
+        rel, etag = _locate(url, m.get('db_rel') or '')
         if not (have and etag and etag == m.get('etag')):
             new = cache() / (DB_NAME + '.new')
             _download(url, rel, new, progress=True)

@@ -144,6 +144,8 @@ class FakeGrafis:
             def do_PROPFIND(self):
                 if self.headers.get('Authorization') == 'Basic ' + base64.b64encode(b'DROP:').decode():     # «Απόθεση αρχείου»
                     self.send_response(405); self.end_headers(); return
+                if getattr(me, 'noprop', False):                      # δίκτυο/proxy που κόβει το PROPFIND
+                    self.send_response(405); self.end_headers(); return
                 p = self._path()
                 if p is None:
                     return
@@ -160,6 +162,16 @@ class FakeGrafis:
                 out.append('</d:multistatus>')
                 b = ''.join(out).encode()
                 self.send_response(207); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+
+            def do_HEAD(self):
+                p = self._path()
+                if p is None:
+                    return
+                if not p.is_file():
+                    self.send_response(404); self.end_headers(); return
+                st = p.stat()
+                self.send_response(200); self.send_header('ETag', '"%d-%d"' % (st.st_mtime_ns, st.st_size))
+                self.send_header('Content-Length', str(st.st_size)); self.end_headers()
 
             def do_GET(self):
                 p = self._path()
@@ -224,6 +236,13 @@ class LawShare(unittest.TestCase):
         self.assertEqual(p.read_bytes(), b'%PDF-1.4 test')
         nomothesia.pdf_file(2)
         self.assertEqual(self.g.gets.count('03_Ν_4823.pdf'), 1)
+
+    def test_no_propfind_falls_back_to_head(self):
+        self.g.noprop = True
+        lawshare.sync(self.g.url, force=True)
+        self.assertEqual(lawshare.state(self.g.url)['error'], '')
+        self.assertTrue(lawshare.db(self.g.url))
+        self.assertEqual(lawshare._meta()['db_rel'], 'Για_εφαρμογή_γραμματείας/legislation.db')
 
     def test_default_share_and_bad_link(self):
         old = dict(lawshare.BUILTIN); lawshare.BUILTIN['law_share'] = self.g.url
