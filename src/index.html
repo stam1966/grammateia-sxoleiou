@@ -261,7 +261,7 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .kpi:not([data-f]){cursor:default}.kpi[data-f]:hover{border-color:var(--slate,#5B6B6C)}.kpi small{color:var(--muted,#5B6B6C);font-size:12.5px}.kpi b{font-size:26px;line-height:1.15;font-weight:600}.kpi span{font-size:12.5px;color:var(--muted,#5B6B6C);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi.bad b{color:var(--bad,#a33)}.pend{padding:8px 0;border-top:1px solid var(--line2,#e6ebe8)}.pend:first-of-type{border-top:0}
 .glance{padding:4px 14px;max-width:none}.gl{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line2,#e6ebe8)}.gl:first-child{border-top:0}
-.tbl tr.off td{color:var(--muted,#5B6B6C)}.tbl tr.off td b{font-weight:500}.sw{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.subblk h3{font-size:16px}.subt td{padding:4px 8px;vertical-align:middle}.repgrid+.section{margin-top:14px}.subt input{width:100%;border:1px solid transparent;background:transparent;border-radius:7px;padding:5px 7px}
+.bulk{display:flex;gap:8px;align-items:center;padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--pencil-soft,#FBF1D3);border:1px solid #EAD28A}.bulk[hidden]{display:none}.tbl th.chk,.tbl td.chk{width:34px;text-align:center}.btn.danger{color:#A3352B}.btn.danger:hover{border-color:#A3352B}.tbl tr.off td{color:var(--muted,#5B6B6C)}.tbl tr.off td b{font-weight:500}.sw{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.subblk h3{font-size:16px}.subt td{padding:4px 8px;vertical-align:middle}.repgrid+.section{margin-top:14px}.subt input{width:100%;border:1px solid transparent;background:transparent;border-radius:7px;padding:5px 7px}
 .subt input:hover:not(:disabled),.subt input:focus{border-color:var(--line,#D6DDD8);background:var(--surface,#fff)}.subt tr.idle td{color:var(--muted,#5B6B6C)}.subt input.need{border-color:#E2B84F;background:#FFF8E3}
 </style>
 <body>
@@ -276,7 +276,7 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 const TOKEN='__TOKEN__';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const I={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15l2.5 2.5L16 13"/>',badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4"/><path d="M14.5 10h4M14.5 13h3"/>',law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+const I={trash:'<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/>',swap:'<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15l2.5 2.5L16 13"/>',badge:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4"/><path d="M14.5 10h4M14.5 13h3"/>',law:'<path d="M12 3v17"/><path d="M7 20h10"/><path d="M4 7h16"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  left:'<path d="M15 6l-6 6 6 6"/>',right:'<path d="M9 6l6 6-6 6"/>',shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',power:'<path d="M12 3v8"/><path d="M6.4 7.5a7 7 0 1 0 11.2 0"/>',
  cap:'<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c3 2.2 9 2.2 12 0v-4.5"/><path d="M22 9.5V15"/>',
  inbox:'<path d="M4 13l2.5-7h11L20 13"/><path d="M4 13v6h16v-6h-5l-1.5 2h-3L9 13z"/>',
@@ -305,7 +305,7 @@ function applyLook(){document.documentElement.classList.toggle('dark',S.suite.th
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
 // ---------------------------------------------------------------- πλαίσιο
-const PAGES={home:['Αρχική','home'],imerologio:['Ημερολόγιο','cal'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],oloimero:['Ολοήμερο','clock'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές','badge'],espa:['Αναπληρωτές','list'],anlist:['Αναπληρωτές','badge'],ancheck:['Αναπληρωτές','check'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],tcard:['Εκπαιδευτικοί','badge'],tleaves:['Εκπαιδευτικοί','list'],tprint:['Εκπαιδευτικοί','print'],tms:['Εκπαιδευτικοί','copy'],subs:['Αναπληρώσεις','users'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
+const PAGES={home:['Αρχική','home'],imerologio:['Ημερολόγιο','cal'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],oloimero:['Ολοήμερο','clock'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές','badge'],espa:['Αναπληρωτές','list'],anlist:['Αναπληρωτές','badge'],ancheck:['Αναπληρωτές','check'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],tcard:['Εκπαιδευτικοί','badge'],tleaves:['Εκπαιδευτικοί','list'],tprint:['Εκπαιδευτικοί','print'],tms:['Εκπαιδευτικοί','copy'],subs:['Αναπληρώσεις','swap'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
 const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις, PDF για υπογραφή στο gov.gr, τόμος 31/8.'],['Φάκελος εκδρομής','bus','0.4','Όλα τα έγγραφα μιας δράσης εκτός σχολείου.']];
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
@@ -776,14 +776,20 @@ function stRender(){const d=ui.st,R=ui.rep,tab=ui.stTab||'list';
    <span class="small">Ξεκινήστε από μια αναφορά <b>με Αριθμό μητρώου</b> (π.χ. «Κατάσταση μαθητών»). Μετά μπορείτε να φέρετε και άλλες αναφορές (τηλέφωνα, διευθύνσεις, γονείς), ακόμη και χωρίς Αριθμό μητρώου· οι στήλες αναγνωρίζονται από την επικεφαλίδα και τα στοιχεία ενώνονται στον ίδιο μαθητή.</span></div></div>`
   :tab==='list'?`<div class="section" style="max-width:1100px;padding:0"><div class="row" style="padding:10px 12px;gap:8px;flex-wrap:wrap"><div class="seg" style="flex-wrap:wrap"><button class="${!sec?'on':''}" data-sec="">Όλοι <span class="muted">${d.students.length}</span></button>${d.sections.map(s=>`<button class="${s===sec?'on':''}" data-sec="${esc(s)}">${esc(s)} <span class="muted">${d.students.filter(x=>x.section===s).length}</span></button>`).join('')}</div>
    <span class="grow"></span><input id="st-q" placeholder="Αναζήτηση" value="${esc(ui.stQ||'')}" style="max-width:200px" aria-label="Αναζήτηση μαθητή"></div>
-   <div style="overflow:auto"><table class="tbl"><thead><tr><th style="width:56px">Α/Α</th><th>Επώνυμο</th><th>Όνομα</th><th>Όνομα πατέρα</th><th>Τμήμα</th><th></th></tr></thead><tbody>
-   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.surname)}</b></td><td>${esc(x.name)}</td><td>${esc(x.father||'')}</td><td>${esc(x.section)}</td><td><button class="btn small" data-sti="${x.id}">Στοιχεία</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Κανένας μαθητής.</td></tr>'}</tbody></table></div></div>`
+   ${isDir()?`<div class="bulk" id="s-bulk" hidden style="margin:0 12px 8px"><b id="s-n"></b><span class="grow"></span><button class="btn small danger" id="s-del">${ic('trash')} Διαγραφή</button></div>`:''}
+   <div style="overflow:auto"><table class="tbl"><thead><tr>${isDir()?'<th class="chk"><input type="checkbox" id="s-all" aria-label="Επιλογή όλων όσων φαίνονται"></th>':''}<th style="width:56px">Α/Α</th><th>Επώνυμο</th><th>Όνομα</th><th>Όνομα πατέρα</th><th>Τμήμα</th><th></th></tr></thead><tbody>
+   ${rows.map((x,i)=>`<tr>${isDir()?`<td class="chk"><input type="checkbox" data-ssel="${x.id}" aria-label="Επιλογή ${esc(x.surname+' '+x.name)}"></td>`:''}<td>${i+1}</td><td><b>${esc(x.surname)}</b></td><td>${esc(x.name)}</td><td>${esc(x.father||'')}</td><td>${esc(x.section)}</td><td><button class="btn small" data-sti="${x.id}">Στοιχεία</button></td></tr>`).join('')||'<tr><td colspan="7" class="muted">Κανένας μαθητής.</td></tr>'}</tbody></table></div></div>`
   :tab==='rep'?stReports():stFields()}
   <p class="small muted" style="max-width:1100px">Τα στοιχεία των μαθητών μένουν μόνο σε αυτόν τον υπολογιστή και στα αντίγραφα ασφαλείας του.</p>`;
  $$('[data-stt]').forEach(b=>b.onclick=()=>{ui.stTab=b.dataset.stt;stRender();});
  $$('[data-sec]').forEach(b=>b.onclick=()=>{ui.stSec=b.dataset.sec;stRender();});
  const qi=$('#st-q');if(qi)qi.oninput=()=>{ui.stQ=qi.value;const p=qi.selectionStart;stRender();const n=$('#st-q');n.focus();n.setSelectionRange(p,p);};
  $$('[data-sti]').forEach(b=>b.onclick=()=>stCard(d.students.find(x=>x.id===b.dataset.sti)));
+ const ssel=()=>$$('[data-ssel]').filter(c=>c.checked).map(c=>c.dataset.ssel),supd=()=>{const n=ssel().length,all=$$('[data-ssel]').length;if(!$('#s-bulk'))return;$('#s-bulk').hidden=!n;$('#s-n').textContent=n+(n===1?' επιλεγμένος μαθητής':' επιλεγμένοι μαθητές');$('#s-all').checked=n&&n===all;$('#s-all').indeterminate=n>0&&n<all;};
+ $$('[data-ssel]').forEach(c=>c.onchange=supd);if($('#s-all'))$('#s-all').onchange=e=>{$$('[data-ssel]').forEach(c=>c.checked=e.target.checked);supd();};
+ if($('#s-del'))$('#s-del').onclick=()=>{const ids=ssel(),nm=d.students.filter(x=>ids.includes(x.id)).map(x=>x.surname+' '+x.name);
+  if(!confirm(`Οριστική διαγραφή ${ids.length===1?'του/της '+nm[0]:ids.length+' μαθητών'} από την εφαρμογή;\n\n${nm.slice(0,12).join('\n')}${nm.length>12?'\n…':''}\n\nΜπορείτε να τους ξαναφέρετε με «Εισαγωγή από myschool».`))return;
+  run(async()=>{const r=await api('/api/students/delete',{ids});ui.st=r;toast(`Διαγράφηκαν ${r.deleted}.`);S=await api('/api/state');renderSide();stRender();});};
  $('#st-imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.onchange=()=>stImport(i.files[0]);i.click();};
  const dz=$('#st-drop');if(dz){dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');stImport(e.dataTransfer.files[0]);};}
  stBindReports();stBindFields();if(tab==='sym')symRender();}
@@ -1540,15 +1546,23 @@ async function pTeachers(){ui.tY=ui.tY||S.sy;let src=S.teachers;
  $('#content').innerHTML=`<div class="row" style="margin-bottom:10px"><label class="row small" style="gap:6px">Σχολικό έτος <select id="t-y">${yrs.map(y=>`<option ${y===ui.tY?'selected':''}>${y}</option>`).join('')}</select></label>
   <span class="muted">${on} ενεργοί${T.length>on?`, ${T.length-on} ανενεργοί`:''}${ms?` · ${ms} με στοιχεία από το myschool`:''}. Πατήστε ένα όνομα για την καρτέλα.</span><span class="grow"></span>
  ${dis?'':`<button class="btn" id="tms-go">${ic('copy')} Από το myschool</button><button class="btn" id="imp" ${S.snapshot?'':'disabled title="Ανοίξτε πρώτα το Ωρολόγιο Σχολείου σε αυτόν τον υπολογιστή"'}>${ic('users')} Από το Ωρολόγιο</button><button class="btn primary" id="add">+ Εκπαιδευτικός</button>`}</div>
- <div class="section" style="padding:0;max-width:none">${T.length?`<table class="tbl"><thead><tr><th>Ονοματεπώνυμο</th><th>Κλάδος</th><th>Σχέση εργασίας</th><th>Α.Μ.</th><th>Ωράριο</th><th>Τηλέφωνο</th><th>myschool</th><th title="Ενεργός/ή στο σχολικό έτος ${esc(ui.tY)}">Ενεργός ${esc(ui.tY)}</th></tr></thead><tbody>
- ${T.map(t=>{const m=t.ms||{};return `<tr class="click ${t.active===false?'off':''}" data-id="${t.id}"><td><b>${esc(t.name)}</b></td><td>${esc(t.klados)}</td><td>${esc(t.relation)}${m.placement?`<br><span class="muted small">${esc(m.placement)}</span>`:''}</td>
+ <div class="section" style="padding:0;max-width:none">${T.length?`${dis?'':`<div class="bulk" id="t-bulk" hidden><b id="t-n"></b><button class="btn small" id="t-off">Ανενεργοί στο ${esc(ui.tY)}</button><button class="btn small" id="t-on">Ενεργοί στο ${esc(ui.tY)}</button><span class="grow"></span><button class="btn small danger" id="t-del">${ic('trash')} Διαγραφή</button></div>`}
+ <table class="tbl"><thead><tr>${dis?'':'<th class="chk"><input type="checkbox" id="t-all" aria-label="Επιλογή όλων"></th>'}<th>Ονοματεπώνυμο</th><th>Κλάδος</th><th>Σχέση εργασίας</th><th>Α.Μ.</th><th>Ωράριο</th><th>Τηλέφωνο</th><th>myschool</th><th title="Ενεργός/ή στο σχολικό έτος ${esc(ui.tY)}">Ενεργός ${esc(ui.tY)}</th></tr></thead><tbody>
+ ${T.map(t=>{const m=t.ms||{};return `<tr class="click ${t.active===false?'off':''}" data-id="${t.id}">${dis?'':`<td class="chk"><input type="checkbox" data-sel="${t.id}" aria-label="Επιλογή ${esc(t.name)}"></td>`}<td><b>${esc(t.name)}</b></td><td>${esc(t.klados)}</td><td>${esc(t.relation)}${m.placement?`<br><span class="muted small">${esc(m.placement)}</span>`:''}</td>
   <td>${ANAPL(t)?'<span class="muted small">δεν έχει</span>':esc(t.am)||'<span class="tag todo">λείπει</span>'}</td><td>${esc(m.hours||'')}</td><td>${esc(m.mobile||m.phone||'')}</td><td>${t.ms?`<span class="tag done" title="Ενημέρωση ${esc(fmt(m.updated))}">✓</span>`:''}</td>
   <td class="actc"><label class="sw" title="${t.active===false?'Ανενεργός':'Ενεργός'} στο ${esc(ui.tY)}"><input type="checkbox" data-act="${t.id}" ${t.active!==false?'checked':''} ${dis?'disabled':''}> <span class="small">${t.active===false?'όχι':'ναι'}</span></label></td></tr>`;}).join('')}</tbody></table>`
   :'<div class="empty">Δεν υπάρχουν εκπαιδευτικοί.'+(S.snapshot?' Πατήστε «Από το Ωρολόγιο».':'')+' Μπορείτε να τους φέρετε και «Από το myschool».</div>'}</div>
  <p class="muted small">Ανενεργός σε ένα σχολικό έτος = δεν υπηρετεί εκείνη τη χρονιά (μετακίνηση, συνταξιοδότηση, απόσπαση). Δεν εμφανίζεται στις αποφάσεις, στις εκτυπώσεις και στις αναπληρώσεις της χρονιάς· τα παλιά του στοιχεία μένουν.</p>`;
  $('#t-y').onchange=e=>{ui.tY=e.target.value;pTeachers();};
  $$('#content [data-act]').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>run(async()=>{await api('/api/teachers/year',{ids:[c.dataset.act],year:ui.tY,active:c.checked});await load();});});
- $$('#content td.actc').forEach(td=>td.onclick=e=>e.stopPropagation());
+ $$('#content td.actc,#content td.chk').forEach(td=>td.onclick=e=>e.stopPropagation());
+ const sel=()=>$$('[data-sel]').filter(c=>c.checked).map(c=>c.dataset.sel),upd=()=>{const n=sel().length;if(!$('#t-bulk'))return;$('#t-bulk').hidden=!n;$('#t-n').textContent=n+(n===1?' επιλεγμένος':' επιλεγμένοι');$('#t-all').checked=n&&n===T.length;$('#t-all').indeterminate=n>0&&n<T.length;};
+ $$('[data-sel]').forEach(c=>c.onchange=upd);if($('#t-all'))$('#t-all').onchange=e=>{$$('[data-sel]').forEach(c=>c.checked=e.target.checked);upd();};
+ const setY=a=>run(async()=>{const ids=sel();await api('/api/teachers/year',{ids,year:ui.tY,active:a});toast(`${ids.length} ${a?'ενεργοί':'ανενεργοί'} στο ${ui.tY}.`);await load();});
+ if($('#t-off')){$('#t-off').onclick=()=>setY(false);$('#t-on').onclick=()=>setY(true);
+  $('#t-del').onclick=()=>{const ids=sel(),nm=T.filter(t=>ids.includes(t.id)).map(t=>t.name);
+   if(!confirm(`Οριστική διαγραφή ${ids.length===1?'του/της '+nm[0]:ids.length+' εκπαιδευτικών'} από την εφαρμογή;\n\n${nm.slice(0,12).join('\n')}${nm.length>12?'\n…':''}\n\nΟι άδειές τους στο Βιβλίο αδειών μένουν.\nΑν απλώς δεν υπηρετούν φέτος, προτιμήστε «Ανενεργοί»: κρατούνται τα στοιχεία τους.`))return;
+   run(async()=>{const r=await api('/api/teachers/delete',{ids});toast(`Διαγράφηκαν ${r.deleted}.`);await load();});};}
  if($('#imp'))$('#imp').onclick=()=>run(async()=>{const r=await api('/api/teachers/import');toast(`Από το Ωρολόγιο: ${r.added} νέοι${r.updated?', '+r.updated+' με κλάδο':''}. Ελέγξτε το φύλο και τις πτώσεις.`);await load();});
  if($('#tms-go'))$('#tms-go').onclick=()=>go('tms');
  if($('#add'))$('#add').onclick=()=>editTeacher({});$$('tr[data-id]').forEach(r=>r.onclick=()=>tOpen(r.dataset.id));}
@@ -1562,7 +1576,7 @@ async function pTCard(){const t=tCur();if(!t){$('#content').innerHTML='<div clas
  const app=[['Κλάδος',t.klados||''],['Σχέση εργασίας',t.relation||''],['Αριθμός μητρώου',ANAPL(t)?'':(t.am||'')],['Πρόγραμμα',pr?pr.name:''],['Ανάληψη υπηρεσίας',t.start?fmt(t.start):''],
   ['Στην απόφαση',`${t.gender==='m'?'του':'της'} ${t.gen} · ${t.gender==='m'?'στον':'στην'} ${t.acc}`],['Σημειώσεις',t.notes||'']];
  $('#content').innerHTML=`<div class="row" style="margin-bottom:12px">${tPick()}<span class="grow"></span>
-  ${isDir()?`<button class="btn" id="tc-ed">Επεξεργασία</button>`:''}${S.leaves_ok?`<button class="btn" id="tc-lp">${ic('print')} Άδειες</button><button class="btn primary" id="tc-nl">${ic('leave')} Νέα άδεια</button>`:''}</div>
+  ${isDir()?`<button class="btn" id="tc-ed">Επεξεργασία</button><button class="btn danger" id="tc-del" title="Διαγραφή από την εφαρμογή">${ic('trash')}</button>`:''}${S.leaves_ok?`<button class="btn" id="tc-lp">${ic('print')} Άδειες</button><button class="btn primary" id="tc-nl">${ic('leave')} Νέα άδεια</button>`:''}</div>
  <div class="tcardh"><i class="av" aria-hidden="true">${esc((t.name||'?').trim()[0])}</i><div><h2>${esc(t.name)}</h2><div class="muted">${esc([t.klados,t.relation,(t.ms||{}).placement].filter(Boolean).join(' · '))}${t.active===false?' · ανενεργός':''}</div></div></div>
  <div class="tcgrid">
   <section class="section"><h3>Στην εφαρμογή</h3>${kv(app)}</section>
@@ -1574,6 +1588,8 @@ async function pTCard(){const t=tCur();if(!t){$('#content').innerHTML='<div clas
  tBindPick(pTCard);
  $$('#content [data-f]').forEach(b=>b.onclick=()=>go(b.dataset.f));
  if($('#tc-ed'))$('#tc-ed').onclick=()=>editTeacher(t);
+ if($('#tc-del'))$('#tc-del').onclick=()=>{if(!confirm(`Οριστική διαγραφή του/της ${t.name} από την εφαρμογή;\n\nΟι άδειές του/της στο Βιβλίο αδειών μένουν.\nΑν απλώς δεν υπηρετεί φέτος, προτιμήστε «Ανενεργός» στη Λίστα.`))return;
+  run(async()=>{await api('/api/teachers/delete',{ids:[t.id]});ui.tId=null;toast('Διαγράφηκε.');await load();go('teachers');});};
  if($('#tc-lp'))$('#tc-lp').onclick=()=>printLeaves(S.sy,t.id);
  if($('#tc-nl'))$('#tc-nl').onclick=()=>{ui.form={dec_date:S.today,req_date:S.today,teacher_id:t.id};ui.imp=null;ui.daysEdited=false;go('leave');};}
 async function pTLeaves(){const t=tCur();if(!t){go('teachers');return;}ui.tlY=ui.tlY||S.sy;const yrs=[...new Set([S.sy,...S.leave_years])].sort().reverse();

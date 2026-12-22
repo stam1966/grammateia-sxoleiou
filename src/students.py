@@ -351,6 +351,19 @@ def drop_field(key):
     return state()
 
 
+def delete(ids):
+    """Σβήνει τους μαθητές με αυτά τα id· επιστρέφει πόσοι σβήστηκαν."""
+    ids = set(ids or [])
+    if not ids:
+        raise ValueError('Δεν επιλέχθηκε μαθητής.')
+
+    def fn(d):
+        n = len(d['students'])
+        d['students'] = [x for x in d['students'] if x.get('id') not in ids]
+        return n - len(d['students'])
+    return store.update(path(), fn, {'students': [], 'imported': '', 'year': ''})[1]
+
+
 def clear(section=''):
     def fn(d):
         d['students'] = [x for x in d['students'] if section and x['section'] != section]

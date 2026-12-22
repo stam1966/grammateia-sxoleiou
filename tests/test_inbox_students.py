@@ -165,6 +165,10 @@ class Students(Base):
             students.import_xlsx(b'not a zip')
         with self.assertRaises(ValueError):
             students.import_xlsx(xlsx([[['κάτι άλλο']]]))
+        n = students.count(); one = students.load()['students'][0]['id']
+        self.assertEqual(students.delete([one, 'δεν-υπάρχει']), 1); self.assertEqual(students.count(), n - 1)
+        with self.assertRaises(ValueError):
+            students.delete([])
         students.clear('Β'); self.assertNotIn('Β', students.state()['sections'])
         students.clear(); self.assertEqual(students.count(), 0)
 

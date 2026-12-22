@@ -3,7 +3,7 @@ import re, shutil, time, unicodedata, zipfile, secrets
 from pathlib import Path
 import store, suite
 
-VERSION = '0.3.1'
+VERSION = '0.3.2'
 APP_NAME = 'Γραμματεία Σχολείου'
 CREDIT = 'Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας'
 ROOT = Path(__file__).resolve().parent.parent
@@ -375,6 +375,19 @@ def save_teacher(req):
         else:
             t.update(id=uid(), source='manual'); lst.append(t)
         return t
+    return store.update(data_dir() / TEACHERS_FILE, fn, {'teachers': []})[1]
+
+
+def delete_teachers(ids):
+    """Σβήνει πολλούς εκπαιδευτικούς· οι άδειές τους στο Βιβλίο αδειών μένουν (κρατούν αντίγραφο του ονόματος)."""
+    ids = set(ids or [])
+    if not ids:
+        raise ValueError('Δεν επιλέχθηκε εκπαιδευτικός.')
+
+    def fn(d):
+        n = len(d.get('teachers', []))
+        d['teachers'] = [t for t in d.get('teachers', []) if t['id'] not in ids]
+        return n - len(d['teachers'])
     return store.update(data_dir() / TEACHERS_FILE, fn, {'teachers': []})[1]
 
 

@@ -29,6 +29,15 @@ class YearActive(Base):
         store.update(core.data_dir() / core.TEACHERS_FILE, lambda d: d['teachers'].append({'id': 'old1', 'name': 'Παλιός Γιώργος', 'active': False}), {})
         self.assertFalse(next(x for x in core.teachers() if x['id'] == 'old1')['active'])
 
+    def test_bulk_delete(self):
+        for n in ('Α Άλφα', 'Β Βήτα', 'Γ Γάμμα'):
+            core.save_teacher({'name': n, 'gender': 'f'})
+        ids = [t['id'] for t in core.teachers()][:2]
+        self.assertEqual(core.delete_teachers(ids), 2)
+        self.assertEqual([t['name'] for t in core.teachers()], ['Γ Γάμμα'])
+        with self.assertRaises(ValueError):
+            core.delete_teachers([])
+
     def test_custom_print(self):
         core.save_teacher({'name': 'Πέτρου Άννα', 'gender': 'f', 'klados': 'ΠΕ70'})
         core.save_teacher({'name': 'Λάμπρου Νίκος', 'gender': 'm', 'relation': 'αναπληρωτής', 'klados': 'ΠΕ11'})

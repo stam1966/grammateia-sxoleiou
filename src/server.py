@@ -569,6 +569,10 @@ class Handler(BaseHTTPRequestHandler):
             return anafores.delete(str(req.get('id') or ''))
         if a == '/api/reports/preview':
             return anafores.preview(req.get('report') or {})
+        if a == '/api/students/delete':
+            director_only('Οι μαθητές')
+            n = students.delete(req.get('ids')); log('students deleted', n)
+            return {'deleted': n, **students.state()}
         if a == '/api/students/clear':
             students.clear(req.get('section') or ''); return students.state()
         # ---- άδειες εκπαιδευτικών
@@ -684,6 +688,9 @@ class Handler(BaseHTTPRequestHandler):
             return {'teachers': core.teachers()}
         if a == '/api/teachers/delete':
             director_only('Οι εκπαιδευτικοί')
+            if req.get('ids'):
+                n = core.delete_teachers(req['ids']); log('teachers deleted', n)
+                return {'deleted': n, 'teachers': core.teachers()}
             core.delete_teacher(req['id']); return {'teachers': core.teachers()}
         if a == '/api/teachers/import':
             director_only('Οι εκπαιδευτικοί')
