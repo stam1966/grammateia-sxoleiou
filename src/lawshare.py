@@ -78,7 +78,30 @@ def refresh_defaults():
 # ---- WebDAV του Nextcloud (δημόσιος σύνδεσμος: χρήστης = κωδικός του συνδέσμου, χωρίς κωδικό)
 # Δύο διευθύνσεις: η παλιά /public.php/webdav (Basic με τον κωδικό του συνδέσμου) και η νέα
 # /public.php/dav/files/<κωδικός>/ (χωρίς Basic). Αν η παλιά απαντήσει 401/403, δοκιμάζεται η νέα.
-DAV = {'new': False}
+DAV = {'new': False, 'dl': False}   # dl: χωρίς WebDAV, από το /s/<κωδικός>/download (όπως ο browser)
+
+
+def _dl_req(url, rel, headers=None):
+    base, tok = parts(url)
+    d, _, f = rel.strip('/').rpartition('/')
+    q = urllib.parse.urlencode({'path': '/' + d, 'files': f})
+    h = {'User-Agent': 'GrammateiaSxoleiou/' + core.VERSION}
+    h.update(headers or {})
+    return urllib.request.Request('%s/index.php/s/%s/download?%s' % (base, tok, q), headers=h)
+
+
+def _probe(url, rel):
+    """Υπάρχει το αρχείο στη διεύθυνση λήψης; → etag ή None."""
+    try:
+        with urllib.request.urlopen(_dl_req(url, rel, {'Range': 'bytes=0-15'}), timeout=20) as r:
+            head = r.read(16)
+            if not head.startswith(b'SQLite format 3'):
+                return None
+            return (r.headers.get('ETag') or r.headers.get('Last-Modified') or 'x').strip('"')
+    except Exception as ex:
+        if LOG:
+            LOG('law share download probe', getattr(ex, 'code', type(ex).__name__), rel[:60])
+        return None
 
 
 def _dav_prefix(tok):
@@ -167,6 +190,13 @@ def _locate(url, rel_hint=''):
                 if LOG:
                     LOG('law share: PROPFIND failed, HEAD ok', rel)
                 return rel, et
+        for rel in ([rel_hint] if rel_hint else []) + KNOWN:
+            et = _probe(url, rel)
+            if et:
+                DAV['dl'] = True
+                if LOG:
+                    LOG('law share: WebDAV failed, download link ok', rel)
+                return rel, et
         raise ex
 
 
@@ -188,7 +218,7 @@ def _download(url, rel, dest, progress=False):
     tmp = dest.with_name(dest.name + '.part')
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with urllib.request.urlopen(_req(url, rel), timeout=60) as r, open(tmp, 'wb') as f:
+        with urllib.request.urlopen(_dl_req(url, rel) if DAV['dl'] else _req(url, rel), timeout=60) as r, open(tmp, 'wb') as f:
             if progress:
                 STATE['total'] = int(r.headers.get('Content-Length') or 0); STATE['done'] = 0
             while True:

@@ -137,6 +137,8 @@ class FakeGrafis:
                 pass
 
             def _path(self):
+                if getattr(me, 'no_webdav', False):
+                    self.send_response(401); self.end_headers(); return None
                 new = '/public.php/dav/files/%s/' % me.token
                 if new in self.path or self.path.endswith(new.rstrip('/')):           # νέα διεύθυνση, χωρίς Basic
                     return me.root / unquote(self.path.split(new.rstrip('/'), 1)[1]).strip('/')
@@ -177,6 +179,19 @@ class FakeGrafis:
                 self.send_header('Content-Length', str(st.st_size)); self.end_headers()
 
             def do_GET(self):
+                if self.path.startswith('/index.php/s/%s/download?' % me.token):         # λήψη όπως ο browser
+                    from urllib.parse import urlparse, parse_qs
+                    q = parse_qs(urlparse(self.path).query)
+                    p = me.root / q['path'][0].strip('/') / q['files'][0]
+                    if not p.is_file():
+                        self.send_response(404); self.end_headers(); return
+                    b = p.read_bytes(); me.gets.append(p.name)
+                    if self.headers.get('Range'):
+                        b = b[:16]; self.send_response(206)
+                    else:
+                        self.send_response(200)
+                    self.send_header('ETag', '"%d"' % p.stat().st_mtime_ns); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+                    return
                 p = self._path()
                 if p is None:
                     return
@@ -253,6 +268,14 @@ class LawShare(unittest.TestCase):
         lawshare.sync(self.g.url, force=True)
         self.assertEqual(lawshare.state(self.g.url)['error'], '')
         self.assertTrue(lawshare.db(self.g.url)); self.assertTrue(lawshare.DAV['new'])
+
+    def test_download_link_without_webdav(self):
+        self.g.no_webdav = True
+        self.addCleanup(lambda: lawshare.DAV.update(new=False, dl=False))
+        lawshare.sync(self.g.url, force=True)
+        self.assertEqual(lawshare.state(self.g.url)['error'], '')
+        self.assertTrue(lawshare.db(self.g.url)); self.assertTrue(lawshare.DAV['dl'])
+        self.assertTrue(nomothesia.status()['docs'] if nomothesia.source()[0] == self.g.url else True)
 
     def test_default_share_and_bad_link(self):
         old = dict(lawshare.BUILTIN); lawshare.BUILTIN['law_share'] = self.g.url
