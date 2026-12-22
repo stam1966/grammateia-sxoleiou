@@ -224,6 +224,7 @@ def sync(url, force=False):
         _save_meta(m)
     except Exception as ex:
         STATE['error'] = str(ex) if isinstance(ex, ValueError) else 'Σφάλμα λήψης (%s).' % type(ex).__name__
+        STATE['err_at'] = time.time()
         if LOG:
             LOG('law share error', type(ex).__name__, STATE['error'][:200])
     finally:
@@ -241,10 +242,13 @@ def busy():
 
 def ensure(url, force=False):
     """Ξεκινά τη λήψη/τον έλεγχο στο παρασκήνιο, αν δεν τρέχει ήδη."""
-    if url and not busy():
-        STATE.update(error='', url=url)
-        t = threading.Thread(target=sync, args=(url, force), daemon=True)
-        _thread['t'] = t; t.start()
+    if not url or busy():
+        return
+    if not force and STATE['error'] and STATE['url'] == url and time.time() - STATE.get('err_at', 0) < 120:
+        return                                 # μόλις απέτυχε: κρατάμε το μήνυμα, ξαναδοκιμάζει σε 2 λεπτά
+    STATE.update(error='', url=url)
+    t = threading.Thread(target=sync, args=(url, force), daemon=True)
+    _thread['t'] = t; t.start()
 
 
 def state(url):

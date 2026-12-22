@@ -243,5 +243,9 @@ class LawShare(unittest.TestCase):
             time.sleep(0.1)
         st = nomothesia.status()
         self.assertFalse(st['ok']); self.assertFalse(st['sync']['running']); self.assertIn('Απόθεση αρχείου', st['error'])
+        for _ in range(3):                                  # κάθε έλεγχος της οθόνης δεν σβήνει το μήνυμα
+            nomothesia.status(); time.sleep(0.2)
+        st = nomothesia.status()
+        self.assertFalse(st['sync']['running']); self.assertIn('Απόθεση αρχείου', st['error'])
         self.assertTrue(lawshare.is_share('https://grafis.sch.gr/index.php/s/3GC6R9AMQoKHN7e'))
         self.assertFalse(lawshare.is_share('https://grafis.sch.gr/index.php/apps/files/files/1?dir=/x'))
