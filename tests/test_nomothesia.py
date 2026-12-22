@@ -137,7 +137,10 @@ class FakeGrafis:
                 pass
 
             def _path(self):
-                if self.headers.get('Authorization') != 'Basic ' + base64.b64encode((me.token + ':').encode()).decode():
+                new = '/public.php/dav/files/%s/' % me.token
+                if new in self.path or self.path.endswith(new.rstrip('/')):           # νέα διεύθυνση, χωρίς Basic
+                    return me.root / unquote(self.path.split(new.rstrip('/'), 1)[1]).strip('/')
+                if getattr(me, 'no_legacy', False) or self.headers.get('Authorization') != 'Basic ' + base64.b64encode((me.token + ':').encode()).decode():
                     self.send_response(401); self.end_headers(); return None
                 return me.root / unquote(self.path.split('/public.php/webdav/', 1)[1]).strip('/')
 
@@ -156,7 +159,7 @@ class FakeGrafis:
                 for x in items:
                     rel = x.relative_to(me.root).as_posix()
                     st = x.stat()
-                    out.append('<d:response><d:href>/public.php/webdav/%s</d:href><d:propstat><d:prop>%s%s</d:prop></d:propstat></d:response>' % (
+                    out.append('<d:response><d:href>' + ('/public.php/dav/files/%s/' % me.token if '/dav/files/' in self.path else '/public.php/webdav/') + '%s</d:href><d:propstat><d:prop>%s%s</d:prop></d:propstat></d:response>' % (
                         quote(rel), '<d:resourcetype><d:collection/></d:resourcetype>' if x.is_dir() else '<d:resourcetype/>',
                         '' if x.is_dir() else '<d:getetag>"%d-%d"</d:getetag><d:getcontentlength>%d</d:getcontentlength>' % (st.st_mtime_ns, st.st_size, st.st_size)))
                 out.append('</d:multistatus>')
@@ -243,6 +246,13 @@ class LawShare(unittest.TestCase):
         self.assertEqual(lawshare.state(self.g.url)['error'], '')
         self.assertTrue(lawshare.db(self.g.url))
         self.assertEqual(lawshare._meta()['db_rel'], 'Για_εφαρμογή_γραμματείας/legislation.db')
+
+    def test_new_dav_address(self):
+        self.g.no_legacy = True
+        self.addCleanup(lambda: lawshare.DAV.update(new=False))
+        lawshare.sync(self.g.url, force=True)
+        self.assertEqual(lawshare.state(self.g.url)['error'], '')
+        self.assertTrue(lawshare.db(self.g.url)); self.assertTrue(lawshare.DAV['new'])
 
     def test_default_share_and_bad_link(self):
         old = dict(lawshare.BUILTIN); lawshare.BUILTIN['law_share'] = self.g.url

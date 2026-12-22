@@ -76,16 +76,43 @@ def refresh_defaults():
 
 
 # ---- WebDAV του Nextcloud (δημόσιος σύνδεσμος: χρήστης = κωδικός του συνδέσμου, χωρίς κωδικό)
+# Δύο διευθύνσεις: η παλιά /public.php/webdav (Basic με τον κωδικό του συνδέσμου) και η νέα
+# /public.php/dav/files/<κωδικός>/ (χωρίς Basic). Αν η παλιά απαντήσει 401/403, δοκιμάζεται η νέα.
+DAV = {'new': False}
+
+
+def _dav_prefix(tok):
+    return '/public.php/dav/files/%s/' % tok if DAV['new'] else '/public.php/webdav/'
+
+
 def _req(url, rel, method='GET', headers=None):
     base, tok = parts(url)
-    h = {'User-Agent': 'GrammateiaSxoleiou/' + core.VERSION,
-         'Authorization': 'Basic ' + base64.b64encode((tok + ':').encode()).decode()}
+    h = {'User-Agent': 'GrammateiaSxoleiou/' + core.VERSION}
+    if not DAV['new']:
+        h['Authorization'] = 'Basic ' + base64.b64encode((tok + ':').encode()).decode()
     h.update(headers or {})
-    return urllib.request.Request(base + '/public.php/webdav/' + urllib.parse.quote(rel.strip('/')), method=method, headers=h)
+    return urllib.request.Request(base + _dav_prefix(tok) + urllib.parse.quote(rel.strip('/')), method=method, headers=h)
 
 
 def _list(url, rel='', depth=1):
     """[(σχετική διαδρομή, φάκελος;, etag, μέγεθος)] ενός φακέλου του συνδέσμου."""
+    try:
+        return _list1(url, rel, depth)
+    except ValueError as ex:
+        if DAV['new'] or not getattr(ex, 'auth', False):
+            raise
+        DAV['new'] = True
+        try:
+            out = _list1(url, rel, depth)
+            if LOG:
+                LOG('law share: νέα διεύθυνση WebDAV')
+            return out
+        except ValueError:
+            DAV['new'] = False
+            raise ex
+
+
+def _list1(url, rel='', depth=1):
     try:
         with urllib.request.urlopen(_req(url, rel, 'PROPFIND', {'Depth': str(depth)}), timeout=30) as r:
             root = ET.fromstring(r.read(5_000_000))
@@ -93,8 +120,10 @@ def _list(url, rel='', depth=1):
         if LOG:
             LOG('law share PROPFIND', ex.code, rel[:80])
         if ex.code in (401, 403, 404, 405):
-            raise ValueError('Ο σύνδεσμος του grafis δεν δίνει τα αρχεία (%s): είναι «Απόθεση αρχείου», έληξε ή έχει κωδικό. '
+            e = ValueError('Ο σύνδεσμος του grafis δεν δίνει τα αρχεία (%s): είναι «Απόθεση αρχείου», έληξε ή έχει κωδικό. '
                              'Στο grafis, στην κοινή χρήση του φακέλου, ορίστε τον σύνδεσμο «Μόνο ανάγνωση».' % ex.code)
+            e.auth = ex.code in (401, 403)
+            raise e
         raise ValueError('Το grafis δεν απάντησε σωστά (%s).' % ex.code)
     except Exception as ex:
         raise ValueError('Δεν έγινε σύνδεση με το grafis (%s). Ελέγξτε το διαδίκτυο.' % type(ex).__name__)
@@ -102,7 +131,7 @@ def _list(url, rel='', depth=1):
     out = []
     for resp in root.findall('d:response', ns):
         href = urllib.parse.unquote(resp.findtext('d:href', '', ns))
-        path = href.split('/public.php/webdav/', 1)[-1].strip('/')
+        path = href.split(_dav_prefix(parts(url)[1]).rstrip('/'), 1)[-1].strip('/')
         prop = resp.find('d:propstat/d:prop', ns)
         is_dir = prop is not None and prop.find('d:resourcetype/d:collection', ns) is not None
         etag = (prop.findtext('d:getetag', '', ns) if prop is not None else '').strip('"')
