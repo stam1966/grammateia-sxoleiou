@@ -1123,25 +1123,29 @@ async function oloStudents(){const O=ui.olo,c=O.cfg,L=await api('/api/students/l
 
 // ---------------------------------------------------------------- Βιβλίο αδειών
 function printLeaves(year,teacher){window.open(`/api/leaves/print?t=${TOKEN}&year=${encodeURIComponent(year||ui.lvYear||S.sy)}${teacher?'&teacher='+teacher:''}`,'_blank','width=1000,height=800');}
-async function pLeaveBook(){ui.lvYear=ui.lvYear||S.sy;const yrs=[...new Set([S.sy,...S.leave_years])].sort().reverse();
+function lvYearOpts(cur){const sy=[...new Set([S.sy,...S.leave_years])].sort().reverse(),cy=[...new Set([String(new Date(S.today).getFullYear()),...sy.flatMap(y=>y.split('-'))])].sort().reverse();
+ return `<optgroup label="Σχολικό έτος">${sy.map(y=>`<option value="${y}" ${y===cur?'selected':''}>${y}</option>`).join('')}</optgroup><optgroup label="Ημερολογιακό έτος (1/1–31/12)">${cy.map(y=>`<option value="${y}" ${y===cur?'selected':''}>${y}</option>`).join('')}</optgroup>`;}
+const lvDays=e=>e.split?`${e.days_in} <span class="muted small" title="Η άδεια περνά στο άλλο έτος: μετρούν ${e.days_in} από τις ${e.days} ημέρες">/${e.days}</span>`:String(e.days_in??e.days);
+async function pLeaveBook(){ui.lvYear=ui.lvYear||S.sy;
  let L;try{L=await api('/api/leaves/list',{year:ui.lvYear,teacher_id:ui.lvT||''});}catch(e){toast(esc(e.message),true);return;}ui.mt.leaves=L.mtime;
  const tl=id=>lvType(id)?.label||id,used=[...new Set(L.totals.flatMap(t=>Object.keys(t.by_type)))];
- $('#content').innerHTML=`<div class="row" style="margin-bottom:10px"><select id="lb-y" title="Σχολικό έτος">${yrs.map(y=>`<option ${y===ui.lvYear?'selected':''}>${y}</option>`).join('')}</select>
+ $('#content').innerHTML=`<div class="row" style="margin-bottom:10px"><select id="lb-y" title="Σχολικό ή ημερολογιακό έτος">${lvYearOpts(ui.lvYear)}</select>
  <select id="lb-t"><option value="">Όλοι οι εκπαιδευτικοί</option>${S.teachers.map(t=>`<option value="${t.id}" ${ui.lvT===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><span class="grow"></span>
  <button class="btn" id="lb-f">Φάκελος αποφάσεων</button><button class="btn" id="lb-p">${ic('print')} Εκτύπωση</button><button class="btn primary" id="lb-n">${ic('leave')} Νέα απόφαση</button></div>
  <div class="section" style="padding:0;max-width:none;overflow:auto">${L.entries.length?`<table class="tbl"><thead><tr><th>Εκπαιδευτικός</th><th>Είδος</th><th>Διάστημα</th><th>Ημέρες</th><th>Αίτηση</th><th>Απόφαση</th><th></th></tr></thead><tbody>
- ${L.entries.map(e=>`<tr><td><b>${esc(e.teacher.name)}</b></td><td>${esc(tl(e.type))}</td><td class="when">${e.from===e.to?fmt(e.from):fmt(e.from)+' – '+fmt(e.to)}</td><td style="text-align:center">${e.days}</td>
+ ${L.entries.map(e=>`<tr><td><b>${esc(e.teacher.name)}</b></td><td>${esc(tl(e.type))}</td><td class="when">${e.from===e.to?fmt(e.from):fmt(e.from)+' – '+fmt(e.to)}</td><td style="text-align:center">${lvDays(e)}</td>
   <td class="when">${esc(e.req_no||'')}${e.req_no&&e.req_date?' / ':''}${fmt(e.req_date)}</td><td class="when">${e.dec_no?'αρ. '+esc(e.dec_no)+' / ':''}${fmt(e.dec_date)}</td>
   <td style="white-space:nowrap"><button class="btn small" data-o="${e.id}" title="Ανοίγει την απόφαση στο Word· αν έχει σβηστεί, ξαναφτιάχνεται από την καταγραφή">Απόφαση</button> <button class="btn small" data-e="${e.id}">Διόρθωση</button> <button class="btn small danger" data-d="${e.id}" title="Διαγραφή">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Καμία άδεια για '+esc(ui.lvYear)+(ui.lvT?' για αυτόν/ήν τον/την εκπαιδευτικό':'')+'.</div>'}</div>
- ${L.totals.length?`<div class="section" style="padding:0;max-width:none;overflow:auto"><table class="tbl"><thead><tr><th>Σύνολα ημερών ${esc(ui.lvYear)}</th>${used.map(u=>`<th>${esc(tl(u))}</th>`).join('')}<th>Σύνολο</th></tr></thead><tbody>
+ ${L.totals.length?`<div class="section" style="padding:0;max-width:none;overflow:auto"><table class="tbl"><thead><tr><th>Σύνολα ημερών ${L.calendar?'1/1–31/12/':''}${esc(ui.lvYear)}</th>${used.map(u=>`<th>${esc(tl(u))}</th>`).join('')}<th>Σύνολο</th></tr></thead><tbody>
  ${L.totals.map(t=>`<tr><td><b>${esc(t.name)}</b></td>${used.map(u=>`<td style="text-align:center">${t.by_type[u]||''}</td>`).join('')}<td style="text-align:center"><b>${t.total}</b></td></tr>`).join('')}</tbody></table></div>
- <p class="muted small">Τα όρια ημερών κάθε είδους δεν ελέγχονται αυτόματα· ελέγξτε τα με την ισχύουσα νομοθεσία.</p>`:''}`;
+ <p class="muted small">${L.calendar?'Ημερολογιακό έτος: οι άδειες μηδενίζουν την 1/1. Όποια άδεια περνά από τις 31/12 στην 1/1 μετρά σε κάθε έτος μόνο τις ημέρες του. ':''}Τα όρια ημερών κάθε είδους δεν ελέγχονται αυτόματα· ελέγξτε τα με την ισχύουσα νομοθεσία.</p>`:''}`;
  $('#lb-y').onchange=e=>{ui.lvYear=e.target.value;pLeaveBook();};$('#lb-t').onchange=e=>{ui.lvT=e.target.value;pLeaveBook();};
- $('#lb-p').onclick=()=>printLeaves(ui.lvYear,ui.lvT);$('#lb-n').onclick=()=>go('leave');$('#lb-f').onclick=()=>run(()=>api('/api/leaves/folder',{year:ui.lvYear}));
- $$('[data-o]').forEach(b=>b.onclick=()=>run(()=>api('/api/leaves/open',{year:ui.lvYear,id:b.dataset.o})));
- $$('[data-e]').forEach(b=>b.onclick=()=>go('leave',{year:ui.lvYear,entry:L.entries.find(x=>x.id===b.dataset.e)}));
+ const syOf=id=>(L.entries.find(x=>x.id===id)||{}).sy||ui.lvYear;
+ $('#lb-p').onclick=()=>printLeaves(ui.lvYear,ui.lvT);$('#lb-n').onclick=()=>go('leave');$('#lb-f').onclick=()=>run(()=>api('/api/leaves/folder',{year:L.calendar?S.sy:ui.lvYear}));
+ $$('[data-o]').forEach(b=>b.onclick=()=>run(()=>api('/api/leaves/open',{year:syOf(b.dataset.o),id:b.dataset.o})));
+ $$('[data-e]').forEach(b=>b.onclick=()=>go('leave',{year:syOf(b.dataset.e),entry:L.entries.find(x=>x.id===b.dataset.e)}));
  $$('[data-d]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.d);if(!confirm(`Διαγραφή της άδειας «${tl(e.type)}» του/της ${e.teacher.name} (${fmt(e.from)});\nΣβήνεται και το αρχείο Word της απόφασης, αν υπάρχει ακόμη.`))return;
-  run(async()=>{await api('/api/leaves/delete',{year:ui.lvYear,id:e.id});S=await api('/api/state');renderSide();pLeaveBook();toast('Διαγράφηκε.');});});}
+  run(async()=>{await api('/api/leaves/delete',{year:e.sy||ui.lvYear,id:e.id});S=await api('/api/state');renderSide();pLeaveBook();toast('Διαγράφηκε.');});});}
 
 // ---------------------------------------------------------------- Υποδείγματα αδειών
 // Κοινά υποδείγματα από φάκελο του grafis (σύνδεσμος κοινής χρήσης ή τοπικός φάκελος Nextcloud)
@@ -1568,8 +1572,9 @@ async function pTeachers(){ui.tY=ui.tY||S.sy;let src=S.teachers;
  if($('#add'))$('#add').onclick=()=>editTeacher({});$$('tr[data-id]').forEach(r=>r.onclick=()=>tOpen(r.dataset.id));}
 const kv=(rows)=>`<table class="tbl awsum"><tbody>${rows.filter(r=>r[1]!==''&&r[1]!=null).map(([k,v,raw])=>`<tr><th>${esc(k)}</th><td>${raw?v:esc(v)}</td></tr>`).join('')}</tbody></table>`;
 async function pTCard(){const t=tCur();if(!t){$('#content').innerHTML='<div class="empty">Δεν υπάρχουν εκπαιδευτικοί.</div>';return;}
- let C={ms:[]},L={entries:[],totals:[]};
- try{[C,L]=await Promise.all([api('/api/teachers/card',{id:t.id}),S.leaves_ok?api('/api/leaves/list',{year:S.sy,teacher_id:t.id}):Promise.resolve(L)]);}catch(e){toast(esc(e.message),true);}
+ let C={ms:[]},L={entries:[],totals:[]},LC={entries:[],totals:[]};const CY=String(new Date(S.today).getFullYear());
+ try{[C,L,LC]=await Promise.all([api('/api/teachers/card',{id:t.id}),S.leaves_ok?api('/api/leaves/list',{year:S.sy,teacher_id:t.id}):Promise.resolve(L),S.leaves_ok?api('/api/leaves/list',{year:CY,teacher_id:t.id}):Promise.resolve(LC)]);}catch(e){toast(esc(e.message),true);}
+ const ct=(LC.totals||[]).find(x=>x.name===t.name)||LC.totals[0];
  if(page!=='tcard'||ui.tId!==t.id)return;
  const pr=(S.programs||[]).find(p=>p.id===t.program),live=L.entries.filter(e=>!e.cancelled),tot=live.reduce((n,e)=>n+(+e.days||0),0);
  const byT={};live.forEach(e=>{byT[e.type]=(byT[e.type]||0)+(+e.days||0);});
@@ -1583,7 +1588,8 @@ async function pTCard(){const t=tCur();if(!t){$('#content').innerHTML='<div clas
   ${C.ms.length?C.ms.map(g=>`<section class="section"><h3>${esc(g.group)} <span class="muted small">από το myschool</span></h3>${kv(g.fields.map(f=>[f.label,/eclass/.test(f.key)?'':f.value]).filter(r=>r[1]))}</section>`).join('')
    :`<section class="section"><h3>myschool</h3><p class="muted">Δεν έχουν έρθει ακόμη στοιχεία από το myschool (ΑΦΜ, πατρώνυμο, τηλέφωνα, ωράριο).</p>${isDir()?'<button class="btn" data-f="tms">Φέρτε τα από το myschool</button>':''}</section>`}
   ${S.leaves_ok?`<section class="section"><h3>Άδειες ${esc(S.sy)}</h3>${live.length?`<p style="margin:0 0 6px"><b>${live.length}</b> ${live.length===1?'άδεια':'άδειες'}, <b>${tot}</b> ${tot===1?'ημέρα':'ημέρες'}</p>
-   ${kv(Object.entries(byT).map(([k,v])=>[shortT(k),v+(v===1?' ημέρα':' ημέρες')]))}<button class="btn link" data-f="tleaves">Όλες οι άδειες του/της</button>`:'<p class="muted">Καμία άδεια φέτος.</p>'}</section>`:''}
+   ${kv(Object.entries(byT).map(([k,v])=>[shortT(k),v+(v===1?' ημέρα':' ημέρες')]))}<button class="btn link" data-f="tleaves">Όλες οι άδειες του/της</button>`:'<p class="muted">Καμία άδεια φέτος.</p>'}
+   <p class="small" style="margin:10px 0 0;border-top:1px solid var(--line2,#e6ebe8);padding-top:8px"><b>Ημερολογιακό ${CY}</b> (μηδενίζει 1/1): ${ct?`${ct.total} ${ct.total===1?'ημέρα':'ημέρες'}${Object.keys(ct.by_type).length?' — '+Object.entries(ct.by_type).map(([k,v])=>esc(shortT(k))+' '+v).join(', '):''}`:'καμία άδεια'}</p></section>`:''}
  </div>`;
  tBindPick(pTCard);
  $$('#content [data-f]').forEach(b=>b.onclick=()=>go(b.dataset.f));
@@ -1592,21 +1598,21 @@ async function pTCard(){const t=tCur();if(!t){$('#content').innerHTML='<div clas
   run(async()=>{await api('/api/teachers/delete',{ids:[t.id]});ui.tId=null;toast('Διαγράφηκε.');await load();go('teachers');});};
  if($('#tc-lp'))$('#tc-lp').onclick=()=>printLeaves(S.sy,t.id);
  if($('#tc-nl'))$('#tc-nl').onclick=()=>{ui.form={dec_date:S.today,req_date:S.today,teacher_id:t.id};ui.imp=null;ui.daysEdited=false;go('leave');};}
-async function pTLeaves(){const t=tCur();if(!t){go('teachers');return;}ui.tlY=ui.tlY||S.sy;const yrs=[...new Set([S.sy,...S.leave_years])].sort().reverse();
+async function pTLeaves(){const t=tCur();if(!t){go('teachers');return;}ui.tlY=ui.tlY||S.sy;
  let L;try{L=await api('/api/leaves/list',{year:ui.tlY,teacher_id:t.id});}catch(e){toast(esc(e.message),true);return;}
  if(page!=='tleaves'||ui.tId!==t.id)return;
- const tl=id=>lvType(id)?.label||id,live=L.entries.filter(e=>!e.cancelled),tot=live.reduce((n,e)=>n+(+e.days||0),0);
- $('#content').innerHTML=`<div class="row" style="margin-bottom:10px">${tPick()}<select id="tl-y" title="Σχολικό έτος">${yrs.map(y=>`<option ${y===ui.tlY?'selected':''}>${y}</option>`).join('')}</select><span class="grow"></span>
+ const tl=id=>lvType(id)?.label||id,live=L.entries.filter(e=>!e.cancelled),tot=live.reduce((n,e)=>n+(+(e.days_in??e.days)||0),0);
+ $('#content').innerHTML=`<div class="row" style="margin-bottom:10px">${tPick()}<select id="tl-y" title="Σχολικό ή ημερολογιακό έτος">${lvYearOpts(ui.tlY)}</select><span class="grow"></span>
   <button class="btn" id="tl-p">${ic('print')} Εκτύπωση</button><button class="btn primary" id="tl-n">${ic('leave')} Νέα άδεια</button></div>
  <div class="section" style="padding:0;max-width:none;overflow:auto">${L.entries.length?`<table class="tbl"><thead><tr><th>Είδος</th><th>Διάστημα</th><th>Ημέρες</th><th>Αίτηση</th><th>Απόφαση</th><th></th></tr></thead><tbody>
- ${L.entries.map(e=>`<tr class="${e.cancelled?'cancel':''}"><td>${esc(tl(e.type))}</td><td class="when">${e.from===e.to?fmt(e.from):fmt(e.from)+' – '+fmt(e.to)}</td><td style="text-align:center">${e.days}</td>
+ ${L.entries.map(e=>`<tr class="${e.cancelled?'cancel':''}"><td>${esc(tl(e.type))}</td><td class="when">${e.from===e.to?fmt(e.from):fmt(e.from)+' – '+fmt(e.to)}</td><td style="text-align:center">${lvDays(e)}</td>
   <td class="when">${esc(e.req_no||'')}${e.req_no&&e.req_date?' / ':''}${fmt(e.req_date)}</td><td class="when">${e.dec_no?'αρ. '+esc(e.dec_no)+' / ':'<span class="tag todo">χωρίς αρ.</span> '}${fmt(e.dec_date)}</td>
   <td><button class="btn small" data-e="${e.id}">Άνοιγμα</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty">Καμία άδεια για ${esc(ui.tlY)}.</div>`}</div>
  ${live.length?`<p class="muted">Σύνολο ${esc(ui.tlY)}: <b>${tot}</b> ${tot===1?'ημέρα':'ημέρες'}.</p>`:''}`;
  tBindPick(pTLeaves);$('#tl-y').onchange=e=>{ui.tlY=e.target.value;pTLeaves();};
  $('#tl-p').onclick=()=>printLeaves(ui.tlY,t.id);
  $('#tl-n').onclick=()=>{ui.form={dec_date:S.today,req_date:S.today,teacher_id:t.id};ui.imp=null;ui.daysEdited=false;go('leave');};
- $$('#content [data-e]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.e);if(e)go('leave',{year:ui.tlY,entry:e});});}
+ $$('#content [data-e]').forEach(b=>b.onclick=()=>{const e=L.entries.find(x=>x.id===b.dataset.e);if(e)go('leave',{year:e.sy||ui.tlY,entry:e});});}
 async function pTPrint(){let P={prints:[],cols:[]};try{P=await api('/api/teachers/prints');}catch(e){toast(esc(e.message),true);}if(page!=='tprint')return;
  const card=(t,txt,body)=>`<div class="repcard"><b>${t}</b><span class="muted small">${txt}</span><span class="grow"></span>${body}</div>`;
  const yrs=[syShift(S.sy,-1),S.sy,syShift(S.sy,1)],R={all:'Όλοι',monimoi:'Μόνιμοι',anapl:'Αναπληρωτές και ωρομίσθιοι'};

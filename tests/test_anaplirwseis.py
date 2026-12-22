@@ -50,6 +50,25 @@ class YearActive(Base):
         self.assertEqual(ekp_myschool.save_print({'delete': 1, 'name': 'Παραλαβή βιβλίων'}), [])
 
 
+class CalendarYear(Base):
+    def test_calendar_split(self):
+        t = core.save_teacher({'name': 'Πέτρου Άννα', 'gender': 'f'})
+        tid = next(x['id'] for x in core.teachers())
+        store.write(leaves.book_path('2025-2026'), {'format': 'grammateia-adeies', 'year': '2025-2026', 'entries': [
+            {'id': 'a', 'type': 'regular', 'teacher_id': tid, 'teacher': {'name': 'Πέτρου Άννα'}, 'from': '2026-03-02', 'to': '2026-03-03', 'days': 2},
+            {'id': 'old', 'type': 'regular', 'teacher_id': tid, 'teacher': {'name': 'Πέτρου Άννα'}, 'from': '2025-11-03', 'to': '2025-11-03', 'days': 1}]})
+        store.write(leaves.book_path('2026-2027'), {'format': 'grammateia-adeies', 'year': '2026-2027', 'entries': [
+            {'id': 'b', 'type': 'regular', 'teacher_id': tid, 'teacher': {'name': 'Πέτρου Άννα'}, 'from': '2026-10-05', 'to': '2026-10-05', 'days': 1},
+            {'id': 'c', 'type': 'sick', 'teacher_id': tid, 'teacher': {'name': 'Πέτρου Άννα'}, 'from': '2026-12-30', 'to': '2027-01-02', 'days': 4}]})
+        es = {e['id']: e for e in leaves.calendar('2026')}
+        self.assertEqual(sorted(es), ['a', 'b', 'c'])                        # η 'old' (2025) μένει έξω
+        self.assertEqual((es['a']['sy'], es['b']['sy']), ('2025-2026', '2026-2027'))
+        self.assertEqual(es['c']['days_in'], 2); self.assertTrue(es['c']['split'])   # 30–31/12 (ημερολογιακές)
+        tot = leaves.totals(list(es.values()), 'days_in')[0]
+        self.assertEqual((tot['by_type']['regular'], tot['by_type']['sick'], tot['total']), (3, 2, 5))
+        self.assertEqual(next(e for e in leaves.calendar('2027') if e['id'] == 'c')['days_in'], 2)
+
+
 class Subs(Base):
     DATE = '2026-12-22'      # Τρίτη
 

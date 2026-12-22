@@ -60,33 +60,49 @@ def leaves_only():
         raise ValueError('Οι άδειες εκπαιδευτικών διαχειρίζονται από τον υπολογιστή της Διεύθυνσης.')
 
 
+def _local_holidays():
+    return [x for x in str(core.school().get('local_holidays') or '').splitlines() if x.strip()]
+
+
+def leaves_entries(year):
+    """(εγγραφές, κλειδί ημερών, mtime): σχολικό έτος «2026-2027» ή ημερολογιακό «2026»."""
+    if leaves.is_calendar(year):
+        es = leaves.calendar(year, _local_holidays())
+        mt = max([store.mtime(leaves.book_path(sy)) or 0 for sy in {e['sy'] for e in es}] or [0])
+        return es, 'days_in', mt
+    data = leaves.load(year)
+    return [dict(e, sy=year) for e in data['entries']], 'days', store.mtime(leaves.book_path(year))
+
+
 def leaves_listing(req):
     sy = str(req.get('year') or core.school_year_of(core.today()))
-    data = leaves.load(sy)
-    es = sorted(data['entries'], key=lambda e: (e['from'], e['created']), reverse=True)
+    allx, key, mt = leaves_entries(sy)
+    es = sorted(allx, key=lambda e: (e['from'], e.get('created', '')), reverse=True)
     if req.get('teacher_id'):
         es = [e for e in es if e['teacher_id'] == req['teacher_id']]
     for e in es:
         e['has_file'] = bool(e.get('file')) and (core.data_dir() / e['file']).exists()
-    return {'year': sy, 'entries': es, 'totals': leaves.totals(data['entries']), 'mtime': store.mtime(leaves.book_path(sy))}
+    return {'year': sy, 'calendar': key == 'days_in', 'entries': es, 'totals': leaves.totals(allx, key), 'mtime': mt}
 
 
 def leaves_print(sy, entries, school):
     e = htmlmod.escape
     rows = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td style="text-align:center">%d</td><td>%s</td><td>%s</td></tr>' % (
-        e(x['teacher']['name']), e(leaves.BY_ID[x['type']]['label']), docgen.range_text(x), x['days'],
+        e(x['teacher']['name']), e(leaves.BY_ID[x['type']]['label']), docgen.range_text(x), int(x.get('days_in', x['days'])),
         e(' / '.join(filter(None, [x['req_no'], core.date_gr(x['req_date'])]))), e(' / '.join(filter(None, [x['dec_no'], core.date_gr(x['dec_date'])]))))
         for x in sorted(entries, key=lambda x: (core.fold(x['teacher']['name']), x['from'])))
     tot = ''.join('<tr><td>%s</td><td>%s</td><td style="text-align:center"><b>%d</b></td></tr>' % (
-        e(t['name']), e(', '.join('%s: %d' % (leaves.BY_ID[k]['label'], v) for k, v in t['by_type'].items())), t['total']) for t in leaves.totals(entries))
+        e(t['name']), e(', '.join('%s: %d' % (leaves.BY_ID[k]['label'], v) for k, v in t['by_type'].items())), t['total'])
+        for t in leaves.totals(entries, 'days_in' if leaves.is_calendar(sy) else 'days'))
+    label = ('Ημερολογιακό έτος ' if leaves.is_calendar(sy) else 'Σχολικό έτος ') + sy
     css = ('@page{size:A4;margin:12mm}body{font:10pt "Segoe UI",Arial,sans-serif}h1{font-size:14pt;margin:0 0 4mm}h2{font-size:12pt;margin:6mm 0 2mm}'
            'table{width:100%;border-collapse:collapse}th,td{border:1px solid #555;padding:1.5mm 2mm;vertical-align:top}th{background:#eee;font-size:9pt}'
            '.t{border:2px solid #000;padding:0 2mm;margin-right:2mm}')
-    return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>Βιβλίο αδειών %s</title><style>%s</style><body><h1>%sΒιβλίο αδειών %s — %s</h1>'
+    return ('<!doctype html><html lang="el"><meta charset="utf-8"><title>Βιβλίο αδειών %s</title><style>%s</style><body><h1>%sΒιβλίο αδειών · %s — %s</h1>'
             '<table><thead><tr><th>Εκπαιδευτικός</th><th>Είδος</th><th>Διάστημα</th><th>Ημέρες</th><th>Αίτηση</th><th>Απόφαση (αρ. πρωτ. / ημ/νία)</th></tr></thead><tbody>%s</tbody></table>'
             '<h2>Σύνολα ημερών ανά εκπαιδευτικό</h2><table><thead><tr><th>Εκπαιδευτικός</th><th>Ανά είδος</th><th>Σύνολο</th></tr></thead><tbody>%s</tbody></table>'
             '<p style="font-size:8.5pt;color:#444">Εκτύπωση %s</p></body></html>') % (
-        e(sy), css, '<span class="t">ΔΟΚΙΜΗ</span>' if core.test_mode() else '', e(sy), e(school.get('name') or ''), rows, tot, core.date_gr(core.today()))
+        e(sy), css, '<span class="t">ΔΟΚΙΜΗ</span>' if core.test_mode() else '', e(label), e(school.get('name') or ''), rows, tot, core.date_gr(core.today()))
 
 
 def tidy_documents(now=None):
@@ -299,7 +315,7 @@ class Handler(BaseHTTPRequestHandler):
                 if u.path == '/api/leaves/print':
                     leaves_only()
                     sy = q.get('year', [core.school_year_of(core.today())])[0]
-                    es = leaves.load(sy)['entries']
+                    es, _key, _mt = leaves_entries(sy)
                     if q.get('teacher', [''])[0]:
                         es = [x for x in es if x['teacher_id'] == q['teacher'][0]]
                     return self.send(200, leaves_print(sy, es, core.school()), 'text/html; charset=utf-8')

@@ -435,14 +435,47 @@ def delete(sy, eid):
     store.update(book_path(sy), fn, lambda: load(sy))
 
 
-def totals(entries):
-    """Σύνολα ημερών ανά εκπαιδευτικό και είδος (για το βιβλίο αδειών)."""
+def totals(entries, key='days'):
+    """Σύνολα ημερών ανά εκπαιδευτικό και είδος (για το βιβλίο αδειών). key='days_in' για ημερολογιακό έτος."""
     out = {}
     for e in entries:
+        if e.get('cancelled'):
+            continue
+        n = int(e.get(key, e['days']) or 0)
         t = out.setdefault(e['teacher_id'], {'name': e['teacher']['name'], 'by_type': {}, 'total': 0})
-        t['by_type'][e['type']] = t['by_type'].get(e['type'], 0) + int(e['days'])
-        t['total'] += int(e['days'])
+        t['by_type'][e['type']] = t['by_type'].get(e['type'], 0) + n
+        t['total'] += n
     return sorted(out.values(), key=lambda x: core.fold(x['name']))
+
+
+def is_calendar(year):
+    return bool(re.fullmatch(r'\d{4}', str(year or '')))
+
+
+def calendar(year, local=()):
+    """Οι άδειες ενός ημερολογιακού έτους (1/1–31/12), από τα δύο σχολικά έτη που το καλύπτουν.
+    Κάθε εγγραφή κρατά το σχολικό της έτος (sy) και τις ημέρες που πέφτουν μέσα στο έτος (days_in):
+    μια άδεια που περνά από τις 31/12 στην 1/1 μοιράζεται στα δύο έτη."""
+    y = int(year)
+    a, b = '%d-01-01' % y, '%d-12-31' % y
+    out = []
+    for sy in ('%d-%d' % (y - 1, y), '%d-%d' % (y, y + 1)):
+        try:
+            book = load(sy)
+        except ValueError:
+            continue
+        for e in book.get('entries', []):
+            if e.get('to', '') < a or e.get('from', '') > b:
+                continue
+            e = dict(e, sy=sy)
+            if e['from'] >= a and e['to'] <= b:
+                e['days_in'] = int(e['days'])
+            else:
+                t = BY_ID.get(e['type']) or BY_ID['regular']
+                n, _ = count_days(max(e['from'], a), min(e['to'], b), t['count'], local)
+                e['days_in'] = min(int(e['days']), n); e['split'] = True
+            out.append(e)
+    return out
 
 
 def out_dir(sy):
