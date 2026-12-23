@@ -263,6 +263,12 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .glance{padding:4px 14px;max-width:none}.gl{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line2,#e6ebe8)}.gl:first-child{border-top:0}
 .bulk{display:flex;gap:8px;align-items:center;padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--pencil-soft,#FBF1D3);border:1px solid #EAD28A}.bulk[hidden]{display:none}.tbl th.chk,.tbl td.chk{width:34px;text-align:center}.btn.danger{color:#A3352B}.btn.danger:hover{border-color:#A3352B}.tbl tr.off td{color:var(--muted,#5B6B6C)}.tbl tr.off td b{font-weight:500}.sw{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.subblk h3{font-size:16px}.subt td{padding:4px 8px;vertical-align:middle}.repgrid+.section{margin-top:14px}.subt input{width:100%;border:1px solid transparent;background:transparent;border-radius:7px;padding:5px 7px}
 .subt input:hover:not(:disabled),.subt input:focus{border-color:var(--line,#D6DDD8);background:var(--surface,#fff)}.subt tr.idle td{color:var(--muted,#5B6B6C)}.subt input.need{border-color:#E2B84F;background:#FFF8E3}
+.dvwrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;max-width:1300px;align-items:start}.dvlist{position:sticky;top:0;max-height:calc(100vh - 150px);overflow:auto;margin:0}
+.dvlist input{width:100%}.dvitem{display:block;width:100%;text-align:left;font:inherit;border:1px solid transparent;background:none;border-radius:9px;padding:7px 9px;cursor:pointer;color:var(--ink,#1E2A2B)}
+.dvitem span{display:block;font-size:12px;color:var(--muted,#5B6B6C);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dvitem:hover{background:var(--soft,#EEF4F3)}.dvitem.on{border-color:var(--pencil,#1F4A4D);background:var(--soft,#EEF4F3)}
+.dvform .section{max-width:none;margin-top:0}.dvform .fl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#5B6B6C);margin:8px 0}.dvform .fl input,.dvform .fl textarea,.dvform .fl select{font:inherit;color:var(--ink,#1E2A2B)}
+.dvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.dvgrid .fl>*{width:100%;box-sizing:border-box}.dvform .subt td input{width:100%;box-sizing:border-box;min-width:60px;border:1px solid var(--line,#D6DDD8);border-radius:6px;padding:5px 7px;font:inherit;background:var(--surface,#fff)}.dvform .subt td{padding:4px}.chip{font:inherit;font-size:12px;border:1px solid var(--line,#D6DDD8);background:var(--surface,#fff);border-radius:20px;padding:2px 9px;cursor:pointer}.chip:hover{border-color:var(--pencil,#1F4A4D)}
+@media (max-width:900px){.dvwrap{grid-template-columns:1fr}.dvlist{position:static;max-height:none}}
 </style>
 <body>
 <div class="app"><aside class="side" id="side" aria-label="Ενότητες της εφαρμογής"></aside>
@@ -305,7 +311,7 @@ function applyLook(){document.documentElement.classList.toggle('dark',S.suite.th
 async function load(){S=await api('/api/state');if(!ui.year||!S.years.includes(ui.year))ui.year=S.year;applyLook();render();}
 
 // ---------------------------------------------------------------- πλαίσιο
-const PAGES={home:['Αρχική','home'],imerologio:['Ημερολόγιο','cal'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],oloimero:['Ολοήμερο','clock'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές','badge'],espa:['Αναπληρωτές','list'],anlist:['Αναπληρωτές','badge'],ancheck:['Αναπληρωτές','check'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],tcard:['Εκπαιδευτικοί','badge'],tleaves:['Εκπαιδευτικοί','list'],tprint:['Εκπαιδευτικοί','print'],tms:['Εκπαιδευτικοί','copy'],subs:['Αναπληρώσεις','swap'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
+const PAGES={home:['Αρχική','home'],imerologio:['Ημερολόγιο','cal'],inbox:['Εισερχόμενα προς έγκριση','inbox'],students:['Μαθητές','cap'],oloimero:['Ολοήμερο','clock'],leave:['Νέα απόφαση άδειας','leave'],leavebook:['Βιβλίο αδειών','list'],templates:['Υποδείγματα αδειών','minutes'],programs:['Αναπληρωτές','badge'],espa:['Αναπληρωτές','list'],anlist:['Αναπληρωτές','badge'],ancheck:['Αναπληρωτές','check'],protocol:['Βιβλίο πρωτοκόλλου','book'],copy:['Αντιγραφή στο βιβλίο','copy'],school:['Στοιχεία σχολείου','school'],teachers:['Εκπαιδευτικοί','users'],tcard:['Εκπαιδευτικοί','badge'],tleaves:['Εκπαιδευτικοί','list'],tprint:['Εκπαιδευτικοί','print'],tms:['Εκπαιδευτικοί','copy'],subs:['Αναπληρώσεις','swap'],dv:['Διαβιβαστικά','send'],law:['Αναζήτηση νομοθεσίας','search'],lawcat:['Κατάλογος νομοθεσίας','law'],settings:['Ρυθμίσεις εφαρμογής','gear']};
 const SOON=[['Πρακτικά Συλλόγου','minutes','0.3','Πράξεις, PDF για υπογραφή στο gov.gr, τόμος 31/8.'],['Φάκελος εκδρομής','bus','0.4','Όλα τα έγγραφα μιας δράσης εκτός σχολείου.']];
 const P_ON=()=>!!S.school.protocol_on;
 const TPL_OK=()=>S.leave_types.filter(t=>t.has&&!t.pending).length;
@@ -318,6 +324,7 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-hhide],[da
  try{h.dataset.hhide?localStorage.setItem('help_off_'+k,'1'):localStorage.removeItem('help_off_'+k);}catch(x){}go(page);});
 const SECT=()=>[['home','Αρχική','home',['home']],
  ...(S.leaves_ok?[['leaves','Άδειες','leave',['inbox','leave','leavebook','templates']],['anlist','Αναπληρωτές','badge',ANP,'Αναπληρωτές, παρουσιολόγια και προγράμματα ΕΣΠΑ']]:[]),
+ ['docs','Έγγραφα','send',['dv'],'Διαβιβαστικά'],
  ['law','Νομοθεσία','law',['law','lawcat']],
  ...(P_ON()?[['protocol','Πρωτόκολλο','book',['protocol','copy']]]:[]),
  ['teachers','Προσωπικό','users',[...TPG,'students','oloimero'],'Εκπαιδευτικοί'],['school','Σχολείο','school',['school'],'Στοιχεία σχολείου']];
@@ -328,6 +335,7 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  const it=(p,label,extra='')=>{const on=page===p||(p==='anlist'&&ANP.includes(page))||(p==='teachers'&&TPG.includes(page))||(p==='law'&&page==='lawcat');return `<button data-page="${p}" class="${on?'on':''}" ${on?'aria-current="page"':''}>${ic(PAGES[p][1])}<span class="t">${label||PAGES[p][0]}</span>${extra}</button>`;};
  let h=it('home')+it('imerologio','Ημερολόγιο',bd(S.cal_due,true,'Εργασίες που εκκρεμούν'));
  if(S.leaves_ok)h+='<div class="grp">Άδειες</div>'+it('inbox','Εισερχόμενα',bd(S.inbox_new,true,'Αιτήσεις που περιμένουν έγκριση'))+it('leave','Νέα απόφαση')+it('leavebook','Βιβλίο αδειών',bd(S.leave_count));
+ h+='<div class="grp">Έγγραφα</div>'+it('dv','Διαβιβαστικά');
  h+='<div class="grp">Προσωπικό</div>'+it('teachers','Εκπαιδευτικοί',bd(S.teachers.filter(t=>t.active!==false).length))+it('subs','Αναπληρώσεις',S.subs_open?bd(S.subs_open,true,'Ώρες χωρίς αναπλήρωση σήμερα'):'')+(S.leaves_ok?it('anlist','Αναπληρωτές',progNoProg()?bd(progNoProg(),true,'Αναπληρωτές χωρίς πρόγραμμα'):''):'');
  h+='<div class="grp">Μαθητές</div>'+it('students','Μαθητές',bd(S.students_count))+(S.olo_on?it('oloimero','Ολοήμερο'):'');
  if(P_ON())h+='<div class="grp">Πρωτόκολλο</div>'+it('protocol','Βιβλίο πρωτοκόλλου',bd(sm.noreply))+it('copy','Αντιγραφή στο βιβλίο',bd(sm.pending,sm.old_pending>0));
@@ -341,7 +349,7 @@ function renderRail(){const sm=S.summary,sib=S.suite.siblings;
  $$('#side [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
  $$('#side [data-app]').forEach(x=>x.onclick=()=>run(async()=>{await api('/api/suite/launch',{app:x.dataset.app});toast('Ανοίγει…');}));
  if($('#newver'))$('#newver').onclick=()=>go('settings','g');$('#exit').onclick=quit;$('#manualbtn').onclick=openManual;}
-const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',imerologio:'imerologio',students:'mathites',teachers:'ekpaideftikoi',tcard:'ekpaideftikoi',tleaves:'ekpaideftikoi',tprint:'ekpaideftikoi',tms:'ekpaideftikoi',subs:'anaplirwseis',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
+const MANUAL_CH={home:'arxiki',inbox:'eiserxomena',leave:'apofasi',leavebook:'vivlio',templates:'ypodeigmata',programs:'anaplirotes',espa:'parousiologia',anlist:'anaplirotes',ancheck:'anaplirotes',oloimero:'oloimero',imerologio:'imerologio',students:'mathites',teachers:'ekpaideftikoi',tcard:'ekpaideftikoi',tleaves:'ekpaideftikoi',tprint:'ekpaideftikoi',tms:'ekpaideftikoi',subs:'anaplirwseis',dv:'diavivastika',school:'sxoleio',law:'nomothesia',lawcat:'nomothesia',settings:'rythmiseis'};
 function openManual(){window.open('/manual#'+(MANUAL_CH[page]||''),'_blank');}
 function renderTop(){const s=sectOf(page),edit=page==='leave'&&ui.arg;
  $('#title').textContent=edit?'Διόρθωση απόφασης άδειας':page==='home'?(new Date().getHours()<13?'Καλημέρα':'Καλησπέρα'):PAGES[page][0];
@@ -399,7 +407,7 @@ function render(){if((['leave','leavebook','templates','programs','inbox','espa'
  $$('#robanner [data-cl]').forEach(b=>b.onclick=()=>run(async()=>{if(b.dataset.cl==='take'&&!confirm('Επεξεργασία σε αυτόν τον υπολογιστή;\n\nΑν η Γραμματεία είναι ακόμη ανοιχτή στον άλλον υπολογιστή, κλείστε την εκεί πρώτα. Αλλιώς οι αλλαγές του ενός θα χαθούν.'))return;
   await api(b.dataset.cl==='take'?'/api/cloud/take':'/api/cloud/status');await load();}));
  $('#content').scrollTop=0;
- ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,tcard:pTCard,tleaves:pTLeaves,tprint:pTPrint,tms:pTMs,subs:pSubs,law:pLaw,lawcat:pLawCat,programs:pPrograms,espa:pEspa,anlist:pAnList,ancheck:pAnCheck,settings:pSettings,inbox:pInbox,students:pStudents,oloimero:pOlo,imerologio:pCal})[page]();}
+ ({home:pHome,leave:pLeave,leavebook:pLeaveBook,templates:pTemplates,protocol:pProtocol,copy:pCopy,school:pSchool,teachers:pTeachers,tcard:pTCard,tleaves:pTLeaves,tprint:pTPrint,tms:pTMs,subs:pSubs,dv:pDv,law:pLaw,lawcat:pLawCat,programs:pPrograms,espa:pEspa,anlist:pAnList,ancheck:pAnCheck,settings:pSettings,inbox:pInbox,students:pStudents,oloimero:pOlo,imerologio:pCal})[page]();}
 
 // ---------------------------------------------------------------- Αρχική
 const MON=['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου'];
@@ -1502,6 +1510,75 @@ function pSchool(){const s=S.school,dis=!isDir();
   if(o.name&&!o.name_gen)toast('Συμπληρώστε και την επωνυμία σε γενική (π.χ. «22ου Δημοτικού Σχολείου…»).',true);await api('/api/school/save',o);toast('Αποθηκεύτηκε.');ui.year=null;await load();});}
 
 // ---------------------------------------------------------------- Εκπαιδευτικοί
+// ---------------------------------------------------------------- Διαβιβαστικά
+const DV_VARS=['σχολικό έτος','μήνας','μηνός','προηγούμενος μήνας','προηγούμενου μηνός','ημερομηνία','πίνακας'];
+const dvVar=(s,V)=>String(s||'').replace(/\{([^{}]+)\}/g,(m,k)=>V[k.trim()]??m);
+function dvBlank(){return {id:'',name:'',to:'',cc:'',subject:'',body:'',attachments:'',cols:[],rows:[],date:S.today,prot:''};}
+async function pDv(){let D;try{D=await api('/api/dv/state');}catch(e){toast(esc(e.message),true);return;}if(page!=='dv')return;
+ ui.dv=ui.dv||dvBlank();const F=ui.dv,dis=!isDir(),q=(ui.dvq||'').toLowerCase();
+ const ready=D.ready.filter(r=>!q||(r.name+' '+r.subject).toLowerCase().includes(q));
+ const recOpts=D.recipients.map((r,i)=>`<option value="${i}">${esc(r.replace(/\n/g,' – '))}</option>`).join('');
+ if(!D.tpl.ok){$('#content').innerHTML=`<div class="section" style="max-width:800px"><h3 style="margin-top:0">Πρώτα: το υπόδειγμα διαβιβαστικού</h3>
+  <p>Ανεβάστε το Word που χρησιμοποιεί το σχολείο για τα διαβιβαστικά, με την κεφαλίδα και την υπογραφή του. Η εφαρμογή βρίσκει μόνη της τα πεδία από τις ετικέτες «Αριθμ. Πρωτ.:», «ΠΡΟΣ:», «Κοιν:», «Θέμα:» και την ημερομηνία, και γράφει το κείμενο στην κενή παράγραφο κάτω από την κεφαλίδα.</p>
+  ${dis?'<p class="muted">Γίνεται από τον υπολογιστή της Διεύθυνσης.</p>':`<label class="btn primary" style="cursor:pointer">${ic('copy')} Επιλογή Word (.docx)<input type="file" id="dv-tf" accept=".docx" hidden></label>`}</div>`;
+  if($('#dv-tf'))$('#dv-tf').onchange=e=>run(async()=>{const f=e.target.files[0];if(!f)return;await api('/api/dv/template',{data:await b64(f)});toast('Το υπόδειγμα ορίστηκε.');pDv();});return;}
+ const miss=Object.entries(D.tpl.fields||{}).filter(([k,v])=>!v).map(([k])=>k);
+ $('#content').innerHTML=`<div class="dvwrap"><aside class="section dvlist"><input id="dv-q" placeholder="Αναζήτηση έτοιμου…" value="${esc(ui.dvq||'')}">
+  <button class="btn small" id="dv-new" style="margin:8px 0;width:100%">+ Κενό διαβιβαστικό</button>
+  ${ready.map(r=>`<button class="dvitem ${F.id===r.id?'on':''}" data-r="${r.id}"><b>${esc(r.name)}</b><span>${esc(dvVar(r.subject,D.vars))}</span></button>`).join('')||'<p class="muted small">Κανένα έτοιμο.</p>'}</aside>
+ <div class="dvform"><div class="section">
+  ${miss.length?`<div class="callout warn small" style="margin-bottom:10px">Στο υπόδειγμα δεν βρέθηκαν: ${esc(miss.join(', '))}. Αυτά δεν θα συμπληρωθούν στο Word.</div>`:''}
+  <div class="row" style="gap:10px;flex-wrap:wrap"><label class="fl">Ημερομηνία<input type="date" id="dv-date" value="${esc(F.date||S.today)}"></label><label class="fl">Αρ. πρωτ.<input id="dv-prot" value="${esc(F.prot||'')}" style="width:110px"></label>
+   <span class="grow"></span>${F.id?`<span class="muted small">Από το έτοιμο «${esc(F.name)}»</span>`:''}</div>
+  <div class="dvgrid"><label class="fl">ΠΡΟΣ<textarea id="dv-to" rows="2">${esc(F.to)}</textarea><select data-rec="dv-to"><option value="">Συχνοί παραλήπτες…</option>${recOpts}</select></label>
+   <label class="fl">Κοιν.<textarea id="dv-cc" rows="2">${esc(F.cc)}</textarea><select data-rec="dv-cc"><option value="">Συχνοί παραλήπτες…</option>${recOpts}</select></label></div>
+  <label class="fl">Θέμα<input id="dv-subject" value="${esc(F.subject)}"></label><div class="muted small" id="dv-sprev"></div>
+  <label class="fl">Κείμενο<textarea id="dv-body" rows="6">${esc(F.body)}</textarea></label>
+  <div class="row small" style="gap:6px;flex-wrap:wrap;margin:-4px 0 8px"><span class="muted">Αυτόματα:</span>${DV_VARS.map(v=>`<button class="chip" data-var="${v}" title="${v==='πίνακας'?'Εδώ μπαίνει ο πίνακας':'Γίνεται: '+esc(D.vars[v]||'')}">{${v}}</button>`).join('')}</div>
+  <details ${F.cols.length?'open':''}><summary><b>Πίνακας</b> <span class="muted small">(προαιρετικός)</span></summary>
+   <label class="fl">Στήλες, χωρισμένες με κόμμα<input id="dv-cols" value="${esc(F.cols.join(', '))}" placeholder="π.χ. Ονοματεπώνυμο, Κλάδος, Αριθμός Μητρώου"></label>
+   ${F.cols.length?`<table class="tbl subt"><thead><tr>${F.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${F.rows.map((r,i)=>`<tr>${F.cols.map((c,j)=>`<td><input data-cell="${i},${j}" value="${esc(r[j]||'')}"></td>`).join('')}<td><button class="iconbtn" data-delrow="${i}" aria-label="Διαγραφή γραμμής">✕</button></td></tr>`).join('')}</tbody></table>
+    <div class="row small" style="gap:8px;margin-top:6px"><button class="btn small" id="dv-addrow">+ Γραμμή</button>
+     <select id="dv-addt"><option value="">+ Εκπαιδευτικός…</option>${S.teachers.filter(t=>t.active!==false).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
+     <select id="dv-adds"><option value="">+ Μαθητής…</option></select></div>`:''}</details>
+  <label class="fl">Συνημμένα<input id="dv-att" value="${esc(F.attachments)}"></label>
+  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">${F.id&&!dis?`<button class="btn link small danger" id="dv-delr">Διαγραφή έτοιμου</button>`:''}<span class="grow"></span>
+   <button class="btn" id="dv-save">Αποθήκευση ως έτοιμο</button><button class="btn primary" id="dv-make">${ic('print')} Δημιουργία Word</button></div></div>
+ <div class="section" style="padding:0"><div class="row" style="padding:10px 12px 0"><h3 style="margin:0">Ιστορικό</h3><span class="grow"></span><button class="btn small" id="dv-fold">Φάκελος</button>${dis?'':'<button class="btn small" id="dv-setup">Υπόδειγμα και παραλήπτες</button>'}</div>
+  ${D.history.length?`<table class="tbl"><thead><tr><th>Ημ/νία</th><th>Αρ.</th><th>Θέμα</th><th>Προς</th><th></th></tr></thead><tbody>${D.history.map(h=>`<tr><td class="when">${fmt(h.date)}</td><td>${esc(h.prot||'')}</td><td>${esc(h.subject_out||h.subject)}</td><td class="small">${esc((h.to||'').split('\n')[0])}</td>
+   <td style="white-space:nowrap"><button class="btn small" data-ho="${h.id}">Άνοιγμα</button> <button class="btn small" data-hc="${h.id}" title="Νέο διαβιβαστικό με τα ίδια στοιχεία">Αντιγραφή</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="padding:0 12px 12px">Δεν έχει βγει ακόμη διαβιβαστικό.</p>'}</div></div></div>`;
+ const read=()=>{F.date=$('#dv-date').value;F.prot=$('#dv-prot').value.trim();F.to=$('#dv-to').value;F.cc=$('#dv-cc').value;F.subject=$('#dv-subject').value;F.body=$('#dv-body').value;F.attachments=$('#dv-att').value;
+  F.cols=($('#dv-cols')?.value||'').split(',').map(x=>x.trim()).filter(Boolean);$$('[data-cell]').forEach(c=>{const [i,j]=c.dataset.cell.split(',').map(Number);(F.rows[i]=F.rows[i]||[])[j]=c.value;});return F;};
+ const sprev=()=>{$('#dv-sprev').textContent=/\{/.test($('#dv-subject').value)?'Θα γραφτεί: «'+dvVar($('#dv-subject').value,D.vars)+'»':'';};sprev();$('#dv-subject').oninput=sprev;
+ $('#dv-q').oninput=e=>{ui.dvq=e.target.value;clearTimeout(ui.dvqT);ui.dvqT=setTimeout(()=>{pDv().then(()=>{const i=$('#dv-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}});},250);};
+ $('#dv-new').onclick=()=>{ui.dv=dvBlank();pDv();};
+ $$('[data-r]').forEach(b=>b.onclick=()=>{const r=D.ready.find(x=>x.id===b.dataset.r);ui.dv={...dvBlank(),...JSON.parse(JSON.stringify(r)),date:S.today,prot:''};pDv();});
+ $$('[data-rec]').forEach(s=>s.onchange=()=>{if(s.value==='')return;const t=$('#'+s.dataset.rec);t.value=(t.value.trim()?t.value.trim()+'\n':'')+D.recipients[+s.value];s.value='';});
+ let lastFocus=$('#dv-body');['#dv-body','#dv-subject','#dv-att'].forEach(sel=>$(sel).onfocus=()=>{lastFocus=$(sel);});
+ $$('[data-var]').forEach(b=>b.onclick=()=>{const t=lastFocus,v='{'+b.dataset.var+'}',p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+v+t.value.slice(t.selectionEnd??p);t.focus();t.selectionStart=t.selectionEnd=p+v.length;sprev();});
+ if($('#dv-cols'))$('#dv-cols').onchange=()=>{read();pDv();};
+ if($('#dv-addrow'))$('#dv-addrow').onclick=()=>{read();F.rows.push([]);pDv();};
+ $$('[data-delrow]').forEach(b=>b.onclick=()=>{read();F.rows.splice(+b.dataset.delrow,1);pDv();});
+ if($('#dv-addt'))$('#dv-addt').onchange=e=>{const t=S.teachers.find(x=>x.id===e.target.value);if(!t)return;read();
+  F.rows.push(F.cols.map(c=>/κλάδ|ειδικ/i.test(c)?t.klados:/μητρ|α\.?μ/i.test(c)?(t.am||''):/όνομ|ονομ/i.test(c)?t.name:''));if(!F.cols.some(c=>/όνομ|ονομ/i.test(c)))F.rows[F.rows.length-1][0]=t.name;pDv();};
+ if($('#dv-adds')){api('/api/students/list').then(st=>{const s=$('#dv-adds');if(!s)return;(st.students||[]).forEach(x=>s.insertAdjacentHTML('beforeend',`<option value="${x.id}">${esc(x.surname+' '+x.name)} · ${esc(x.section||'')}</option>`));
+  s.onchange=e=>{const x=(st.students||[]).find(y=>y.id===e.target.value);if(!x)return;read();const r=F.cols.map(c=>/τάξ|τμήμ/i.test(c)?(x.section||''):/όνομ|ονομ/i.test(c)?x.surname+' '+x.name:'');if(!F.cols.some(c=>/όνομ|ονομ/i.test(c)))r[0]=x.surname+' '+x.name;F.rows.push(r);pDv();};}).catch(()=>{});}
+ $('#dv-make').onclick=()=>run(async()=>{read();const r=await api('/api/dv/make',F);toast('Δημιουργήθηκε: '+esc(r.rec.subject_out)+'. Ανοίγει στο Word.',false,true);ui.dv={...F,prot:''};pDv();});
+ $('#dv-save').onclick=()=>{read();const n=prompt('Όνομα για το έτοιμο διαβιβαστικό:',F.name||F.subject);if(!n)return;run(async()=>{const st=await api('/api/dv/ready',{...F,name:n});const it=st.ready.find(x=>x.name===n);if(it)F.id=it.id;F.name=n;toast('Αποθηκεύτηκε στα έτοιμα.');pDv();});};
+ if($('#dv-delr'))$('#dv-delr').onclick=()=>{if(!confirm(`Διαγραφή του έτοιμου «${F.name}»;`))return;run(async()=>{await api('/api/dv/ready',{id:F.id,delete:1});ui.dv=dvBlank();pDv();});};
+ $$('[data-ho]').forEach(b=>b.onclick=()=>run(()=>api('/api/dv/open',{id:b.dataset.ho})));
+ $$('[data-hc]').forEach(b=>b.onclick=()=>{const h=D.history.find(x=>x.id===b.dataset.hc);ui.dv={...dvBlank(),...JSON.parse(JSON.stringify(h)),id:'',date:S.today,prot:''};pDv();window.scrollTo?.(0,0);});
+ $('#dv-fold').onclick=()=>run(()=>api('/api/dv/folder'));
+ if($('#dv-setup'))$('#dv-setup').onclick=()=>dvSetup(D);}
+function dvSetup(D){const d=$('#dlg');
+ d.innerHTML=`<div class="dlg"><header>${ic('send')} Υπόδειγμα και συχνοί παραλήπτες</header><div class="body" style="min-width:min(640px,90vw)">
+ <p class="small" style="margin-top:0">Υπόδειγμα: ${D.tpl.ok?'ορισμένο':'δεν έχει οριστεί'}. <label class="btn small" style="cursor:pointer">Αλλαγή υποδείγματος (.docx)<input type="file" id="dvs-f" accept=".docx" hidden></label></p>
+ <label class="small muted">Συχνοί παραλήπτες: κενή γραμμή ανάμεσα σε δύο παραλήπτες· η δεύτερη γραμμή είναι το τμήμα.</label><textarea id="dvs-r" rows="12" style="width:100%">${esc(D.recipients.join('\n\n'))}</textarea></div>
+ <footer><span class="grow"></span><button class="btn" id="dvs-x">Άκυρο</button><button class="btn primary" id="dvs-ok">Αποθήκευση</button></footer></div>`;
+ d.showModal();const close=()=>d.close();$('#dvs-x').onclick=close;
+ $('#dvs-f').onchange=e=>run(async()=>{const f=e.target.files[0];if(!f)return;await api('/api/dv/template',{data:await b64(f)});toast('Το υπόδειγμα άλλαξε.');close();pDv();});
+ $('#dvs-ok').onclick=()=>run(async()=>{await api('/api/dv/recipients',{list:$('#dvs-r').value.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)});close();pDv();});}
 // ---------------------------------------------------------------- Αναπληρώσεις ημέρας (από άδειες + Ωρολόγιο)
 const subsPrint=d=>window.open(`/api/subs/print?t=${TOKEN}&date=${d}`,'_blank','width=900,height=800');
 async function pSubs(){ui.subD=ui.subD||S.today;let D;try{D=await api('/api/subs/day',{date:ui.subD});}catch(e){toast(esc(e.message),true);return;}

@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis, diavivastika
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -727,6 +727,33 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/teachers/prints':
             return {'prints': ekp_myschool.save_print(req) if req.get('save') or req.get('delete') else ekp_myschool.prints(),
                     'cols': [{'key': k, 'label': l} for k, l in ekp_myschool.PRINT_COLS]}
+        if a == '/api/dv/state':                             # διαβιβαστικά
+            return {**diavivastika.state(), 'tpl': diavivastika.template_info()}
+        if a == '/api/dv/ready':
+            return diavivastika.delete_ready(req['id']) if req.get('delete') else diavivastika.save_ready(req)
+        if a == '/api/dv/recipients':
+            return diavivastika.save_recipients(req.get('list'))
+        if a == '/api/dv/template':
+            return diavivastika.save_template(base64.b64decode(str(req.get('data') or '')))
+        if a == '/api/dv/make':
+            rec = diavivastika.make(req); log('diavivastiko', rec['date'], rec.get('prot', ''))
+            if req.get('open', True):
+                try:
+                    protocol.open_file(core.data_dir() / rec['file'])
+                except ValueError:
+                    pass
+            return {'rec': rec, **diavivastika.state()}
+        if a == '/api/dv/open':
+            h = next((x for x in diavivastika.load()['history'] if x['id'] == req.get('id')), None)
+            if not h:
+                raise ValueError('Δεν βρέθηκε.')
+            f = core.data_dir() / h['file']
+            if not f.exists():
+                f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(diavivastika.build(h))
+            protocol.open_file(f); return {'ok': True}
+        if a == '/api/dv/folder':
+            f = core.data_dir() / 'eggrafa' / 'diavivastika' / core.school_year_of(core.today()); f.mkdir(parents=True, exist_ok=True)
+            protocol.open_file(f); return {'ok': True}
         if a == '/api/subs/day':
             return anaplirwseis.day(req.get('date') or core.today())
         if a == '/api/subs/save':

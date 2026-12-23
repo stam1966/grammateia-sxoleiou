@@ -52,7 +52,10 @@ def day(date):
     # ώρες του κύριου ωραρίου
     if snap and snap.get('periods'):
         P = {p['index']: p for p in snap['periods']}
-        main = [P[i] for i in (snap.get('main_periods') or [p['index'] for p in snap['periods']]) if i in P]
+        if snap.get('main_periods'):
+            main = [P[i] for i in snap['main_periods'] if i in P]
+        else:      # παλαιότερο Ωρολόγιο: μόνο 1η–6η (όχι πρωινή ζώνη, ολοήμερο)
+            main = [p for p in snap['periods'] if str(p.get('name')).strip() in ('1', '2', '3', '4', '5', '6')] or list(P.values())
     else:
         main = DEFAULT_PERIODS
     wd = d.weekday()
