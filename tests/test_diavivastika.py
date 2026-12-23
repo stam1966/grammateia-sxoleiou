@@ -20,8 +20,9 @@ def template():
     body = ('<w:tbl><w:tr>%s%s</w:tr><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Λαμία, </w:t></w:r>%s</w:p></w:tc></w:tr>'
             '<w:tr>%s%s</w:tr><w:tr>%s%s</w:tr><w:tr>%s<w:tc><w:p><w:r><w:t>«»</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
             '<w:p><w:pPr><w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:p>'
-            '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Ο Διευθυντής</w:t></w:r></w:p></w:tc></w:tr></w:tbl>') % (
-        cell('Αριθμ. Πρωτ.: '), EMPTY, DATE, cell('ΠΡΟΣ:  '), EMPTY, cell('Κοιν: '), EMPTY, cell('Θέμα:'))
+            '<w:tbl><w:tr>%s<w:tc><w:p><w:r><w:t>2231000000</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+            '<w:p><w:r><w:t>Ο Διευθυντής του Σχολείου</w:t></w:r></w:p><w:p/><w:p><w:r><w:t>Παλιός Διευθυντής</w:t></w:r></w:p>') % (
+        cell('Αριθμ. Πρωτ.: '), EMPTY, DATE, cell('ΠΡΟΣ:  '), EMPTY, cell('Κοιν: '), EMPTY, cell('Θέμα:'), cell('Τηλέφωνο:'))
     xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
            '<w:body>%s<w:sectPr/></w:body></w:document>') % body
     b = io.BytesIO()
@@ -58,7 +59,18 @@ class Diavivastika(Base):
         self.assertLess(t.index('Πρώτη'), t.index('Παπάς Νίκος')); self.assertLess(t.index('Παπάς Νίκος'), t.index('Τελευταία'))
         self.assertIn('Τελευταία &amp; &lt;τέλος&gt;.', xml)
         self.assertIn('Συνημμένα: Ένα αρχείο', t)
-        self.assertLess(t.index('Συνημμένα'), t.index('Ο Διευθυντής'))
+        self.assertLess(t.index('Συνημμένα'), t.index('Διευθ'))
+
+    def test_school_from_app(self):
+        D.save_template(template())
+        sch = {'name': 'Δοκ. Σχολείο', 'place': 'Στυλίδα', 'phone': '2238099999', 'director': 'Γεωργίου Ελένη', 'director_formal': 'Γεωργίου Ελένη'}
+        raw, miss = D.build_ex({'date': '2026-12-03', 'to': 'Χ', 'subject': 'Θ', 'body': 'Κ'}, school=sch)
+        xml, t = text(raw)
+        self.assertIn('Στυλίδα, ', t); self.assertNotIn('Λαμία', t); self.assertIn('3/12/2026', t)
+        self.assertIn('2238099999', t); self.assertNotIn('2231000000', t)
+        self.assertIn('Η Διευθύντρια του Σχολείου', t); self.assertIn('Γεωργίου Ελένη', t); self.assertNotIn('Παλιός', t)
+        raw, miss = D.build_ex({'date': '2026-12-03', 'to': 'Χ', 'subject': 'Θ', 'body': 'Κ'}, school={})
+        self.assertIn('2231000000', text(raw)[1]); self.assertIn('phone', miss)
 
     def test_ready_crud_and_make(self):
         D.save_template(template())

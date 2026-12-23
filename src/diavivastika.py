@@ -144,6 +144,103 @@ def fill_vars(s, V):
     return re.sub(r'\{([^{}]+)\}', lambda m: V.get(m.group(1).strip(), m.group(0)), s or '')
 
 
+# ---------------------------------------------------------------- στοιχεία σχολείου από την εφαρμογή
+CELL = re.compile(r'<w:tc>(?:(?!<w:tc>).)*?</w:tc>', re.S)
+
+
+def _set_cell(c, lines, rpr=None):
+    """Το κελί με νέο κείμενο (μία παράγραφος ανά γραμμή), με τη μορφή της πρώτης του παραγράφου."""
+    import docgen
+    ps = docgen.P_RE.findall(c)
+    if not ps:
+        return c
+    p0 = ps[0]
+    if rpr is None:
+        rpr = docgen._first_rpr(p0) if re.search(r'<w:t[ >]', p0) else ''
+    if not re.search(r'<w:t[ >]', p0):
+        p0 = p0.replace('</w:p>', '<w:r>' + (rpr or '') + '<w:t>x</w:t></w:r></w:p>') if not p0.endswith('/>') else '<w:p><w:r>%s<w:t>x</w:t></w:r></w:p>' % (rpr or '')
+    new = ''.join(docgen.rewrite(p0, ln) for ln in lines)
+    a = c.find(ps[0]); b = c.rfind(ps[-1]) + len(ps[-1])
+    return c[:a] + new + c[b:]
+
+
+def apply_school(xml, school):
+    """Η κεφαλίδα και η υπογραφή από τα «Στοιχεία σχολείου» της εφαρμογής, όπως στις αποφάσεις αδειών.
+    Ό,τι δεν έχει συμπληρωθεί στην εφαρμογή μένει όπως είναι στο υπόδειγμα. → (xml, πεδία που λείπουν)"""
+    import docgen, compose
+    missing = []
+    xml = compose.apply_header(xml, school)                # Υπουργείο / Περιφερειακή / Διεύθυνση Εκπαίδευσης
+    for k in ('ministry', 'region', 'directorate_head'):
+        if not str(school.get(k) or '').strip():
+            missing.append(k)
+    vals = {k: str(school.get(k) or '').strip() for k in ('address', 'tk_city', 'info', 'phone', 'email')}
+    vals['info'] = vals['info'] or str(school.get('director_formal') or school.get('director') or '').strip()
+    place = str(school.get('place') or '').strip()
+
+    # ετικέτα σε κελί → το διπλανό κελί παίρνει την τιμή της εφαρμογής
+    def row(m):
+        r = m.group(0)
+        cells = list(CELL.finditer(r))
+        out, last = [], 0
+        for i, c in enumerate(cells[:-1]):
+            t = docgen.text_of(c.group(0)).strip()
+            key = docgen._label(t)
+            nxt = cells[i + 1]
+            if key in vals:
+                if not vals[key]:
+                    missing.append(key); continue
+                out.append(r[last:nxt.start()] + _set_cell(nxt.group(0), vals[key].splitlines())); last = nxt.end()
+        out.append(r[last:])
+        return ''.join(out)
+    xml = re.sub(r'<w:tr(?=[ >])(?:(?!<w:tr[ >]).)*?</w:tr>', row, xml, flags=re.S)
+
+    ps = list(docgen.P_RE.finditer(xml))
+    texts = [docgen.text_of(m.group(0)) for m in ps]
+    rep = {}
+    # το όνομα του σχολείου: η γραμμή ανάμεσα στις δύο διακεκομμένες της κεφαλίδας
+    name = str(school.get('name') or '').strip()
+    nz = [i for i, t in enumerate(texts) if t.strip()]
+    for a, b, c in zip(nz, nz[1:], nz[2:]):
+        if re.fullmatch(r'-{3,}', texts[a].strip()) and re.fullmatch(r'-{3,}', texts[c].strip()):
+            if name:
+                rep[b] = name
+            else:
+                missing.append('name')
+            break
+    # ο τόπος: «Λαμία, » (στην ίδια παράγραφο συχνά είναι και το πεδίο ημερομηνίας: αλλάζει μόνο η λέξη)
+    swap = {}
+    for i in nz[:60]:
+        m = re.match(r'\s*([Α-ΩΆ-Ώ][α-ωά-ώΐΰ\- ]{1,30}),', texts[i])
+        if m and len(texts[i].strip()) <= len(m.group(0).strip()) + 60 and '<w:sdt' in ps[i].group(0) or (m and texts[i].strip() == m.group(0).strip()):
+            if place and m.group(1) != place:
+                swap[i] = (m.group(1), place)
+            break
+    # υπογραφή: «Ο Διευθυντής του Σχολείου» και το όνομα από κάτω
+    director = str(school.get('director_formal') or school.get('director') or '').strip()
+    for j, i in enumerate(nz):
+        m = re.match(r'(\s*)(?:Ο\s+Διευθυντής|Η\s+Διευθύντρια|Ο/Η\s+Διευθυντ\S*)(\s+του\s+Σχολείου.*)?$', texts[i])
+        if m and i > (nz[len(nz) // 3] if nz else 0):
+            if director:
+                rep[i] = m.group(1) + docgen.director_title(school) + (m.group(2) or '')
+                if j + 1 < len(nz) and len(texts[nz[j + 1]].split()) <= 5:
+                    rep[nz[j + 1]] = director
+            else:
+                missing.append('director')
+            break
+    for i in sorted(set(rep) | set(swap), reverse=True):
+        m = ps[i]
+        if i in swap:
+            a, b = swap[i]
+            p2 = re.sub(r'(<w:t[^>]*>)' + re.escape(a), lambda mm: mm.group(1) + html.escape(b, quote=False), m.group(0), count=1)
+            xml = xml[:m.start()] + p2 + xml[m.end():]
+            continue
+        p = m.group(0)
+        if not re.search(r'<w:t[ >]', p):
+            continue
+        xml = xml[:m.start()] + docgen.rewrite(p, rep[i]) + xml[m.end():]
+    return xml, sorted(set(missing))
+
+
 # ---------------------------------------------------------------- Word
 def _x(s):
     return html.escape(s, quote=False)
@@ -216,7 +313,11 @@ def _fill_date(xml, date_txt):
     return xml, False
 
 
-def build(data, template=None):
+def build(data, template=None, school=None):
+    return build_ex(data, template, school)[0]
+
+
+def build_ex(data, template=None, school=None):
     """data: {'date','prot','to','cc','subject','body','attachments','cols','rows'} → bytes του .docx"""
     tpl = template or (core.data_dir() / TEMPLATE)
     if not tpl.exists():
@@ -227,6 +328,7 @@ def build(data, template=None):
     date_txt = '/'.join(str(int(x)) for x in reversed(date.split('-')))
     zin = zipfile.ZipFile(tpl)
     xml = zin.read('word/document.xml').decode('utf-8')
+    xml, missing = apply_school(xml, school if school is not None else core.school())
 
     xml, _ = _fill_date(xml, date_txt)
     xml, _ = _fill_cell(xml, 'Αριθμ. Πρωτ.:', [f['prot']] if f['prot'] else [])
@@ -268,7 +370,7 @@ def build(data, template=None):
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for it in zin.infolist():
             z.writestr(it, xml.encode('utf-8') if it.filename == 'word/document.xml' else zin.read(it.filename))
-    return out.getvalue()
+    return out.getvalue(), missing
 
 
 def _table(cols, rows, rpr):
@@ -300,7 +402,7 @@ def make(req):
         raise ValueError('Γράψτε το θέμα του διαβιβαστικού.')
     if not item['to']:
         raise ValueError('Γράψτε σε ποιον πηγαίνει (ΠΡΟΣ).')
-    raw = build(item)
+    raw, missing = build_ex(item)
     V = variables(item['date'])
     subj = fill_vars(item['subject'], V)
     sy = core.school_year_of(item['date'])
@@ -314,6 +416,8 @@ def make(req):
     p.write_bytes(raw)
     rec = dict(item, id=core.uid(), subject_out=subj, file=str(p.relative_to(core.data_dir())).replace('\\', '/'),
                created=core.now())
+    names = {**core.SCHOOL_FIELDS, **core.HEADER_FIELDS}
+    warn = ('Λείπουν από τα «Στοιχεία σχολείου» (%s)· γράφτηκαν όπως είναι στο υπόδειγμα.' % ', '.join(names.get(k, k) for k in missing)) if missing else ''
 
     def fn(d):
         d.update({kk: v for kk, v in load().items() if kk not in d})
@@ -322,7 +426,7 @@ def make(req):
             if who and who not in d['recipients']:
                 d['recipients'].append(who)
     store.update(_path(), fn, load())
-    return rec
+    return dict(rec, warning=warn)
 
 
 def template_info():
