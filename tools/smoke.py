@@ -25,6 +25,7 @@ try:
         req = urllib.request.Request(url.rstrip('/') + path, data=json.dumps(body).encode(), method='POST',
                                      headers={'Content-Type': 'application/json', 'X-App-Token': token})
         return json.loads(urllib.request.urlopen(req, timeout=20).read())
+    post('/api/access/save', {'on': {'protocol': True}})
     r = post('/api/protocol/add', {'kind': 'in', 'fields': {'authority': 'Δ/νση Π.Ε.', 'summary': 'Δοκιμή'}})
     post('/api/protocol/side', {'year': r['year'], 'id': r['entry']['id'], 'side': 'out', 'fields': {'to': 'Δ/νση Π.Ε.', 'summary': 'Απάντηση'}})
     html = urllib.request.urlopen(url.rstrip('/') + '/api/protocol/sheet?t=%s&year=%s' % (token, r['year']), timeout=10).read().decode('utf-8')

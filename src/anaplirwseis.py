@@ -41,7 +41,7 @@ def _store():
     return store.read(core.data_dir() / FILE, None) or {'days': {}}
 
 
-def day(date):
+def day(date, hide_type=False):
     d = _date(date)
     snap = core.orologio_snapshot()
     ab = _read_common('apousies.json', 'orologio-absences') or {}
@@ -93,7 +93,7 @@ def day(date):
             t = next((x for x in T if x['id'] == e.get('teacher_id')), None)
             name = t['name'] if t else (e.get('teacher') or {}).get('name', '')
             if name:
-                add(name, types.get(e.get('type'), 'άδεια'), 'leave')
+                add(name, 'άδεια' if hide_type else types.get(e.get('type'), 'άδεια'), 'leave')
         for a in ab.get('absences', []):
             if a.get('date') == date:
                 t = by_fold.get(core.fold(a.get('name')))

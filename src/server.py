@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis, diavivastika
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis, diavivastika, access
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -32,17 +32,26 @@ def log(*a):
 
 
 def role():
-    return suite.effective_role()
+    return 'deputy' if access.PREVIEW[0] else suite.effective_role()
+
+
+def is_deputy():
+    """Ο δεύτερος υπολογιστής (ή η προεπισκόπησή του). Στις δοκιμές όλα επιτρέπονται: γράφονται σε χωριστό φάκελο."""
+    return access.PREVIEW[0] or (suite.shared() and role() != 'director' and not core.test_mode())
 
 
 def director_only(what):
-    if suite.shared() and role() != 'director' and not core.test_mode():
+    if is_deputy():
         raise ValueError(what + ': γίνεται από τον υπολογιστή της Διεύθυνσης.')
 
 
 def leaves_allowed():
-    """Οι άδειες (και τα στοιχεία υγείας τους) φαίνονται μόνο στη Διεύθυνση."""
-    return not suite.shared() or role() == 'director' or core.test_mode()
+    """Οι άδειες (και τα στοιχεία υγείας τους) φαίνονται μόνο όπου το επέτρεψε η Διεύθυνση."""
+    return access.level('leaves', is_deputy()) != 'off'
+
+
+def inbox_allowed():
+    return access.level('inbox', is_deputy()) == 'edit'
 
 
 def program_name(pid):
@@ -53,11 +62,6 @@ def inbox_state():
     c = inbox.config()
     return {'items': inbox.visible(), 'config': {'on': c['mail_on'], 'host': c['mail_host'], 'port': c['mail_port'], 'user': c['mail_user'],
             'has_password': inbox.has_password()}, 'status': dict(inbox.STATUS), 'windows': os.name == 'nt' or bool(os.environ.get('GRAMMATEIA_TEST_PLAIN_KEY'))}
-
-
-def leaves_only():
-    if not leaves_allowed():
-        raise ValueError('Οι άδειες εκπαιδευτικών διαχειρίζονται από τον υπολογιστή της Διεύθυνσης.')
 
 
 def _local_holidays():
@@ -200,9 +204,16 @@ def leave_preview(req):
     return {'html': preview.to_html(data, marks, logo), 'missing': missing, 'warnings': warnings}
 
 
+def subs_day(date):
+    """Οι απουσίες της ημέρας. Χωρίς πρόσβαση στις Άδειες δεν φαίνεται το είδος της άδειας, μόνο «άδεια»."""
+    return anaplirwseis.day(date, hide_type=not leaves_allowed())
+
+
 def _subs_today():
     try:
-        D = anaplirwseis.day(core.today())
+        if access.level('subs', is_deputy()) == 'off':
+            return {'subs_open': 0, 'subs_absent': 0}
+        D = subs_day(core.today())
         return {'subs_open': D['open'], 'subs_absent': len(D['absent'])}
     except Exception:
         return {'subs_open': 0, 'subs_absent': 0}
@@ -214,9 +225,91 @@ def current_year(s=None):
 
 def suite_info():
     m = suite.machine()
-    return {'shared': bool(m['root']), 'root': m['root'], 'role': role(), 'role_label': suite.ROLES[role()], 'theme': suite.theme(),
+    return {'shared': bool(m['root']) or access.PREVIEW[0], 'root': m['root'], 'role': role(), 'role_label': suite.ROLES[role()], 'theme': suite.theme(),
             'scale': suite.scale(), 'siblings': suite.siblings(), 'pc': socket.gethostname(), 'folder': str(core.data_dir()),
-            'cloud': suite.cloud_folder(m['root']) if m['root'] else ''}
+            'cloud': suite.cloud_folder(m['root']) if m['root'] else '', 'has_pin': suite.has_pin() if m['root'] else False}
+
+
+def _suite_here():
+    """Ο κοινός φάκελος ορίζεται από εδώ μόνο όταν δεν υπάρχει Ωρολόγιο ή Εφημερίες στον υπολογιστή· αλλιώς εκείνα
+    θα άνοιγαν ξαφνικά με άδειο φάκελο (μεταφέρουν μόνα τους τα δεδομένα τους όταν γίνει από το Ωρολόγιο)."""
+    s = suite.siblings()
+    if s['orologio'] or s['efimeries']:
+        raise ValueError('Σε αυτόν τον υπολογιστή υπάρχει και το Ωρολόγιο ή οι Εφημερίες. Ο κοινός φάκελος ορίζεται από το Ωρολόγιο '
+                         '(Ρυθμίσεις εφαρμογής → Κοινή χρήση), ώστε να μεταφερθούν και τα δικά τους στοιχεία.')
+    if core.cloud_dir():
+        raise ValueError('Τα στοιχεία είναι στον φάκελο του grafis. Επιστρέψτε τα πρώτα στον υπολογιστή (Ρυθμίσεις → Για προχωρημένους).')
+    if core.test_mode():
+        raise ValueError('Τελειώστε πρώτα τη δοκιμαστική λειτουργία.')
+
+
+def _copy_data(src, dst):
+    """Αντιγράφει τα στοιχεία της Γραμματείας (όχι ό,τι αφορά μόνο αυτόν τον υπολογιστή). Δεν σβήνει τίποτα από την πηγή."""
+    n = 0                                      # τα Εισερχόμενα πηγαίνουν μαζί: σε κοινή χρήση διαβάζονται από τον κοινό φάκελο
+    dirs, names = cloud.SKIP - {'eiserxomena'} | {'backups', 'window'}, cloud.SKIP_FILES - {'eiserxomena.json'}
+    for f in Path(src).rglob('*'):
+        rel = f.relative_to(src)
+        if f.is_file() and rel.parts[0] not in dirs and rel.name not in names and f.suffix not in ('.lock', '.tmp'):
+            (Path(dst) / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, Path(dst) / rel); n += 1
+    return n
+
+
+def suite_connect(req):
+    """1ος υπολογιστής: νέος κοινός φάκελος, με αντιγραφή των στοιχείων. 2ος: σύνδεση στον υπάρχοντα."""
+    _suite_here()
+    if suite.shared():
+        raise ValueError('Υπάρχει ήδη κοινός φάκελος.')
+    raw = suite.to_unc(str(req.get('root') or '').strip().strip('"')); root = Path(raw)
+    if not raw or not root.is_dir():
+        raise ValueError('Ο φάκελος δεν βρέθηκε. ' + ('Ανοίξτε τον πρώτα από την Εξερεύνηση αρχείων και βεβαιωθείτε ότι ο πρώτος υπολογιστής είναι ανοιχτός.' if raw.startswith('\\\\') else 'Διαλέξτε έναν που υπάρχει.'))
+    if not (root / suite.COMMON).exists() and (root / 'Σχολικές Εφαρμογές' / suite.COMMON).exists():
+        root = root / 'Σχολικές Εφαρμογές'
+    exists = (root / suite.COMMON / 'suite.json').exists()
+    second = req.get('role') == 'deputy'
+    if second and not exists:
+        raise ValueError('Ο φάκελος δεν έχει στοιχεία της εφαρμογής. Ορίστε τον πρώτα από τον υπολογιστή της Διεύθυνσης.')
+    if not exists:
+        root = root if root.name == 'Σχολικές Εφαρμογές' else root / 'Σχολικές Εφαρμογές'
+    local = suite.data_dir(ROOT); target = root / suite.APP_DIR
+    if not second:
+        core.daily_backup(force=True)
+    for d in (target, root / suite.COMMON):
+        d.mkdir(parents=True, exist_ok=True)
+    try:
+        t = target / '.dokimi'; t.write_text('ok', encoding='utf-8'); t.unlink()
+    except OSError:
+        raise ValueError('Δεν επιτρέπεται εγγραφή στον φάκελο ' + str(root))
+    prev = suite.machine()
+    suite.save_machine({'root': str(root), 'role': 'deputy' if second else 'director', 'confirmed': second})
+    try:
+        if not second:
+            if suite.has_pin():
+                if not suite.check_pin(req.get('pin')):
+                    raise ValueError('Λάθος PIN της Διεύθυνσης.')
+            else:
+                suite.set_pin(req.get('pin'))
+            if not (target / core.SCHOOL_FILE).exists() and not (target / core.TEACHERS_FILE).exists():
+                _copy_data(local, target)
+            suite.save_machine({'confirmed': True})
+            if not (target / access.FILE).exists():          # νέος κοινός φάκελος: ξεκινά με τα προτεινόμενα δικαιώματα
+                access.save(deputy={m[0]: m[4] for m in access.MODULES})
+    except Exception:
+        suite.save_machine(prev); raise
+    return suite_info()
+
+
+def suite_disconnect(req):
+    """Επιστροφή σε έναν υπολογιστή. Η Διεύθυνση παίρνει αντίγραφο των στοιχείων· ο δεύτερος όχι."""
+    _suite_here()
+    if not suite.shared():
+        return
+    director = suite.effective_role() == 'director'
+    if suite.has_pin() and not suite.check_pin(req.get('pin')):
+        raise ValueError('Χρειάζεται το PIN της Διεύθυνσης.')
+    src = suite.data_dir(ROOT); core.daily_backup(force=True) if director else None
+    suite.save_machine({'root': '', 'role': 'director', 'confirmed': True})
+    if director:
+        _copy_data(src, suite.data_dir(ROOT))
 
 
 def state():
@@ -227,14 +320,16 @@ def state():
     if y not in years:
         years = [y] + years
     data = protocol.load(y)
-    return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'levels': core.LEVELS, 'olo_on': core.has_oloimero(s), 'tpl_shared': koinotypa.cached_summary(), 'year': y, 'years': years,
+    lv = access.levels(is_deputy())
+    return {'version': core.VERSION, 'credit': core.CREDIT, 'school': s, 'fields': core.SCHOOL_FIELDS, 'levels': core.LEVELS, 'olo_on': lv['oloimero'] != 'off', 'may': lv, 'access': access.info(), 'fresh': not s.get('name') and not core.teachers(), 'tpl_shared': koinotypa.cached_summary(), 'year': y, 'years': years,
             'summary': protocol.summary(data, s['copy_alert_days']), 'start': data.get('start', 1), 'teachers': core.teachers(),
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
-            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode(),
+            'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode() and not access.PREVIEW[0],
             'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [],
             'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()), **_subs_today(),
             'leave_years': leaves.years() if leaves_allowed() else [],
-            'inbox_new': inbox.counts()['new'] if leaves_allowed() else 0, 'students_count': students.count(), 'cal_due': len(imerologio.pending()['due']),
+            'inbox_new': inbox.counts()['new'] if inbox_allowed() else 0, 'students_count': students.count() if lv['students'] != 'off' else 0,
+            'cal_due': len(imerologio.pending()['due']) if lv['cal'] != 'off' else 0,
             'leave_count': len(leaves.load(core.school_year_of(core.today()))['entries']) if leaves_allowed() else 0,
             'cloud': cloud.status()}
 
@@ -243,7 +338,7 @@ def poll(year):
     """Χρόνοι τροποποίησης των κοινών αρχείων: η σελίδα ανανεώνεται όταν άλλαξε κάτι από άλλον υπολογιστή."""
     d = core.data_dir()
     return {'protocol': store.mtime(protocol.path(year)) if year else 0, 'teachers': store.mtime(d / core.TEACHERS_FILE),
-            'school': store.mtime(d / core.SCHOOL_FILE), 'leaves': store.mtime(leaves.book_path(core.school_year_of(core.today())))}
+            'school': store.mtime(d / core.SCHOOL_FILE), 'access': store.mtime(core.real_data_dir() / access.FILE), 'leaves': store.mtime(leaves.book_path(core.school_year_of(core.today())))}
 
 
 def listing(req):
@@ -311,9 +406,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, '{}')
         self.seen()
         try:
+            access.check(u.path, is_deputy())
             with LOCK:
                 if u.path == '/api/leaves/print':
-                    leaves_only()
                     sy = q.get('year', [core.school_year_of(core.today())])[0]
                     es, _key, _mt = leaves_entries(sy)
                     if q.get('teacher', [''])[0]:
@@ -327,25 +422,21 @@ class Handler(BaseHTTPRequestHandler):
                 if u.path == '/api/subs/print':                     # αναπληρώσεις ημέρας
                     return self.send(200, anaplirwseis.print_html(q.get('date', [core.today()])[0]), 'text/html; charset=utf-8')
                 if u.path == '/api/transfer/export':               # μεταφορά σε άλλον υπολογιστή (χωρίς νομοθεσία)
-                    leaves_only()
                     with LOCK:
                         name, raw = metafora.export(q.get('students', ['0'])[0] == '1')
                     log('transfer export', len(raw))
                     return self.send(200, raw, 'application/zip', download=name)
                 if u.path == '/api/leaves/reqpdf':                  # η αίτηση που φορτώθηκε, για εκτύπωση πριν την αποθήκευση
-                    leaves_only()
                     f = eforms.pdf_path(q.get('h', [''])[0])
                     if not f:
                         return self.send(404, b'', 'text/plain')
                     return self.send(200, f.read_bytes(), 'application/pdf')
                 if u.path == '/api/inbox/pdf':
-                    leaves_only()
                     f = inbox.item_pdf(q.get('id', [''])[0])
                     if not f:
                         return self.send(404, b'', 'text/plain')
                     return self.send(200, f.read_bytes(), 'application/pdf')
                 if u.path == '/print/espa':                     # παρουσιολόγια ΕΣΠΑ για εκτύπωση / PDF
-                    leaves_only()
                     html = parousiologio.print_html(q.get('ym', [''])[0], q.get('tid', [''])[0], TOKEN)
                     return self.send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
                 if u.path in ('/print/oloimero', '/print/oloimero/month'):    # ολοήμερο: λίστες / παρουσιολόγια
@@ -397,14 +488,16 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= 25_000_000:
                 raise ValueError('Μη αποδεκτό μέγεθος αιτήματος.')
             req = json.loads(self.rfile.read(n)); a = u.path
+            access.check(a, is_deputy())
             if cloud.STATE['ro'] and a in cloud.WRITES:        # στοιχεία στο cloud, ανοιχτά για επεξεργασία σε άλλον υπολογιστή
                 raise ValueError(cloud.STATE['ro'])
             if a == '/api/cloud/pick':
                 out = {'path': pick_folder('Φάκελος για τα στοιχεία της Γραμματείας (μέσα στον φάκελο του grafis)', req.get('start', ''))}
+            elif a == '/api/suite/pick':
+                out = {'path': pick_folder('Φάκελος για κοινή χρήση των δύο υπολογιστών', req.get('start', ''))}
             elif a == '/api/law/pick':                  # παράθυρο που περιμένει τον χρήστη: εκτός κλειδώματος
                 out = {'path': pick_folder('Φάκελος βιβλιοθήκης νομοθεσίας (εκεί που είναι το legislation.db)', req.get('start', ''))}
             elif a in ('/api/inbox/check', '/api/inbox/config') and (a == '/api/inbox/check' or req.get('test')):   # σύνδεση στο δίκτυο: εκτός κλειδώματος
-                leaves_only()
                 if a == '/api/inbox/config':
                     with LOCK:
                         inbox.save_config(req)
@@ -435,11 +528,11 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/cloud/status':
             return cloud.check()
         if a == '/api/cloud/setup':
-            leaves_only(); r = cloud.setup(req.get('path'), req.get('mode')); log('cloud setup', req.get('mode'), r['files']); return r
+            r = cloud.setup(req.get('path'), req.get('mode')); log('cloud setup', req.get('mode'), r['files']); return r
         if a == '/api/cloud/take':
-            leaves_only(); r = cloud.check(take=True); log('cloud lock taken over'); return r
+            r = cloud.check(take=True); log('cloud lock taken over'); return r
         if a == '/api/cloud/off':
-            leaves_only(); r = cloud.off(bool(req.get('copy_back', True))); log('cloud off', r['files']); return r
+            r = cloud.off(bool(req.get('copy_back', True))); log('cloud off', r['files']); return r
         # ---- πρωτόκολλο
         if a == '/api/protocol/list':
             return listing(req)
@@ -469,27 +562,26 @@ class Handler(BaseHTTPRequestHandler):
             return {'ok': True}
         # ---- παρουσιολόγια ΕΣΠΑ: μόνο στη Διεύθυνση
         if a == '/api/espa/month':
-            leaves_only(); return parousiologio.month_state(req.get('ym'))
+            return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/program':
-            leaves_only(); parousiologio.save_program(req); return parousiologio.month_state(req.get('ym'))
+            parousiologio.save_program(req); return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/teacher':
-            leaves_only(); parousiologio.save_teacher(req); return parousiologio.month_state(req.get('ym'))
+            parousiologio.save_teacher(req); return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/notes':
-            leaves_only(); parousiologio.save_notes(req); return parousiologio.month_state(req.get('ym'))
+            parousiologio.save_notes(req); return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/bulk':
-            leaves_only(); parousiologio.bulk_note(req.get('ym'), req.get('from'), req.get('to'), req.get('note'), bool(req.get('no_hours')), req.get('tids') or None)
+            parousiologio.bulk_note(req.get('ym'), req.get('from'), req.get('to'), req.get('note'), bool(req.get('no_hours')), req.get('tids') or None)
             return parousiologio.month_state(req.get('ym'))
         if a == '/api/espa/mark':
-            leaves_only(); parousiologio.set_mark(req.get('ym'), req.get('tid'), req.get('day'), req.get('reason'), req.get('hours'), req.get('note'))
+            parousiologio.set_mark(req.get('ym'), req.get('tid'), req.get('day'), req.get('reason'), req.get('hours'), req.get('note'))
             return parousiologio.month_state(req.get('ym'))
         # ---- μεταφορά σε άλλον υπολογιστή: μόνο στη Διεύθυνση
         if a == '/api/transfer/inspect':
-            leaves_only(); return metafora.inspect(base64.b64decode(req.get('data') or ''))
+            return metafora.inspect(base64.b64decode(req.get('data') or ''))
         if a == '/api/transfer/import':
-            leaves_only(); r = metafora.apply(base64.b64decode(req.get('data') or '')); log('transfer import', r['files']); return r
+            r = metafora.apply(base64.b64decode(req.get('data') or '')); log('transfer import', r['files']); return r
         # ---- εισερχόμενα (αιτήσεις αδειών από το email): μόνο στη Διεύθυνση
         if a.startswith('/api/inbox/'):
-            leaves_only()
             if a == '/api/inbox/list':
                 return inbox_state()
             if a == '/api/inbox/config':
@@ -592,8 +684,6 @@ class Handler(BaseHTTPRequestHandler):
         if a == '/api/students/clear':
             students.clear(req.get('section') or ''); return students.state()
         # ---- άδειες εκπαιδευτικών
-        if a.startswith('/api/leaves/'):
-            leaves_only()
         if a == '/api/leaves/list':
             return leaves_listing(req)
         if a == '/api/leaves/count':
@@ -755,9 +845,9 @@ class Handler(BaseHTTPRequestHandler):
             f = core.data_dir() / 'eggrafa' / 'diavivastika' / core.school_year_of(core.today()); f.mkdir(parents=True, exist_ok=True)
             protocol.open_file(f); return {'ok': True}
         if a == '/api/subs/day':
-            return anaplirwseis.day(req.get('date') or core.today())
+            return subs_day(req.get('date') or core.today())
         if a == '/api/subs/save':
-            return anaplirwseis.save(req)
+            anaplirwseis.save(req); return subs_day(req.get('date'))
         if a == '/api/teachers/card':                        # καρτέλα: στοιχεία myschool + άδειες του έτους
             t = next((x for x in core.teachers() if x['id'] == req.get('id')), None)
             if not t:
@@ -811,6 +901,30 @@ class Handler(BaseHTTPRequestHandler):
             return {'theme': suite.set_theme(req.get('theme'))}
         if a == '/api/suite/scale':
             return {'scale': suite.set_scale(req.get('scale'))}
+        # ---- λειτουργίες και δεύτερος υπολογιστής
+        if a == '/api/access/save':
+            director_only('Οι λειτουργίες')
+            changes = isinstance(req.get('deputy'), dict) and req['deputy'] != access.load()['deputy']
+            if suite.shared() and changes and suite.has_pin() and not suite.check_pin(req.get('pin')):
+                raise ValueError('Λάθος PIN της Διεύθυνσης.')
+            r = access.save(req.get('on'), req.get('deputy')); log('access saved', [k for k, v in r['on'].items() if not v]); return access.info()
+        if a == '/api/access/preview':
+            if req.get('on') and suite.effective_role() != 'director':
+                raise ValueError('Διαθέσιμο μόνο στον υπολογιστή της Διεύθυνσης.')
+            access.PREVIEW[0] = bool(req.get('on')); return {'preview': access.PREVIEW[0]}
+        if a == '/api/suite/connect':
+            r = suite_connect(req); log('suite connect', r['root'], r['role']); return r
+        if a == '/api/suite/disconnect':
+            suite_disconnect(req); log('suite disconnect'); return {'ok': True}
+        if a == '/api/suite/role':
+            suite.set_role(req.get('role'), req.get('pin')); return suite_info()
+        if a == '/api/suite/pin':
+            director_only('Το PIN'); suite.set_pin(req.get('new'), req.get('old')); return {'ok': True}
+        if a == '/api/suite/netinfo':
+            return suite.network_info()
+        if a == '/api/suite/netshare':
+            director_only('Η κοινή χρήση στο δίκτυο')
+            r = suite.make_network_share(ROOT); log('netshare', r.get('unc')); return r
         if a == '/api/suite/launch':
             launch(req.get('app')); return {'ok': True}
         # ---- ενημερώσεις
@@ -1035,7 +1149,7 @@ def main():
     threading.Thread(target=cloud_beat, daemon=True).start()
     threading.Thread(target=housekeeping, daemon=True).start()
     threading.Thread(target=law_start, daemon=True).start()
-    threading.Thread(target=inbox.poller, kwargs={'allowed': leaves_allowed}, daemon=True).start()   # email του σχολείου, κάθε 10 λεπτά
+    threading.Thread(target=inbox.poller, kwargs={'allowed': inbox_allowed}, daemon=True).start()   # email του σχολείου, κάθε 10 λεπτά
     if '--stay' not in sys.argv and '--no-browser' not in sys.argv:
         threading.Thread(target=watchdog, args=(server,), daemon=True).start()
     try:

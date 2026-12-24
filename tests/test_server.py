@@ -14,7 +14,7 @@ class Api(unittest.TestCase):
         cls.old = core.ROOT; core.ROOT = Path(cls.tmp.name) / 'app'
         (core.ROOT / 'src').mkdir(parents=True)
         (core.ROOT / 'src' / 'index.html').write_text('<title>Γραμματεία</title>__VERSION__ __TOKEN__', encoding='utf-8')
-        server.ROOT = core.ROOT
+        server.ROOT = core.ROOT; core.save_school({'protocol_on': True})      # το πρωτόκολλο είναι κλειστό από την αρχή
         cls.srv = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
         cls.base = 'http://127.0.0.1:%d' % cls.srv.server_port
@@ -62,7 +62,7 @@ class Api(unittest.TestCase):
 
     def test_deputy_cannot_change_school(self):
         root = Path(self.tmp.name) / 'Σχολικές Εφαρμογές'
-        suite.save_machine({'root': str(root), 'role': 'deputy', 'confirmed': True})
+        suite.save_machine({'root': str(root), 'role': 'deputy', 'confirmed': True}); core.save_school({'protocol_on': True})
         try:
             st, r = self.post('/api/school/save', {'name': 'Χ'}); self.assertEqual(st, 400)
             st, r = self.post('/api/protocol/add', {'kind': 'out', 'fields': {'to': 'Χ', 'summary': 'Υ'}}); self.assertEqual(st, 200)
