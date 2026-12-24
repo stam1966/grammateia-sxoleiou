@@ -7,7 +7,7 @@ SRC = Path(__file__).resolve().parents[1] / 'src'
 sys.path.insert(0, str(SRC))
 import access, anaplirwseis, core, server, store, suite
 
-LEGACY_DEPUTY = {'leaves': 'off', 'espa': 'off', 'inbox': 'off'}       # ό,τι ίσχυε έως την 0.3.10
+LEGACY_DEPUTY = {'draseis': 'off', 'zoi': 'off', 'site': 'off', 'leaves': 'off', 'espa': 'off', 'inbox': 'off'}       # ό,τι ίσχυε έως την 0.3.10
 
 
 class Access(unittest.TestCase):

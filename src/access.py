@@ -12,6 +12,9 @@ LEVELS = {'off': 'Κλειστό', 'view': 'Βλέπει', 'edit': 'Αλλάζε
 
 # κλειδί, ομάδα, όνομα, περιγραφή, προτεινόμενο για τον δεύτερο υπολογιστή, ό,τι ίσχυε έως την 0.3.10, ευαίσθητο
 MODULES = [
+    ('draseis', 'Δράσεις', 'Πρόγραμμα Δράσεων', 'Δράσεις του σχολείου, Οδηγός Ημερών, εκτυπώσεις και εξαγωγή σε ημερολόγια.', 'edit', 'off', False),
+    ('zoi', 'Δράσεις', 'Ημερολόγιο Σχολικής Ζωής', 'Καθημερινές καταγραφές, με δικό τους κωδικό. Γράφονται και από τις δράσεις.', 'off', 'off', True),
+    ('site', 'Δράσεις', 'Ημερολόγιο στην ιστοσελίδα', 'Οι δράσεις εμφανίζονται στην ιστοσελίδα του σχολείου (πρόσθετο WordPress), με έλεγχο πριν από κάθε δημοσίευση.', 'off', 'off', False),
     ('leaves', 'Προσωπικό', 'Άδειες', 'Αποφάσεις από τα υποδείγματα της Διεύθυνσης και βιβλίο αδειών.', 'off', 'off', True),
     ('espa', 'Προσωπικό', 'Αναπληρωτές ΕΣΠΑ', 'Προγράμματα και μηνιαία παρουσιολόγια.', 'off', 'off', True),
     ('subs', 'Προσωπικό', 'Αναπληρώσεις', 'Ποιος λείπει και ποιος μπαίνει στην τάξη, με εκτύπωση.', 'edit', 'edit', False),
@@ -26,8 +29,8 @@ MODULES = [
 KEYS = [m[0] for m in MODULES]
 NAMES = {m[0]: m[2] for m in MODULES}
 PRESETS = {
-    'dimotiko': ('Δημοτικό', [k for k in KEYS if k != 'protocol']),
-    'gymnasio': ('Γυμνάσιο / Λύκειο', [k for k in KEYS if k not in ('protocol', 'oloimero')]),
+    'dimotiko': ('Δημοτικό', [k for k in KEYS if k not in ('protocol', 'site')]),
+    'gymnasio': ('Γυμνάσιο / Λύκειο', [k for k in KEYS if k not in ('protocol', 'site', 'oloimero')]),
     'basic': ('Βασικό', ['leaves', 'subs', 'dv', 'law', 'cal']),
     'all': ('Όλες', list(KEYS)),
 }
@@ -46,14 +49,20 @@ PATHS = [
     (r'/api/law/', ('law',)),
     (r'/api/protocol/', ('protocol',)),
     (r'/api/cal/', ('cal',)),
+    (r'/api/dr/lifelog/', ('zoi',)),
+    (r'/api/dr/site/', ('site',)),
+    (r'/api/dr/(?:state|brief)$', ('draseis', 'zoi')),
+    (r'/api/dr/', ('draseis',)),
 ]
 READ = re.compile(
     r'^/(?:print|export)/|^/api/(?:leaves/(?:list|count|preview|open|folder|print|reqpdf)|tpl/shared/check|espa/month|programs/logo|inbox/(?:list|pdf)'
     r'|students/list|reports/(?:list|preview)|sym/list|olo/state|subs/(?:day|print)|dv/(?:state|open|folder)'
-    r'|law/(?:status|search|catalog|guess|openfile|pdf|sync)|protocol/(?:list|open|sheet|register)|cal/(?:month|pending))$')
+    r'|law/(?:status|search|catalog|guess|openfile|pdf|sync)|protocol/(?:list|open|sheet|register)|cal/(?:month|pending)'
+    r'|dr/(?:state|brief|actions/list|guide/list|import/preview|template|export|report|backup/list|site/(?:status|preview)'
+    r'|lifelog/(?:status|unlock|lock|list|import/preview|suggest|phrases|draft|report)))$')
 # Πάντα διαθέσιμα (σχολείο, εκπαιδευτικοί, ρυθμίσεις, ενημερώσεις). Οι αλλαγές τους ελέγχονται χωριστά (director_only).
 CORE = re.compile(r'^/api/(?:state|poll|bye|shutdown|defaults|school/|teachers/|settings/|test/|backup/|suite/|update/|access/|cloud/|transfer/)')
-DIRECTOR = re.compile(r'^/api/(?:cloud/(?!status)|transfer/)')
+DIRECTOR = re.compile(r'^/api/(?:cloud/(?!status)|transfer/|dr/(?:old|backup)/|dr/site/(?:connect|disconnect)$)')
 
 PREVIEW = [False]        # «Δείτε το όπως ο δεύτερος υπολογιστής»: μόνο σε αυτό το παράθυρο, χωρίς αλλαγές
 
@@ -66,14 +75,15 @@ def load():
     d = store.read(_path(), None)
     d = d if isinstance(d, dict) else {}
     off = {k for k in d.get('off') or [] if k in KEYS}
-    legacy = not d
     dep = d.get('deputy') if isinstance(d.get('deputy'), dict) else {}
-    deputy = {m[0]: dep[m[0]] if dep.get(m[0]) in LEVELS else m[5] if legacy else m[4] for m in MODULES}
+    deputy = {m[0]: dep[m[0]] if dep.get(m[0]) in LEVELS else m[5] for m in MODULES}      # νέα λειτουργία: κλειστή για εκείνον μέχρι να την ορίσει η Διεύθυνση
     on = {k: k not in off for k in KEYS}
     s = core.school()
     on['protocol'] = bool(s.get('protocol_on'))           # ο παλιός διακόπτης παραμένει η μία πηγή
     if not core.has_oloimero(s):
         on['oloimero'] = False
+    if not on['draseis']:
+        on['site'] = False                                # δημοσιεύονται οι δράσεις· χωρίς αυτές δεν υπάρχει τι
     return {'saved': bool(d), 'on': on, 'deputy': deputy}
 
 
@@ -96,6 +106,11 @@ def level(key, deputy):
     if not d['on'][key]:
         return 'off'
     return d['deputy'][key] if deputy else 'edit'
+
+
+def draseis_may(deputy):
+    lv = levels(deputy)
+    return {**{k: lv[k] for k in ('draseis', 'zoi', 'site')}, 'site_on': load()['on']['site'], 'director': not deputy}
 
 
 def levels(deputy):

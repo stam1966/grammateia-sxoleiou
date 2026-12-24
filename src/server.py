@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import urllib.parse
 import html as htmlmod
-import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis, diavivastika, access
+import core, compose, eforms, docgen, inbox, leaves, preview, students, metafora, cloud, parousiologio, protocol, sheet, store, suite, updater, nomothesia, oloimero, imerologio, anafores, symmetoxes, analipsi, koinotypa, lawshare, ekp_myschool, anaplirwseis, diavivastika, access, draseis
 
 ROOT = core.ROOT
 LOG = ROOT / 'data' / 'app.log'
@@ -219,6 +219,17 @@ def _subs_today():
         return {'subs_open': 0, 'subs_absent': 0}
 
 
+def _dr_brief():
+    """Προσεχείς δράσεις και εκκρεμότητές τους, για την Αρχική. Ένα πρόβλημα εκεί δεν σταματά την υπόλοιπη εφαρμογή."""
+    may = access.draseis_may(is_deputy())
+    if may['draseis'] == 'off' and may['zoi'] == 'off':
+        return {}
+    try:
+        return draseis.brief(may)
+    except Exception as ex:
+        log('draseis brief', repr(ex)); return {}
+
+
 def current_year(s=None):
     return protocol.year_key(core.today(), (s or core.school())['protocol_year'])
 
@@ -326,7 +337,7 @@ def state():
             'relations': core.RELATIONS, 'suite': suite_info(), 'settings': core.settings(), 'update': STATE['update'],
             'backups': core.backups()[:5], 'today': core.today(), 'snapshot': bool(core.orologio_snapshot()), 'test': core.test_mode() and not access.PREVIEW[0],
             'leaves_ok': leaves_allowed(), 'leave_types': leaves.templates_info() if leaves_allowed() else [],
-            'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()), **_subs_today(),
+            'leave_base': leaves.base_info() if leaves_allowed() else {}, 'programs': compose.programs(), 'header_fields': core.HEADER_FIELDS, 'sy': core.school_year_of(core.today()), **_subs_today(), 'dr': _dr_brief(),
             'leave_years': leaves.years() if leaves_allowed() else [],
             'inbox_new': inbox.counts()['new'] if inbox_allowed() else 0, 'students_count': students.count() if lv['students'] != 'off' else 0,
             'cal_due': len(imerologio.pending()['due']) if lv['cal'] != 'off' else 0,
@@ -338,7 +349,8 @@ def poll(year):
     """Χρόνοι τροποποίησης των κοινών αρχείων: η σελίδα ανανεώνεται όταν άλλαξε κάτι από άλλον υπολογιστή."""
     d = core.data_dir()
     return {'protocol': store.mtime(protocol.path(year)) if year else 0, 'teachers': store.mtime(d / core.TEACHERS_FILE),
-            'school': store.mtime(d / core.SCHOOL_FILE), 'access': store.mtime(core.real_data_dir() / access.FILE), 'leaves': store.mtime(leaves.book_path(core.school_year_of(core.today())))}
+            'school': store.mtime(d / core.SCHOOL_FILE), 'access': store.mtime(core.real_data_dir() / access.FILE), 'leaves': store.mtime(leaves.book_path(core.school_year_of(core.today()))),
+            'draseis': [store.mtime(d / draseis.FILE), store.mtime(d / draseis.ZOI)]}
 
 
 def listing(req):
@@ -397,6 +409,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page, 'text/html; charset=utf-8')
         if u.path in FONTS:                         # γραμματοσειρές της εφαρμογής (OFL), χωρίς κλειδί
             return self.send(200, (Path(__file__).resolve().parent / 'assets' / 'fonts' / FONTS[u.path]).read_bytes(), 'font/ttf')
+        if u.path == '/draseis':                    # η σελίδα των Δράσεων (μέσα στο παράθυρο της Γραμματείας)
+            page = (Path(__file__).resolve().parent / 'draseis' / 'page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN)
+            return self.send(200, page, 'text/html; charset=utf-8')
         if u.path == '/manual':                     # οδηγός χρήσης (μόνο εικόνες με ψεύτικα στοιχεία)
             return self.send(200, (Path(__file__).resolve().parent / 'manual.html').read_bytes(), 'text/html; charset=utf-8')
         if re.fullmatch(r'/manual/[a-z0-9_]+\.jpg', u.path):
@@ -504,6 +519,13 @@ class Handler(BaseHTTPRequestHandler):
                 r = inbox.check()
                 with LOCK:
                     out = {**inbox_state(), 'checked': r}
+            elif a.startswith('/api/dr/'):              # δράσεις: έχουν δικό τους κλείδωμα· η σύνδεση με την ιστοσελίδα δεν μπλοκάρει τα υπόλοιπα
+                try:
+                    out = draseis.handle(a[8:], req, access.draseis_may(is_deputy()))
+                except PermissionError as ex:
+                    if ex.errno:                        # σφάλμα των Windows, όχι κλειδωμένο Ημερολόγιο
+                        raise
+                    return self.send(423, {'error': str(ex), 'locked': True})
             else:
                 with LOCK:
                     out = self.action(a, req)
