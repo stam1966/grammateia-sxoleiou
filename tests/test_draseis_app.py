@@ -138,9 +138,19 @@ class Dr(unittest.TestCase):
     def test_school_without_website(self):
         self.old_app(); self.dr('old/import', {'id': self.dr('old/preview')['id']})
         self.post('/api/access/save', {'on': {'site': False}}); s = self.dr('state')
-        self.assertFalse(s['site']['connected']); self.assertFalse(s['features']['enable_website_export']); self.dr('site/preview', ok=False); self.dr('export', {'kind': 'website'}, ok=False)
+        self.assertFalse(s['site']['connected']); self.assertFalse(s['may']['site_on']); self.dr('site/preview', ok=False);
         self.post('/api/access/save', {'on': {'site': True}}); self.assertTrue(self.dr('state')['site']['connected'])
         self.post('/api/access/save', {'on': {'draseis': False}}); self.assertEqual(self.post('/api/state')['may']['site'], 'off'); self.dr('actions/list', ok=False)
+
+    def test_one_export_for_excel(self):
+        self.dr('export', ok=False); self.dr('actions/save', {'action': A('Εσωτερική', category='Εσωτερική Αξιολόγηση', start_time='09:00')})
+        x = self.dr('export'); t = base64.b64decode(x['data']).decode('utf-8-sig'); self.assertTrue(x['filename'].endswith('.csv')); self.assertIn('Εσωτερική', t); self.assertNotIn('google', t.lower())
+        self.assertEqual(len(self.dr('import/preview', {'name': 'x.csv', 'data': x['data']})['duplicates']), 1)
+
+    def test_old_google_marks_stay_untouched(self):
+        """Οι παλιές σημάνσεις για Google δεν φαίνονται πια, αλλά δεν σβήνονται όταν αλλάζει μια δράση."""
+        i = self.dr('actions/save', {'action': A('Α', calendar_flag='Περάστηκε')})['id']; a = self.dr('actions/list')['rows'][0]
+        self.dr('actions/save', {'action': {**a, 'title': 'Β'}}); r = draseis.db().get_action(i); self.assertEqual((r['title'], r['calendar_flag']), ('Β', 'Περάστηκε'))
 
     def test_every_action_has_rights(self):
         for n, (fn, ro) in draseis.ACTIONS.items():

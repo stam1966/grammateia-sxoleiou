@@ -85,48 +85,6 @@ class Import(Base):
             exports.read_import('x.csv', 'α,β\n1,2\n'.encode())
 
 
-class Export(Base):
-    def setUp(self):
-        super().setUp()
-        self.db.save_action({'action_date': '2026-10-28', 'title': 'Παρέλαση, 28η; \\ test', 'start_time': '10:00', 'location': 'Πλατεία',
-                             'description': 'Πολύ μεγάλη περιγραφή ' * 12})
-        self.db.save_action({'action_date': '2026-11-17', 'title': 'Πολυτεχνείο', 'export_google': False})
-        self.db.save_action({'action_date': '2026-10-20', 'title': 'Συλλογικός', 'category': 'Εσωτερική Αξιολόγηση'})
-        self.rows = self.db.list_actions()
-
-    def test_ics(self):
-        res = exports.export(self.db, 'ics', self.rows)
-        self.assertEqual(res['count'], 2)  # χωρίς την εσωτερική
-        text = res['data'].decode('utf-8')
-        self.assertTrue(text.startswith('BEGIN:VCALENDAR\r\n'))
-        self.assertNotIn('\n', text.replace('\r\n', ''))
-        for line in text.split('\r\n'):
-            self.assertLessEqual(len(line.encode('utf-8')), 75)
-        unfolded = text.replace('\r\n ', '')
-        self.assertIn('SUMMARY:Παρέλαση\\, 28η\\; \\\\ test', unfolded)
-        self.assertIn('DTSTART;TZID=Europe/Athens:20261028T100000', unfolded)
-        self.assertIn('DTEND;TZID=Europe/Athens:20261028T110000', unfolded)
-        self.assertIn('DTSTART;VALUE=DATE:20261117', unfolded)
-        self.assertIn('DTEND;VALUE=DATE:20261118', unfolded)
-        ids = [r['id'] for r in self.rows if r['title'].startswith('Παρέλαση')]
-        self.assertIn(f'UID:school-action-{ids[0]}@local', unfolded)
-        self.assertEqual(len(res['pending_ids']), 2)
-
-    def test_google_and_website(self):
-        g = exports.export(self.db, 'google', self.rows)
-        self.assertEqual(g['count'], 1)  # η μία δεν θέλει Google, η άλλη είναι εσωτερική
-        rows = list(csv.reader(io.StringIO(g['data'].decode('utf-8-sig'))))
-        self.assertEqual(rows[0][:3], ['Subject', 'Start Date', 'Start Time'])
-        self.assertFalse(g['data'].startswith(b'\xef\xbb\xbf'))  # χωρίς BOM για το Google
-        self.assertEqual(rows[1][1], '10/28/2026'); self.assertEqual(rows[1][2], '10:00 AM'); self.assertEqual(rows[1][4], '11:00 AM'); self.assertEqual(rows[1][5], 'False')
-        self.assertEqual(exports._us_time('13:30'), '1:30 PM'); self.assertEqual(exports._us_time('00:15'), '12:15 AM')
-        w = exports.export(self.db, 'website', self.rows)
-        self.assertEqual(w['count'], 2)
-        self.db.set_bool('enable_website_export', False)
-        with self.assertRaises(ValueError):
-            exports.export(self.db, 'website', self.rows)
-
-
 class Reports(Base):
     def test_reports(self):
         self.db.set_current_school_year('2026-2027')
@@ -260,22 +218,5 @@ class ActionsToLifelog(Base):
         self.assertEqual(self.db.bulk_update([a], lifelog_flag='Να περάσει')['updated'], 1)
 
 
-class OnlyNewExport(Base):
-    def test_only_new_google_and_website(self):
-        a = self.db.save_action({'action_date': '2026-12-01', 'title': 'Α', 'category': 'Εθνικές Επέτειοι'})
-        b = self.db.save_action({'action_date': '2026-12-02', 'title': 'Β', 'category': 'Εθνικές Επέτειοι'})
-        rows = self.db.list_actions({})
-        g = exports.export(self.db, 'google', rows, only_new=True)
-        self.assertEqual((g['count'], g['mark']), (2, 'calendar'))
-        self.db.bulk_update(g['pending_ids'], calendar_flag='Περάστηκε')
-        c = self.db.save_action({'action_date': '2026-12-03', 'title': 'Γ', 'category': 'Εθνικές Επέτειοι'})
-        g2 = exports.export(self.db, 'google', self.db.list_actions({}), only_new=True)
-        self.assertEqual((g2['count'], g2['already'], g2['pending_ids']), (1, 2, [c]))
-        w = exports.export(self.db, 'website', self.db.list_actions({}), only_new=True)
-        self.assertEqual((w['count'], w['mark']), (3, 'web'))
-        self.db.bulk_update(w['pending_ids'], web_flag='Δημοσιεύτηκε')
-        with self.assertRaises(ValueError):
-            exports.export(self.db, 'website', self.db.list_actions({}), only_new=True)
-        self.assertEqual(exports.export(self.db, 'website', self.db.list_actions({}))['count'], 3)  # «όλες» όταν ζητηθεί
-        self.assertEqual(self.db.get_action(a)['web_flag'], 'Δημοσιεύτηκε')
-        self.assertEqual(self.db.dashboard()['web_pending'], 0)
+if __name__ == '__main__':
+    unittest.main()

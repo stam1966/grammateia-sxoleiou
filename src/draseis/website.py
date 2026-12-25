@@ -111,8 +111,6 @@ def _event(r: dict) -> dict:
 def desired(db: core.Database, on_site) -> dict:
     """Οι δράσεις από το τρέχον σχολικό έτος και μετά που επιτρέπεται να φαίνονται στην ιστοσελίδα.
     Μια ακυρωμένη δράση μένει (με ένδειξη) μόνο αν οι γονείς την έχουν ήδη δει."""
-    if not db.get_bool('enable_website_export', True):
-        return {}
     cfg = db.category_config()
     return {str(r['id']): _event(r) for r in db.list_actions({'date_from': _year_start()})
             if core.row_allows(r, 'website', cfg) and not r['internal'] and (r['status'] != 'Ακυρώθηκε' or str(r['id']) in on_site)}

@@ -1,5 +1,4 @@
-"""Εισαγωγή δράσεων από CSV/XLSX και εξαγωγές (CSV εφαρμογής, πίνακας ιστοσελίδας,
-Google Calendar CSV, ICS). Μόνο βασική βιβλιοθήκη της Python."""
+"""Εισαγωγή δράσεων από CSV/XLSX και εξαγωγή για Excel (CSV). Μόνο βασική βιβλιοθήκη της Python."""
 from __future__ import annotations
 
 import csv
@@ -326,145 +325,20 @@ def _csv_bytes(header, rows, bom: bool = True) -> bytes:
     return buf.getvalue().encode('utf-8-sig' if bom else 'utf-8')
 
 
-def _us_time(hhmm: str) -> str:
-    """Ώρα όπως τη ζητά το Google Calendar στο CSV: 10:00 AM, 1:30 PM."""
-    try:
-        return datetime.strptime(hhmm, '%H:%M').strftime('%I:%M %p').lstrip('0')
-    except (TypeError, ValueError):
-        return hhmm or ''
-
-
 def app_csv(rows) -> bytes:
     """Πλήρες CSV (κατάλληλο για επανεισαγωγή)."""
     return _csv_bytes(['ημερομηνία', 'τίτλος', 'περιγραφή', 'τάξη/τμήμα', 'ώρα έναρξης', 'ώρα λήξης', 'κατηγορία', 'τοποθεσία',
-                       'κατάσταση', 'calendar', 'export_google', 'export_website', 'ημερολόγιο ζωής'],
+                       'κατάσταση', 'export_website', 'ημερολόγιο ζωής'],
                       [[core.iso_to_display(r['action_date']), r['title'], r['description'], r['class_group'], r['start_time'],
-                        r['end_time'], r['category'], r['location'], r['status'], r['calendar_flag'],
-                        '1' if r['export_google'] else '0', '1' if r['export_website'] else '0', r.get('lifelog_flag', '')] for r in rows])
+                        r['end_time'], r['category'], r['location'], r['status'],
+                        '1' if r['export_website'] else '0', r.get('lifelog_flag', '')] for r in rows])
 
 
-def website_csv(rows) -> bytes:
-    """Δημόσιος πίνακας ιστοσελίδας (π.χ. Ninja Tables)."""
-    return _csv_bytes(['Ημερομηνία', 'Τίτλος δράσης', 'Σύντομη περιγραφή', 'Τάξη / Τμήμα', 'Ώρα έναρξης', 'Κατηγορία', 'Τοποθεσία', 'Κατάσταση'],
-                      [[core.iso_to_display(r['action_date']), r['title'], r['description'], r['class_group'], r['start_time'],
-                        r['category'], r['location'], r['status']] for r in rows])
-
-
-def _us_date(iso: str) -> str:
-    try:
-        return datetime.strptime(iso, '%Y-%m-%d').strftime('%m/%d/%Y')
-    except ValueError:
-        return iso
-
-
-def google_csv(rows) -> bytes:
-    """Μορφή εισαγωγής του Google Calendar: αγγλικές επικεφαλίδες, ημερομηνίες ΜΜ/ΗΗ/ΕΕΕΕ, ώρες 10:00 AM,
-    UTF-8 χωρίς BOM, όπως το περιμένει το Google."""
-    out = []
-    for r in rows:
-        st = r['start_time']
-        et = r['end_time'] or core.default_end_time(st)
-        out.append([r['title'], _us_date(r['action_date']), _us_time(st) if st else '', _us_date(r['action_date']),
-                    _us_time(et) if st else '', 'False' if st else 'True', r['description'], r['location']])
-    return _csv_bytes(['Subject', 'Start Date', 'Start Time', 'End Date', 'End Time', 'All Day Event', 'Description', 'Location'], out, bom=False)
-
-
-def _ics_escape(text: str) -> str:
-    return (text or '').replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\r\n', '\\n').replace('\n', '\\n')
-
-
-def _ics_fold(line: str) -> str:
-    """RFC 5545: γραμμές έως 75 octets, συνέχεια με CRLF + κενό (χωρίς να κόβονται χαρακτήρες UTF-8)."""
-    out, cur, size = [], '', 0
-    for ch in line:
-        n = len(ch.encode('utf-8'))
-        if size + n > (75 if not out else 74):
-            out.append(cur); cur, size = '', 0
-        cur += ch; size += n
-    out.append(cur)
-    return '\r\n '.join(out)
-
-
-ICS_TZ = ('BEGIN:VTIMEZONE', 'TZID:Europe/Athens', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0300', 'TZNAME:EEST',
-          'DTSTART:19700329T030000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD',
-          'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0200', 'TZNAME:EET', 'DTSTART:19701025T040000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
-          'END:STANDARD', 'END:VTIMEZONE')
-
-
-def ics(rows, calendar_name: str = '', stamp: datetime | None = None) -> bytes:
-    """Αρχείο .ics με ζώνη ώρας Ελλάδας. Το UID είναι σταθερό ανά δράση, ώστε μια νέα
-    εισαγωγή να ενημερώνει τα ίδια γεγονότα αντί να τα διπλασιάζει."""
-    stamp = (stamp or datetime.utcnow()).strftime('%Y%m%dT%H%M%SZ')
-    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//School Actions Desktop//EL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
-    if calendar_name:
-        lines.append('X-WR-CALNAME:' + _ics_escape(calendar_name))
-    lines.append('X-WR-TIMEZONE:Europe/Athens')
-    lines.extend(ICS_TZ)
-    for r in rows:
-        d = r['action_date'].replace('-', '')
-        st = r['start_time']
-        lines += ['BEGIN:VEVENT', f"UID:school-action-{r['id']}@local", 'DTSTAMP:' + stamp]
-        if st:
-            et = r['end_time'] or core.default_end_time(st)
-            lines += [f'DTSTART;TZID=Europe/Athens:{d}T{st.replace(":", "")}00', f'DTEND;TZID=Europe/Athens:{d}T{et.replace(":", "")}00']
-        else:
-            nxt = (datetime.strptime(r['action_date'], '%Y-%m-%d') + timedelta(days=1)).strftime('%Y%m%d')
-            lines += [f'DTSTART;VALUE=DATE:{d}', f'DTEND;VALUE=DATE:{nxt}']
-        lines.append('SUMMARY:' + _ics_escape(r['title']))
-        if r['description']:
-            lines.append('DESCRIPTION:' + _ics_escape(r['description']))
-        if r['location']:
-            lines.append('LOCATION:' + _ics_escape(r['location']))
-        if r['category']:
-            lines.append('CATEGORIES:' + _ics_escape(r['category']))
-        if r['status'] == 'Ακυρώθηκε':
-            lines.append('STATUS:CANCELLED')
-        lines.append('END:VEVENT')
-    lines.append('END:VCALENDAR')
-    return ('\r\n'.join(_ics_fold(x) for x in lines) + '\r\n').encode('utf-8')
-
-
-EXPORTS = {
-    # τύπος: (ρύθμιση λειτουργίας, κανόνας κατηγορίας, συνάρτηση, πρόθεμα αρχείου, επέκταση, mime)
-    'app_csv': ('enable_csv', 'app_csv', app_csv, 'draseis_sxoleiou_app', 'csv', 'text/csv; charset=utf-8'),
-    'website': ('enable_website_export', 'website', website_csv, 'draseis_sxoleiou_pinakas_istoselidas', 'csv', 'text/csv; charset=utf-8'),
-    'google': ('enable_google_calendar_export', 'google', google_csv, 'draseis_sxoleiou_google_calendar', 'csv', 'text/csv; charset=utf-8'),
-    'ics': ('enable_ics_export', 'ics', None, 'draseis_sxoleiou_calendar', 'ics', 'text/calendar; charset=utf-8'),
-}
-
-
-def _published(r, kind: str) -> bool:
-    if kind == 'website':
-        return r.get('web_flag') == 'Δημοσιεύτηκε'
-    return r.get('calendar_flag') == 'Περάστηκε'
-
-
-def export(db: core.Database, kind: str, rows: list[dict], only_new: bool = False) -> dict:
-    """Επιστρέφει {'data', 'filename', 'mime', 'count', 'skipped', 'pending_ids', 'mark', 'already'}.
-    only_new: μόνο όσες δεν έχουν σημειωθεί ως δημοσιευμένες (για να μη διπλασιάζονται στο Google ή στην ιστοσελίδα)."""
-    if kind not in EXPORTS:
-        raise ValueError('Άγνωστος τύπος εξαγωγής.')
-    feature, rule, fn, prefix, ext, mime = EXPORTS[kind]
-    if not db.get_bool(feature, True):
-        raise ValueError('Η λειτουργία αυτή είναι απενεργοποιημένη από τις Ρυθμίσεις.')
-    cfg = db.category_config()
-    keep = [r for r in rows if core.row_allows(r, rule, cfg)]
-    publish = kind in ('google', 'ics', 'website')
-    already = 0
-    if publish and only_new:
-        before = len(keep)
-        keep = [r for r in keep if not _published(r, kind) and r['status'] != 'Ακυρώθηκε']
-        already = before - len(keep)
-        if not keep:
-            raise ValueError('Δεν υπάρχουν νέες δράσεις για δημοσίευση: όλες έχουν ήδη σημειωθεί ως δημοσιευμένες.'
-                             '\nΓια να ξαναβγάλετε και τις παλιές, ξετσεκάρετε «Μόνο όσες δεν έχουν δημοσιευτεί».')
-    if not keep:
-        raise ValueError('Δεν υπάρχουν δράσεις για εξαγωγή. Οι κατηγορίες ή οι δράσεις που δεν επιτρέπουν αυτή την εξαγωγή παραλείπονται.')
-    data = ics(keep, db.school_name()) if kind == 'ics' else fn(keep)
-    pending = [r['id'] for r in keep if not _published(r, kind) and r['status'] != 'Ακυρώθηκε'] if publish else []
-    return {'data': data, 'filename': f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{ext}", 'mime': mime,
-            'count': len(keep), 'skipped': len(rows) - len(keep) - already, 'already': already, 'pending_ids': pending,
-            'mark': 'web' if kind == 'website' else ('calendar' if publish else '')}
+def export(rows: list[dict]) -> dict:
+    """Οι δράσεις σε αρχείο που ανοίγει το Excel και ξαναδιαβάζεται από την «Εισαγωγή»."""
+    if not rows:
+        raise ValueError('Δεν υπάρχουν δράσεις για αποθήκευση.')
+    return {'data': app_csv(rows), 'filename': 'draseis_sxoleiou_%s.csv' % datetime.now().strftime('%Y%m%d_%H%M%S'), 'mime': 'text/csv; charset=utf-8', 'count': len(rows)}
 
 
 # ------------------------------------------------------------------ Ημερολόγιο Σχολικής Ζωής: εισαγωγή

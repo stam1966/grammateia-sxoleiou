@@ -12,7 +12,6 @@ REPORT_TYPES = [
     ['scheduled', 'Προγραμματισμένες δράσεις'],
     ['completed', 'Ολοκληρωμένες δράσεις'],
     ['by_category', 'Ανά κατηγορία'],
-    ['calendar', 'Έλεγχος δημοσίευσης'],
     ['guide', 'Οδηγός Ημερών & Επετείων'],
     ['filters', 'Τρέχοντα φίλτρα διαχείρισης'],
 ]
@@ -72,7 +71,6 @@ def select_rows(db: core.Database, opt: dict):
         desc = [f"Αναζήτηση: «{f['search']}»" if f.get('search') else '',
                 f"Κατηγορία: {f['category']}" if f.get('category') not in (None, '', 'Όλες') else '',
                 f"Κατάσταση: {f['status']}" if f.get('status') not in (None, '', 'Όλες') else '',
-                ('Δημοσίευση (Google/κινητά): ' + ('δημοσιεύτηκαν' if f['calendar'] == 'Περάστηκε' else 'να δημοσιευτούν')) if f.get('calendar') not in (None, '', 'Όλες') else '',
                 ('Ημερολόγιο Σχολικής Ζωής: ' + {'Να περάσει': 'να καταχωριστούν', 'Περάστηκε': 'καταχωρίστηκαν', 'Δεν περνάει': 'δεν καταχωρίζονται'}.get(f['lifelog'], f['lifelog'])) if f.get('lifelog') not in (None, '', 'Όλες') else '',
                 f"Σχολικό έτος: {f['school_year']}" if f.get('school_year') not in (None, '', 'Όλα') else '']
         parts = [x for x in desc if x] or ['Χωρίς φίλτρα']
@@ -87,14 +85,9 @@ def select_rows(db: core.Database, opt: dict):
         status = 'Ολοκληρώθηκε'
     elif kind == 'all_by_month':
         title = 'Συνολική λίστα δράσεων ανά μήνα'
-    elif kind == 'calendar':
-        title = 'Έλεγχος δημοσίευσης - Δράσεις που δεν έχουν δημοσιευτεί στο ημερολόγιο Google/κινητών'
-        f['calendar'] = 'Δεν περάστηκε'
     f['status'] = status
     f['category'] = category
     rows = db.list_actions(f)
-    if kind == 'calendar':
-        rows = [r for r in rows if r['status'] != 'Ακυρώθηκε' and (core.row_allows(r, 'google', cfg) or core.category_allows(r['category'], 'ics', cfg))]
     sy = opt.get('school_year') or db.current_school_year()
     months = core.school_year_months(sy)
     m_from = opt.get('from_month') if opt.get('from_month') in months else months[0]
@@ -140,9 +133,8 @@ def actions_report(db: core.Database, opt: dict, toolbar: bool = False) -> dict:
         raise ValueError('Δεν υπάρχουν δράσεις για τα επιλεγμένα κριτήρια.')
     kind = opt.get('type', 'all')
     grouped = 'month' if kind in ('all_by_month', 'by_month') else ('category' if kind == 'by_category' else None)
-    with_cal = kind == 'calendar'
     cfg = db.category_config()
-    cols = 9 if with_cal else 8
+    cols = 8
     body, n, group = [], 0, None
     for r in rows:
         key = core.month_label(r['action_date']) if grouped == 'month' else (core.category_label(r['category'], cfg) if grouped == 'category' else None)
@@ -160,8 +152,7 @@ def actions_report(db: core.Database, opt: dict, toolbar: bool = False) -> dict:
         body.append(f'<tr{cls}><td>{n}</td><td style="white-space:nowrap">{core.iso_to_display(r["action_date"])}</td><td style="white-space:nowrap">{html.escape(tm)}</td>'
                     f'<td>{badge}<strong>{html.escape(r["title"])}</strong>' + (f'<br><span class="d">{html.escape(r["description"])}</span>' if r['description'] else '') + '</td>'
                     f'<td>{html.escape(core.category_label(r["category"], cfg))}</td><td>{html.escape(r["class_group"])}</td>'
-                    f'<td>{html.escape(r["location"])}</td><td>{html.escape(r["status"])}</td>'
-                    + (f'<td>{"Δημοσιεύτηκε" if r["calendar_flag"] == "Περάστηκε" else "Όχι ακόμη"}</td>' if with_cal else '') + '</tr>')
+                    f'<td>{html.escape(r["location"])}</td><td>{html.escape(r["status"])}</td>' + '</tr>')
     by_status = {s: sum(1 for r in rows if r['status'] == s) for s in core.STATUSES}
     boxes = f'<div class="box">Πλήθος δράσεων<b>{len(rows)}</b></div>' + ''.join(
         f'<div class="box">{html.escape(s)}<b>{c}</b></div>' for s, c in by_status.items() if c and kind not in ('scheduled', 'completed'))
@@ -169,7 +160,7 @@ def actions_report(db: core.Database, opt: dict, toolbar: bool = False) -> dict:
     content = (f'<h1>{html.escape(school)}</h1><h2>{html.escape(title)}</h2>'
                f'<div class="meta">{html.escape(subtitle)} • Δημιουργία: {datetime.now().strftime("%d/%m/%Y %H:%M")}</div>'
                f'<div class="summary">{boxes}</div><table><thead><tr><th>Α/Α</th><th>Ημερομηνία</th><th>Ώρα</th><th>Τίτλος / Περιγραφή</th>'
-               f'<th>Κατηγορία</th><th>Τάξη/Τμήμα</th><th>Τοποθεσία</th><th>Κατάσταση</th>' + ('<th>Δημοσίευση</th>' if with_cal else '')
+               f'<th>Κατηγορία</th><th>Τάξη/Τμήμα</th><th>Τοποθεσία</th><th>Κατάσταση</th>'
                + f'</tr></thead><tbody>{"".join(body)}</tbody></table>')
     return {'html': _page(title, school, content, toolbar), 'count': len(rows), 'title': title, 'subtitle': subtitle,
             'filename': f"anafora_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"}

@@ -824,10 +824,9 @@ class Database:
         status = data.get('status') if data.get('status') in STATUSES else STATUSES[0]
         flag = data.get('calendar_flag') if data.get('calendar_flag') in CALENDAR_FLAGS else CALENDAR_FLAGS[0]
         cfg = self.category_config()
-        feats = self.features()
         eg = bool(data.get('export_google', True)) and category_allows(category, 'google', cfg)
         ew = bool(data.get('export_website', True)) and category_allows(category, 'website', cfg)
-        if not (eg or category_allows(category, 'ics', cfg)) or not (feats['enable_google_calendar_export'] or feats['enable_ics_export']):
+        if not (eg or category_allows(category, 'ics', cfg)):
             flag = 'Δεν περάστηκε'
         sy = (data.get('school_year') or '').strip()
         if not valid_school_year_label(sy):

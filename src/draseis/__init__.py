@@ -359,13 +359,11 @@ def site_state(c):
 
 
 def a_state(r, c):
-    d = c.db; f = d.features()
-    if not c.may.get('site_on'):
-        f['enable_website_export'] = False
+    d = c.db
     return {'version': base.VERSION, 'today': date.today().isoformat(), 'school_name': d.school_name(), 'school_years': d.school_years(),
             'current_school_year': d.current_school_year(), 'categories': d.categories(), 'category_config': d.category_config(),
-            'icon_choices': base.CATEGORY_ICON_CHOICES, 'palette': base.CATEGORY_COLORS, 'statuses': base.STATUSES, 'flags': base.CALENDAR_FLAGS,
-            'lifelog_flags': base.LIFELOG_FLAGS, 'features': f, 'report_types': reports.REPORT_TYPES, 'default_category': base.DEFAULT_ACTION_CATEGORY,
+            'icon_choices': base.CATEGORY_ICON_CHOICES, 'palette': base.CATEGORY_COLORS, 'statuses': base.STATUSES,
+            'lifelog_flags': base.LIFELOG_FLAGS, 'features': d.features(), 'report_types': reports.REPORT_TYPES, 'default_category': base.DEFAULT_ACTION_CATEGORY,
             'lifelog': lifelog_status(d), 'site': site_state(c), 'may': c.may, 'moved': d.get_setting('metafora')}
 
 
@@ -416,7 +414,7 @@ def a_actions_undelete(r, c):
 
 
 def a_actions_bulk(r, c):
-    return c.db.bulk_update(r.get('ids') or [], r.get('status'), r.get('calendar_flag'), r.get('lifelog_flag'), r.get('web_flag'))
+    return c.db.bulk_update(r.get('ids') or [], r.get('status'), lifelog_flag=r.get('lifelog_flag'))
 
 
 def a_guide_list(r, c):
@@ -482,9 +480,8 @@ def a_template(r, c):
 
 
 def a_export(r, c):
-    if r.get('kind') == 'website' and not c.may.get('site_on'):
-        raise ValueError('Η δημοσίευση στην ιστοσελίδα είναι κλειστή (Ρυθμίσεις → Λειτουργίες).')
-    res = exports.export(c.db, r.get('kind'), c.db.list_actions(r.get('filters') or {}), only_new=bool(r.get('only_new')))
+    """Μόνο για Excel. Προς τους γονείς υπάρχει ένας δρόμος: η δημοσίευση στην ιστοσελίδα (και η συνδρομή που δίνει το πρόσθετο)."""
+    res = exports.export(c.db.list_actions(r.get('filters') or {}))
     res['data'] = _b64(res['data']); return res
 
 
